@@ -1,4 +1,9 @@
 -- ==============================================================================
+-- !!! SUPERSEDED — DO NOT RUN !!!
+-- The live cron setup is migrations/20261129000000_supabase_driven_cron.sql
+-- (public.sync_tick + lottery_midnight_seo). Running this file would replace the
+-- Supabase-driven window with the old schedule.
+-- ==============================================================================
 -- PRODUCTION SUPABASE PG_CRON & PG_NET SETUP FOR KERALA LOTTERY
 -- ==============================================================================
 -- Features:

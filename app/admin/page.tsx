@@ -1418,7 +1418,7 @@ export default function AdminDashboardPage() {
                     size="small"
                     startIcon={copiedSql ? <CheckCircleIcon color="success" /> : <ContentCopyIcon />}
                     onClick={() => {
-                      navigator.clipboard.writeText("SELECT cron.schedule('lottery_sync_master_daily', '* 8-13 * * *', $$SELECT public.trigger_lottery_sync();$$);");
+                      navigator.clipboard.writeText("SELECT cron.schedule('lottery_sync_master_daily', '* 8-11 * * *', $$SELECT public.sync_tick();$$);");
                       setCopiedSql(true);
                       setTimeout(() => setCopiedSql(false), 2000);
                     }}
@@ -1428,10 +1428,10 @@ export default function AdminDashboardPage() {
                   </Button>
                 </Box>
                 <Typography variant="body2" sx={{ color: "#64748B", mb: 1 }}>
-                  Runs automatically every 1 minute between 1:30 PM and 6:30 PM IST (the interval frequency you set on the left e.g. 1 min, 2 min, 3 min controls actual sync frequency):
+                  Already installed. Ticks every minute from 1:30 PM to 5:29 PM IST, but Supabase (public.sync_tick) only calls the website inside the window and at the frequency you set on the left (bumper or weekly day, postponements respected). Change the times here; the schedule never needs editing:
                 </Typography>
                 <Box sx={{ p: 2, bgcolor: "#1E293B", color: "#E2E8F0", borderRadius: "8px", fontFamily: "monospace", fontSize: "0.8rem", wordBreak: "break-all" }}>
-                  SELECT cron.schedule(&apos;lottery_sync_master_daily&apos;, &apos;* 8-13 * * *&apos;, $$SELECT public.trigger_lottery_sync();$$);
+                  SELECT cron.schedule(&apos;lottery_sync_master_daily&apos;, &apos;* 8-11 * * *&apos;, $$SELECT public.sync_tick();$$);
                 </Box>
               </Paper>
             </Grid>

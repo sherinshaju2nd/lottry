@@ -85,6 +85,7 @@ import {
   LIVE_CHANGE_REFETCH_DELAY_MS,
   type LotteryRecord,
 } from "@/lib/supabase";
+import { startGatedChannel } from "@/lib/liveRealtime";
 import ShareButtons from "@/components/ShareButtons";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
 const AiSocialDigestModal = dynamic(() => import("@/components/AiSocialDigestModal"), { ssr: false });
@@ -694,10 +695,10 @@ export default function HomePage({
       checkTodayPostponement();
     };
 
-    // Live Supabase WebSocket connection with unique channel name
-    const channelName = `realtime-web-home-${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
+    // Live Supabase WebSocket: only during the live draw window and while the tab is visible
+    // (lib/liveRealtime.ts). Outside it, results never change, so no socket is held open.
+    const buildChannel = () => supabase
+      .channel(`realtime-web-home-${Date.now()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "draw_results" },
@@ -763,15 +764,13 @@ export default function HomePage({
             setTimeout(() => loadLotteriesFromDb(true), LIVE_CHANGE_REFETCH_DELAY_MS),
           );
         },
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          setSocketStatus("connected");
-          console.log("[Supabase Socket] Subscribed to live draw_results updates.");
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setSocketStatus("connecting");
-        }
-      });
+      );
+
+    const disposeChannel = startGatedChannel({
+      build: buildChannel,
+      onResync: refreshAllLiveData,
+      onStatus: (status) => setSocketStatus(status === "connecting" ? "connecting" : "connected"),
+    });
 
     // Browser Visibility / Window Focus listener: Re-sync once if user was away for >60s
     let lastFocusRefreshTime = 0;
@@ -798,7 +797,7 @@ export default function HomePage({
     window.addEventListener("focus", handleWindowFocus);
 
     return () => {
-      supabase.removeChannel(channel);
+      disposeChannel();
       clearInterval(countdownInterval);
       clearInterval(timeInterval);
       liveRefetchTimers.forEach(clearTimeout);

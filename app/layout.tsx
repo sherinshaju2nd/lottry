@@ -10,7 +10,9 @@ import IosInstallPrompt from "@/components/IosInstallPrompt";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import LazyGlobalWidgets from "@/components/LazyGlobalWidgets";
-import { supabase, WEEKLY_LOTTERIES } from "@/lib/supabase";
+import { cache } from "react";
+import { WEEKLY_LOTTERIES } from "@/lib/supabase";
+import { getCachedDrawsForDate, getCachedLotteries, getCachedPostponedDraws } from "@/lib/drawCache";
 import { GA_MEASUREMENT_ID, getGtagInitScript } from "@/lib/analytics";
 import "./globals.css";
 
@@ -69,16 +71,23 @@ interface TodaySEOData {
   postponedReason?: string;
 }
 
-async function getTodaySEOPackage(): Promise<TodaySEOData> {
+/**
+ * Today's SEO package. Runs for every page render, so it reads only through the change-driven
+ * data cache (lib/drawCache.ts, tag "draw-data"): the database is hit once per change, not per
+ * render. React cache() shares one result between generateMetadata and the layout.
+ */
+const getTodaySEOPackage = cache(async (): Promise<TodaySEOData> => {
   const { formattedDate, isoDate, weekday } = getTodayISTInfo();
 
   try {
+    const [{ data: postponedList }, { data: lotteries }, { data: todaysDraws }] = await Promise.all([
+      getCachedPostponedDraws(isoDate),
+      getCachedLotteries(),
+      getCachedDrawsForDate(isoDate),
+    ]);
+
     // 1. Check if today's draw is postponed / cancelled
-    const { data: postponed } = await supabase
-      .from("postponed_draws")
-      .select("lottery_code, reason, status")
-      .eq("draw_date", isoDate)
-      .maybeSingle();
+    const postponed = postponedList[0] ?? null;
 
     if (postponed) {
       const reason = postponed.reason || "Draw Postponed";
@@ -100,11 +109,7 @@ async function getTodaySEOPackage(): Promise<TodaySEOData> {
     }
 
     // 2. Check if today is a scheduled Bumper Lottery
-    const { data: bumperDraw } = await supabase
-      .from("lotteries")
-      .select("name, code, is_bumper")
-      .eq("draw_date", isoDate)
-      .maybeSingle();
+    const bumperDraw = lotteries.find(({ is_bumper, draw_date }) => is_bumper && draw_date === isoDate) ?? null;
 
     if (bumperDraw) {
       const title = `LIVE Kerala Lottery Result Today (${formattedDate}) | ${bumperDraw.name} (${bumperDraw.code}) Results`;
@@ -134,21 +139,11 @@ async function getTodaySEOPackage(): Promise<TodaySEOData> {
     }
 
     // 3. Check if today's draw is already synced in draw_results (e.g. SS-536)
-    const { data: drawResult } = await supabase
-      .from("draw_results")
-      .select("draw_name, draw_code, lottery_code, first_prize")
-      .eq("draw_date", isoDate)
-      .maybeSingle();
+    const drawResult = todaysDraws.find(({ draw_name }) => Boolean(draw_name)) ?? null;
 
-    if (drawResult && drawResult.draw_name) {
+    if (drawResult) {
       const codePart = drawResult.draw_code || drawResult.lottery_code || "";
-      let firstTicket = "";
-      try {
-        const fp = typeof drawResult.first_prize === "string" ? JSON.parse(drawResult.first_prize) : drawResult.first_prize;
-        firstTicket = fp?.ticket || "";
-      } catch {
-        firstTicket = "";
-      }
+      const firstTicket = drawResult.first?.ticket ?? "";
       const firstPrizeText = firstTicket ? ` | 1st Prize: ${firstTicket}` : "";
       const title = `LIVE Kerala Lottery Result Today (${formattedDate}) | ${drawResult.draw_name} (${codePart}) Results${firstPrizeText}`;
       const description = `Kerala Lottery Result Today (${formattedDate}) for ${drawResult.draw_name} (${codePart}). Check today's 1st prize winning ticket numbers${firstTicket ? ` (${firstTicket})` : ""}, live 3 PM draw results, prize breakdown, and Result PDF download.`;
@@ -219,7 +214,8 @@ async function getTodaySEOPackage(): Promise<TodaySEOData> {
       isBumper: false,
       isPostponed: false,
     };
-  } catch {
+  } catch (err: unknown) {
+    console.error("[layout] today SEO package failed:", err instanceof Error ? err.message : String(err));
     const fallback = WEEKLY_LOTTERIES[0];
     return {
       title: `LIVE Kerala Lottery Result Today (${formattedDate}) | ${fallback.name} Results`,
@@ -236,7 +232,7 @@ async function getTodaySEOPackage(): Promise<TodaySEOData> {
       isPostponed: false,
     };
   }
-}
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const seoData = await getTodaySEOPackage();

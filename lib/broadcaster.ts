@@ -87,6 +87,17 @@ export const formatFirstPrizeMessage = (
  * Send 1st prize broadcast to Telegram Channels or Groups
  * Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID strictly from process.env
  */
+/** True when Telegram or WhatsApp credentials are present and not switched off in the env. */
+export const isAnyBroadcastChannelConfigured = (): boolean => {
+  const telegram =
+    process.env.TELEGRAM_BROADCAST_ENABLED !== "false" &&
+    Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
+  const whatsapp =
+    process.env.WHATSAPP_BROADCAST_ENABLED !== "false" &&
+    Boolean(process.env.WHATSAPP_API_URL || (process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_API_TOKEN));
+  return telegram || whatsapp;
+};
+
 export const sendTelegramBroadcast = async (
   text: string,
   directUrl?: string
@@ -280,6 +291,17 @@ export const broadcastFirstPrizeResult = async (
       broadcastTriggered: false,
       skipped: true,
       reason: "No valid 1st prize winning ticket found in draw payload yet.",
+    };
+  }
+
+  // No channel configured (the default: Telegram/WhatsApp are not used) → no work and no
+  // app_config reads/writes on every sync.
+  if (!options?.force && !isAnyBroadcastChannelConfigured()) {
+    return {
+      success: true,
+      broadcastTriggered: false,
+      skipped: true,
+      reason: "No Telegram or WhatsApp broadcast channel is configured.",
     };
   }
 

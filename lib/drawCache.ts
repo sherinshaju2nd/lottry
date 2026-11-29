@@ -12,6 +12,7 @@ import {
   queryLotteries,
   queryPostponedDraws,
   queryPublishedDrawDates,
+  queryRecentDraws,
   querySingleDraw,
   getStaticLotteryRecords,
   mergeDrawLists,
@@ -106,6 +107,7 @@ const publishedDates = cachedRead("published-dates", queryPublishedDrawDates);
 const lotteryRecent = cachedRead("lottery-recent", queryDrawSummariesForLottery);
 const drawsForDate = cachedRead("date", queryDrawsForDate);
 const latestDates = cachedRead("latest-dates", queryDrawsForLatestDates);
+const recentN = cachedRead("recent-n", queryRecentDraws);
 
 /**
  * Every draw with prize lists, newest first (ticket search, admin list). Built from two cache
@@ -134,6 +136,14 @@ export const getCachedDrawSummariesForLottery = (code: string, limit: number) =>
 export const getCachedDrawsForDate = (date: string) => drawsForDate([], date);
 export const getCachedDrawsForLatestDates = (dateCount: number, extraDates: string[] = []) =>
   latestDates([], dateCount, extraDates);
+export const getCachedRecentDraws = (limit: number) => recentN([] as StructuredDrawResult[], limit);
+
+/** One lottery's row from the (cached) lotteries table, or null. */
+export const getCachedLotteryByCode = async (code: string): Promise<LotteryRecord | null> => {
+  const { data } = await getCachedLotteries();
+  const upper = code.toUpperCase();
+  return data.find((l) => l.code?.toUpperCase() === upper) ?? null;
+};
 
 /** Lotteries table, or the static list when it is empty/unreachable (same as getLotteriesFromSupabase). */
 export const getCachedLotteries = async (): Promise<CachedRead<LotteryRecord[]>> => {

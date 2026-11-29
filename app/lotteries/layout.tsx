@@ -4,11 +4,11 @@ import {
   BUMPER_LOTTERIES,
   WEEKLY_LOTTERIES,
   getLotteryUrl,
-  getRecentDrawsFromSupabase,
   resolveLotteryDisplayMeta,
   type StructuredDrawResult,
   type WeeklyLotteryItem,
 } from "@/lib/supabase";
+import { getCachedRecentDraws } from "@/lib/drawCache";
 import { formatDrawDateLong } from "@/lib/drawIndexing";
 
 // Latest-result links refresh hourly; result syncs also revalidate on demand.
@@ -97,7 +97,7 @@ const LotteryTable = ({
  * server-rendered context: a heading, an intro, and a full schedule table with latest results.
  */
 export default async function LotteriesLayout({ children }: { children: React.ReactNode }) {
-  const latest = latestByCode(await getRecentDrawsFromSupabase(60));
+  const latest = latestByCode((await getCachedRecentDraws(60)).data);
   const weekly = [...WEEKLY_LOTTERIES].sort((a, b) => WEEKDAY_ORDER.indexOf(a.day) - WEEKDAY_ORDER.indexOf(b.day));
 
   return (

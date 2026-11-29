@@ -818,6 +818,15 @@ export const queryDrawsForDate = async (date: string): Promise<StructuredDrawRes
 };
 export const getDrawsForDate = (date: string) => withFallback("getDrawsForDate", () => queryDrawsForDate(date), []);
 
+/** The latest `limit` draws (with `prizes`), newest first. */
+export const queryRecentDraws = async (limit: number): Promise<StructuredDrawResult[]> => {
+  const { data } = await runQuery<DrawResultRow[]>(
+    "recent draws",
+    supabase.from("draw_results").select(DRAW_FULL_COLUMNS).order("draw_date", { ascending: false }).limit(limit),
+  );
+  return data.map(mapDrawResultRow);
+};
+
 /**
  * Full draws (with `prizes`) for the latest `dateCount` distinct draw dates, plus any `extraDates`
  * (e.g. today). Newest first. Used by the homepage hero and the AI routes.
@@ -1543,6 +1552,40 @@ export async function saveManualDrawResultToSupabase(
   }
 }
 
+const CRON_CONFIG_KEYS = [
+  "cron_enabled",
+  "cron_start_time",
+  "cron_phase1_end_time",
+  "cron_end_time",
+  "cron_frequency_mins",
+  "cron_phase2_frequency_mins",
+  "cron_bumper_start_time",
+  "cron_bumper_phase1_end_time",
+  "cron_bumper_end_time",
+  "cron_bumper_frequency_mins",
+  "cron_bumper_phase2_frequency_mins",
+  "app_url",
+  "cron_secret",
+  "last_broadcast_key",
+  "last_broadcast_draw",
+  "last_broadcast_time",
+];
+
+/** Reads one app_config value (server only). Returns null when missing or on error. */
+export async function getAppConfigValue(key: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabaseServer.from("app_config").select("value").eq("key", key).maybeSingle();
+    if (error) {
+      console.warn(`getAppConfigValue(${key}) error:`, error.message);
+      return null;
+    }
+    return (data?.value as string | undefined) ?? null;
+  } catch (err: unknown) {
+    console.warn(`getAppConfigValue(${key}) error:`, err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
 /**
  * Fetch dynamic Cron & App configurations from `app_config`
  */
@@ -1564,7 +1607,8 @@ export async function getCronConfigFromSupabase(): Promise<CronConfig> {
   };
 
   try {
-    const { data, error } = await supabaseServer.from("app_config").select("*");
+    // Only the keys used here: app_config also holds large ai_pred_* JSON blobs.
+    const { data, error } = await supabaseServer.from("app_config").select("key, value").in("key", CRON_CONFIG_KEYS);
     if (!error && data) {
       const configMap: Record<string, string> = {};
       data.forEach((row: { key: string; value: string }) => {

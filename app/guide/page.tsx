@@ -16,7 +16,8 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import InfoIcon from "@mui/icons-material/Info";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
-import { WEEKLY_LOTTERIES, BUMPER_LOTTERIES, supabase } from "@/lib/supabase";
+import { WEEKLY_LOTTERIES, BUMPER_LOTTERIES } from "@/lib/supabase";
+import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 
 const DAY_ORDER: Record<string, number> = {
   monday: 1,
@@ -34,11 +35,8 @@ export default function GuidePage() {
   useEffect(() => {
     async function loadGuideLotteries() {
       try {
-        const { data, error } = await supabase
-          .from("lotteries")
-          .select("*")
-          .order("id", { ascending: true });
-        if (!error && data && data.length > 0) {
+        const data = await fetchLotteriesFromApi();
+        if (data.length > 0) {
           const mapped = data
             .filter((d: any) => !d.is_bumper && !d.day?.toLowerCase().startsWith("bumper"))
             .map((d: any) => ({

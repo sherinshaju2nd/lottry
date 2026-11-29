@@ -41,7 +41,8 @@ import DevicesIcon from "@mui/icons-material/Devices";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 
 import { GooglePlayIcon, AppleIcon, AndroidIcon, WindowsIcon, PLAY_STORE_URL } from "@/components/DownloadAppModal";
-import { supabase, WEEKLY_LOTTERIES } from "@/lib/supabase";
+import { WEEKLY_LOTTERIES } from "@/lib/supabase";
+import { fetchDrawsForDateFromApi, fetchLotteriesFromApi, fetchPostponedFromApi } from "@/lib/drawsApiClient";
 
 const LOTTERY_PRIZES: Record<string, string> = {
   BT: "₹1,00,00,000 (₹1 Crore)",
@@ -163,12 +164,14 @@ export default function KeralaLotteryAppPage() {
       const { isoDate, weekday } = getTodayISTInfo();
 
       try {
-        const { data: postponed } = await supabase
-          .from("postponed_draws")
-          .select("lottery_code, reason, status")
-          .eq("draw_date", isoDate)
-          .maybeSingle();
+        // Cached server data via /api/draws (no direct Supabase queries from the browser).
+        const [postponedList, lotteries, todaysDraws] = await Promise.all([
+          fetchPostponedFromApi(isoDate),
+          fetchLotteriesFromApi(),
+          fetchDrawsForDateFromApi(isoDate),
+        ]);
 
+        const postponed = postponedList[0];
         if (postponed) {
           setTodayDraw({
             name: postponed.reason || "No Draw Today",
@@ -179,12 +182,7 @@ export default function KeralaLotteryAppPage() {
           return;
         }
 
-        const { data: bumperDraw } = await supabase
-          .from("lotteries")
-          .select("name, code, jackpot, is_bumper")
-          .eq("draw_date", isoDate)
-          .maybeSingle();
-
+        const bumperDraw = lotteries.find(({ is_bumper, draw_date }) => is_bumper && draw_date === isoDate);
         if (bumperDraw) {
           setTodayDraw({
             name: bumperDraw.name,
@@ -195,13 +193,8 @@ export default function KeralaLotteryAppPage() {
           return;
         }
 
-        const { data: drawResult } = await supabase
-          .from("draw_results")
-          .select("draw_name, draw_code, lottery_code")
-          .eq("draw_date", isoDate)
-          .maybeSingle();
-
-        if (drawResult && drawResult.draw_name) {
+        const drawResult = todaysDraws.find(({ draw_name }) => Boolean(draw_name));
+        if (drawResult) {
           const lCode = drawResult.lottery_code || drawResult.draw_code?.split("-")[0] || "BT";
           setTodayDraw({
             name: drawResult.draw_name,
@@ -212,13 +205,8 @@ export default function KeralaLotteryAppPage() {
           return;
         }
 
-        const { data: lotteries } = await supabase
-          .from("lotteries")
-          .select("name, code, jackpot")
-          .ilike("day", weekday);
-
-        if (lotteries && lotteries.length > 0) {
-          const reg = lotteries[0];
+        const reg = lotteries.find(({ day }) => day?.toLowerCase() === weekday.toLowerCase());
+        if (reg) {
           setTodayDraw({
             name: reg.name,
             code: reg.code,

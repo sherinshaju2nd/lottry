@@ -4,27 +4,34 @@ import {
   ALL_LOTTERIES,
   getLotteryCodeFromSlug,
   getLotterySlug,
-  getDrawResultFromSupabase,
-  getDrawDatesFromSupabase,
-  checkIsDatePostponed,
-  getRecentDrawsFromSupabase,
   getLotteryLogo,
   getLotteryLogoAlt,
-  supabase,
   resolveLotteryDisplayMeta,
 } from "@/lib/supabase";
+import {
+  getCachedDrawDates,
+  getCachedLotteryByCode,
+  getCachedPostponement,
+  getCachedRecentDraws,
+  getCachedSingleDraw,
+} from "@/lib/drawCache";
 import DedicatedLotteryDateClient from "./DedicatedLotteryDateClient";
 import DrawInsightsSection from "@/components/DrawInsightsSection";
 import { cache } from "react";
 import { isIndexableDrawPage } from "@/lib/drawIndexing";
 
-// Shared between generateMetadata and the page (one DB query per request)
-const getDrawResultCached = cache(getDrawResultFromSupabase);
-const getPostponementCached = cache(checkIsDatePostponed);
+// Shared between generateMetadata and the page; all reads go through the change-driven cache.
+const getDrawResultCached = cache(async (code: string, date: string) => (await getCachedSingleDraw(code, date)).data);
+const getPostponementCached = cache(getCachedPostponement);
+const getLotteryMeta = cache(getCachedLotteryByCode);
 
-// Re-render at most daily so date-based robots rules (60-day noindex, today/upcoming) stay current
-// in cached HTML; today's draw is still revalidated on-demand via revalidatePath.
+// ISR: rendered on first visit, then served from the cache until the result changes
+// (revalidatePath on sync) or after 24 h, which keeps date-based
+// robots rules (60-day noindex, today/upcoming) current. generateStaticParams is what turns ISR
+// on for this dynamic route in Next 16; without it every request was rendered from scratch.
 export const revalidate = 86400;
+export const dynamicParams = true;
+export const generateStaticParams = async (): Promise<{ code: string; date: string }[]> => [];
 
 interface PageProps {
   params: Promise<{ code: string; date: string }>;
@@ -44,12 +51,8 @@ export async function generateMetadata({
     return { title: "Lottery Result Not Found - Kerala Lottery Results Today" };
   }
 
-  const [{ data: dbMeta }, drawResult, postponement] = await Promise.all([
-    supabase
-      .from("lotteries")
-      .select("jackpot, ticket_price, draw_time, draw_date")
-      .eq("code", lotteryCode)
-      .maybeSingle(),
+  const [dbMeta, drawResult, postponement] = await Promise.all([
+    getLotteryMeta(lotteryCode),
     getDrawResultCached(lotteryCode, dateParam),
     getPostponementCached(dateParam, lotteryCode),
   ]);
@@ -174,20 +177,14 @@ export default async function DedicatedLotteryDateDetailsPage({
     permanentRedirect(`/${lotterySlug}/${encodeURIComponent(dateParam)}`);
   }
 
-  const [drawResult, availableDates, postponement, recentOtherDraws, lotRes] =
+  const [drawResult, { data: availableDates }, postponement, { data: recentOtherDraws }, lotteryDbMeta] =
     await Promise.all([
       getDrawResultCached(lotteryCode, dateParam),
-      getDrawDatesFromSupabase(lotteryCode),
+      getCachedDrawDates(lotteryCode),
       getPostponementCached(dateParam, lotteryCode),
-      getRecentDrawsFromSupabase(10),
-      supabase
-        .from("lotteries")
-        .select("*")
-        .eq("code", lotteryCode)
-        .maybeSingle(),
+      getCachedRecentDraws(10),
+      getLotteryMeta(lotteryCode),
     ]);
-
-  const lotteryDbMeta = lotRes.data || null;
 
   // Previous draw of the same lottery, for the server-rendered comparison summary
   const previousDate = drawResult ? availableDates.find((d) => d < dateParam) : undefined;

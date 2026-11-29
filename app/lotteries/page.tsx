@@ -24,9 +24,9 @@ import {
   getLotteryUrl,
   getLotteryLogo,
   getLotteryLogoAlt,
-  getLotteriesFromSupabase,
   LotteryRecord,
 } from "@/lib/supabase";
+import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 
 const LOTTERY_PRIZE_DEFAULTS: Record<string, { prize: string; price: string }> = {
   BT: { prize: "₹1 Crore", price: "₹50" },
@@ -73,7 +73,7 @@ export default function LotteriesPage() {
 
   useEffect(() => {
     let isMounted = true;
-    getLotteriesFromSupabase()
+    fetchLotteriesFromApi()
       .then((records: LotteryRecord[]) => {
         if (!isMounted) return;
         if (records && records.length > 0) {

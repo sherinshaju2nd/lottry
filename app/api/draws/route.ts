@@ -13,6 +13,7 @@ import {
   getCachedPostponedDraws,
   getCachedPostponement,
   getCachedPublishedDrawDates,
+  getCachedRecentDraws,
   getCachedSingleDraw,
 } from "@/lib/drawCache";
 import { HOME_DRAWS_PAGE_SIZE, getISTDateOffset } from "@/lib/homeInitialData";
@@ -109,6 +110,11 @@ export async function GET(req: NextRequest) {
     const { data: results, readAt } = /^\d{4}-\d{2}-\d{2}$/.test(day)
       ? await getCachedDrawsForDate(day)
       : { data: [], readAt: generatedAt };
+    responseData = { success: true, results };
+    generatedAt = readAt;
+  } else if (type === "recent") {
+    const limit = Math.max(1, toNonNegativeInt(searchParams.get("limit"), 35, 100));
+    const { data: results, readAt } = await getCachedRecentDraws(limit);
     responseData = { success: true, results };
     generatedAt = readAt;
   } else if (type === "lottery-recent" && code) {

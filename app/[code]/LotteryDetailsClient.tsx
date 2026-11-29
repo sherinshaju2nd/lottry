@@ -58,6 +58,7 @@ import {
   drawFromRealtimePayload,
   mergeDrawLists,
 } from "@/lib/supabase";
+import { startGatedChannel } from "@/lib/liveRealtime";
 import {
   LotteryEditorialContent,
   getLotteryEditorialContent,
@@ -247,9 +248,9 @@ export default function LotteryDetailsClient({
   };
 
   useEffect(() => {
-    const channelName = `realtime-lottery-history-${lotteryCode}-${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
+    // Live window + visible tab only (lib/liveRealtime.ts).
+    const buildChannel = () => supabase
+      .channel(`realtime-lottery-history-${lotteryCode}-${Date.now()}`)
       .on(
         "postgres_changes",
         {
@@ -283,8 +284,8 @@ export default function LotteryDetailsClient({
             }
           }
         },
-      )
-      .subscribe();
+      );
+    const disposeChannel = startGatedChannel({ build: buildChannel, onResync: refreshHistory });
 
     let lastVisTime = 0;
     const handleVisibility = () => {
@@ -299,7 +300,7 @@ export default function LotteryDetailsClient({
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      supabase.removeChannel(channel);
+      disposeChannel();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [lotteryCode, drawFreshness]);

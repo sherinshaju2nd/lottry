@@ -80,6 +80,7 @@ import {
   withFreshParam,
   LIVE_CHANGE_REFETCH_DELAY_MS,
 } from "@/lib/supabase";
+import { startGatedChannel } from "@/lib/liveRealtime";
 import { fixAmountSeparators } from "@/lib/drawInsights";
 
 interface SingleCheckerMatch {
@@ -1131,10 +1132,9 @@ export default function DedicatedLotteryDateClient({
       }
     };
 
-    // Realtime Supabase live update listener
-    const channelName = `realtime-details-${lotteryCode}-${dateParam}-${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
+    // Realtime listener: only for today's draw page, during the live window, while visible.
+    const buildChannel = () => supabase
+      .channel(`realtime-details-${lotteryCode}-${dateParam}-${Date.now()}`)
       .on(
         "postgres_changes",
         {
@@ -1168,14 +1168,13 @@ export default function DedicatedLotteryDateClient({
           // Wait for the server to clear its cache, then bypass the CDN (see LIVE_CHANGE_REFETCH_DELAY_MS).
           liveRefetchTimers.push(setTimeout(() => fetchLatestDetails(true), LIVE_CHANGE_REFETCH_DELAY_MS));
         },
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          console.log(
-            `[Supabase Socket] Subscribed to ${lotteryCode} - ${dateParam}`,
-          );
-        }
-      });
+      );
+
+    const disposeChannel = startGatedChannel({
+      build: buildChannel,
+      onResync: () => fetchLatestDetails(true),
+      isRelevant: () => dateParam === new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+    });
 
     // Browser visibility / Window focus listeners: re-sync only once if user was away for >60s
     let lastFocusTime = 0;
@@ -1201,7 +1200,7 @@ export default function DedicatedLotteryDateClient({
     window.addEventListener("focus", handleFocus);
 
     return () => {
-      supabase.removeChannel(channel);
+      disposeChannel();
       clearInterval(timeInterval);
       liveRefetchTimers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", handleVisibility);

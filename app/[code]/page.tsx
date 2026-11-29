@@ -4,16 +4,26 @@ import {
   ALL_LOTTERIES,
   getLotteryCodeFromSlug,
   getLotterySlug,
-  getDrawHistoryFromSupabase,
   getLotteryLogo,
   getLotteryLogoAlt,
-  supabase,
   resolveLotteryDisplayMeta,
 } from "@/lib/supabase";
+import { getCachedDrawHistory, getCachedLotteryByCode } from "@/lib/drawCache";
 import { getLotteryEditorialContent } from "@/lib/lotteryEditorialData";
 import LotteryDetailsClient from "./LotteryDetailsClient";
+import { cache } from "react";
 
-export const revalidate = 86400; // Cache for 24 hours; updated instantly on-demand via revalidatePath when live results sync
+// ISR: each lottery page is rendered on its first visit and then served from the cache.
+// It is re-rendered only when a result changes (revalidatePath in lib/drawRevalidation.ts)
+// or after 24 h. Without generateStaticParams, Next 16
+// renders this route on EVERY request (that was 72% of all Supabase traffic).
+export const revalidate = 86400;
+export const dynamicParams = true;
+export const generateStaticParams = async (): Promise<{ code: string }[]> => [];
+
+// One cached read per render, shared by generateMetadata and the page.
+const getHistory = cache(async (code: string) => (await getCachedDrawHistory(code)).data);
+const getLotteryMeta = cache(getCachedLotteryByCode);
 
 interface PageProps {
   params: Promise<{ code: string }>;
@@ -49,16 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "Lottery Not Found - Kerala Lottery Results Today" };
   }
 
-  const [drawHistory, lotRes] = await Promise.all([
-    getDrawHistoryFromSupabase(lotteryCode),
-    supabase
-      .from("lotteries")
-      .select("jackpot, ticket_price, draw_date, draw_time")
-      .eq("code", lotteryCode)
-      .maybeSingle(),
-  ]);
-
-  const dbMeta = lotRes.data;
+  const [drawHistory, dbMeta] = await Promise.all([getHistory(lotteryCode), getLotteryMeta(lotteryCode)]);
   const todayISTDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
   }).format(new Date());
@@ -185,16 +186,7 @@ export default async function LotteryDetailsPage({ params }: PageProps) {
     permanentRedirect(`/${lotterySlug}`);
   }
 
-  const [drawHistory, lotRes] = await Promise.all([
-    getDrawHistoryFromSupabase(lotteryCode),
-    supabase
-      .from("lotteries")
-      .select("*")
-      .eq("code", lotteryCode)
-      .maybeSingle(),
-  ]);
-
-  const lotteryDbMeta = lotRes.data || null;
+  const [drawHistory, lotteryDbMeta] = await Promise.all([getHistory(lotteryCode), getLotteryMeta(lotteryCode)]);
   const baseUrl = "https://www.keralalotteryresultstoday.in";
 
   const jackpotAmount =
@@ -232,7 +224,7 @@ export default async function LotteryDetailsPage({ params }: PageProps) {
   );
 
   const targetDate = isConfirmedUpcoming
-    ? lotteryDbMeta.draw_date
+    ? lotteryDbMeta?.draw_date
     : latestDraw?.draw_date || lotteryDbMeta?.draw_date;
 
   const latestFormattedDate = formatDisplayDate(targetDate);

@@ -8,27 +8,20 @@ import {
   logCronExecutionInSupabase,
   getLotterySlug,
 } from "@/lib/supabase";
+import { isAuthorizedCronRequest } from "@/lib/cronAuth";
+import { submitUrlsToIndexNow } from "@/lib/indexNow";
 
 export const dynamic = "force-dynamic";
 
 async function handleCronExecution(req: NextRequest) {
   const startTime = Date.now();
-  const authHeader = req.headers.get("authorization");
-  const cronHeader = req.headers.get("x-cron-secret");
   // Informational only (log labels). Never trust this header for auth: any client can send it.
   // Vercel Cron authenticates with "Authorization: Bearer $CRON_SECRET" like pg_cron does.
   const isVercelCron = req.headers.get("x-vercel-cron") === "1";
 
-  // 1. Fetch live cron configurations from Supabase
-  const cronConfig = await getCronConfigFromSupabase();
-  const secretKey = process.env.CRON_SECRET || cronConfig.cron_secret;
-
-  // Fail closed: without a configured secret nobody may trigger the cron.
+  // 1. Auth first (timing-safe, fails closed), before any other database read.
   {
-    const isBearerValid = Boolean(secretKey) && authHeader === `Bearer ${secretKey}`;
-    const isCustomHeaderValid = Boolean(secretKey) && cronHeader === secretKey;
-
-    if (!isBearerValid && !isCustomHeaderValid) {
+    if (!(await isAuthorizedCronRequest(req))) {
       await logCronExecutionInSupabase({
         trigger_source: isVercelCron ? "vercel_cron" : "pg_cron",
         status: "failed",
@@ -46,6 +39,31 @@ async function handleCronExecution(req: NextRequest) {
       );
     }
   }
+
+  const todayIST = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+
+  // The database tick (public.sync_tick → sync_skip_reason) has already applied the admin-panel
+  // window, frequency, bumper-day and postponement rules, so it is not checked again here:
+  // re-checking would cost ~4 queries per call and could drop a call that arrives a second late.
+  const isDbTick = req.nextUrl.searchParams.get("source") === "db-tick";
+  if (!isDbTick) {
+    const skipped = await checkWindowRules(req, todayIST, isVercelCron, startTime);
+    if (skipped) return skipped;
+  }
+
+  return runSync(todayIST, isVercelCron, startTime);
+}
+
+/** Window / frequency / postponement rules for calls that did not come from the DB tick. */
+async function checkWindowRules(
+  req: NextRequest,
+  todayIST: string,
+  isVercelCron: boolean,
+  startTime: number,
+): Promise<NextResponse | null> {
+  const cronConfig = await getCronConfigFromSupabase();
 
   // 2. Check Master Cron Toggle Switch
   if (!cronConfig.cron_enabled) {
@@ -73,10 +91,6 @@ async function handleCronExecution(req: NextRequest) {
   }
 
   // 3. Intelligent Multi-Phase Active Window Check (Phase 1 vs Phase 2)
-  const todayIST = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Kolkata",
-  });
-
   const scheduledBumper = await checkIsBumperDrawDate(todayIST);
   const isBumperDay = Boolean(scheduledBumper);
 
@@ -221,6 +235,10 @@ async function handleCronExecution(req: NextRequest) {
     );
   }
 
+  return null;
+}
+
+async function runSync(todayIST: string, isVercelCron: boolean, startTime: number): Promise<NextResponse> {
   // 5. Execute lottery sync
   let attempts = 0;
   const maxAttempts = 2; // 1 initial attempt + 1 retry on error
@@ -305,16 +323,10 @@ async function handleCronExecution(req: NextRequest) {
       ...(lotterySlug && draw?.draw_date ? [`https://www.keralalotteryresultstoday.in/${lotterySlug}/${draw.draw_date}`] : []),
     ];
 
-    try {
-      const indexingMod = await import("@/lib/google-indexing").catch(() => null) as unknown as Record<string, unknown> | null;
-      if (indexingMod && typeof indexingMod.submitUrlsToIndexNow === "function") {
-        await (indexingMod.submitUrlsToIndexNow as (urls: string[]) => Promise<unknown>)(updatedUrls);
-      }
-    } catch {
-      // Indexing notice optional
-    }
-
+    // Refresh caches first so search engines fetch the new pages; IndexNow never throws.
     await refreshAfterDrawChange(draw);
+    const indexNow = await submitUrlsToIndexNow(updatedUrls);
+    if (!indexNow.success) console.warn("[Post-Sync] IndexNow ping failed:", indexNow.error ?? indexNow.status);
   } catch (syncPostErr) {
     console.warn("[Post-Sync Note]:", syncPostErr);
   }

@@ -1,129 +1,31 @@
-import { NextResponse } from "next/server";
-import {
-  ALL_LOTTERIES,
-  fetchDrawResultsForSitemap,
-  getAnnouncedBumperDraws,
-  getLotteryUrl,
-} from "@/lib/supabase";
-import { getAllBlogs, getBlogPath } from "@/data/blogs";
-import { getIndexCutoffDate, getTodayIST } from "@/lib/drawIndexing";
+import { NextRequest, NextResponse } from "next/server";
+import { submitUrlsToIndexNow } from "@/lib/indexNow";
+import { isAuthorizedCronRequest } from "@/lib/cronAuth";
 
 export const dynamic = "force-dynamic";
 
-export const INDEXNOW_KEY = "a6e8b2c4d9f148739201567bcde3fa48";
-export const HOST_NAME = "www.keralalotteryresultstoday.in";
+export async function GET(request: NextRequest) {
+  if (!(await isAuthorizedCronRequest(request))) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  return NextResponse.json(await submitUrlsToIndexNow());
+}
 
-export async function submitUrlsToIndexNow(customUrls?: string[]) {
-  const host = HOST_NAME;
-  const baseUrl = `https://${host}`;
-
-  let urlList: string[] = [];
-
-  if (customUrls && customUrls.length > 0) {
-    urlList = customUrls;
-  } else {
-    // Generate complete list of URLs across the site
-    const staticPages = [
-      baseUrl,
-      `${baseUrl}/lotteries`,
-      `${baseUrl}/analytics`,
-      `${baseUrl}/search`,
-      `${baseUrl}/kerala-lottery-app`,
-      `${baseUrl}/claim`,
-      `${baseUrl}/guide`,
-      `${baseUrl}/faq`,
-      `${baseUrl}/support`,
-      `${baseUrl}/privacy-policy`,
-      `${baseUrl}/terms-conditions`,
-      `${baseUrl}/disclaimer`,
-      `${baseUrl}/about`,
-      `${baseUrl}/contact`,
-      `${baseUrl}/blog`,
-      ...getAllBlogs().map(({ slug }) => `${baseUrl}${getBlogPath(slug)}`),
-    ];
-
-    const categoryPages = ALL_LOTTERIES.map((l) => `${baseUrl}${getLotteryUrl(l.code)}`);
-
-    let drawPages: string[] = [];
-    try {
-      const today = getTodayIST();
-      const [draws, upcoming] = await Promise.all([
-        fetchDrawResultsForSitemap(90, getIndexCutoffDate(today)), // recent, still-indexable draws only
-        getAnnouncedBumperDraws(today),
-      ]);
-      drawPages = [
-        ...upcoming.map(({ code, date }) => `${baseUrl}${getLotteryUrl(code, date)}`),
-        ...draws.map((d) => `${baseUrl}${getLotteryUrl(d.lottery_code, d.draw_date)}`),
-      ];
-    } catch (e) {
-      console.warn("IndexNow sitemap fetch note:", e);
-    }
-
-    urlList = Array.from(new Set([...staticPages, ...categoryPages, ...drawPages]));
+export async function POST(request: NextRequest) {
+  if (!(await isAuthorizedCronRequest(request))) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = {
-    host,
-    key: INDEXNOW_KEY,
-    keyLocation: `https://${host}/${INDEXNOW_KEY}.txt`,
-    urlList,
-  };
-
   try {
-    const response = await fetch("https://api.indexnow.org/indexnow", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-      },
-      body: JSON.stringify(payload),
+    const body: unknown = await request.json().catch((err: unknown) => {
+      console.warn("[indexnow] invalid JSON body:", err instanceof Error ? err.message : String(err));
+      return {};
     });
-
-    return {
-      success: response.ok,
-      status: response.status,
-      count: urlList.length,
-      urls: urlList,
-    };
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return {
-      success: false,
-      error: msg,
-      count: urlList.length,
-    };
-  }
-}
-
-export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  const secretKey = process.env.CRON_SECRET;
-
-  if (!secretKey || authHeader !== `Bearer ${secretKey}`) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-  }
-
-  const result = await submitUrlsToIndexNow();
-  return NextResponse.json(result);
-}
-
-export async function POST(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  const secretKey = process.env.CRON_SECRET;
-
-  if (!secretKey || authHeader !== `Bearer ${secretKey}`) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await request.json().catch(() => ({}));
-    const { urlList } = body;
-    const result = await submitUrlsToIndexNow(Array.isArray(urlList) ? urlList : undefined);
+    const urlList = (body as { urlList?: unknown })?.urlList;
+    const result = await submitUrlsToIndexNow(Array.isArray(urlList) ? urlList.filter((u): u is string => typeof u === "string") : undefined);
     return NextResponse.json(result);
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return NextResponse.json(
-      { success: false, error: msg },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const error = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ success: false, error }, { status: 500 });
   }
 }

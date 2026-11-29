@@ -39,10 +39,10 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PsychologyIcon from "@mui/icons-material/Psychology";
 
 import {
-  getRecentDrawsFromSupabase,
   StructuredDrawResult,
   ALL_LOTTERIES,
 } from "@/lib/supabase";
+import { fetchRecentDrawsFromApi } from "@/lib/drawsApiClient";
 
 const KERALA_DISTRICTS = [
   "Thiruvananthapuram",
@@ -108,7 +108,7 @@ export default function AnalyticsPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const results = await getRecentDrawsFromSupabase(100);
+      const results = await fetchRecentDrawsFromApi(100);
       setDraws(results || []);
     } catch (e) {
       console.warn("Analytics fetch error:", e);

@@ -50,6 +50,7 @@ import {
   resolveFreshDraw,
   drawFromRealtimePayload,
 } from "@/lib/supabase";
+import { startGatedChannel } from "@/lib/liveRealtime";
 import ModernDatePicker from "@/components/ModernDatePicker";
 import SavedWatchlistDrawer from "@/components/SavedWatchlistDrawer";
 import AiTicketScanner from "@/components/AiTicketScanner";
@@ -289,9 +290,9 @@ export default function AdvancedSearchPage() {
     };
     checkClipboard();
 
-    const channelName = `realtime-search-page-${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
+    // Live window + visible tab only (lib/liveRealtime.ts).
+    const buildChannel = () => supabase
+      .channel(`realtime-search-page-${Date.now()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "draw_results" },
@@ -308,8 +309,8 @@ export default function AdvancedSearchPage() {
               : prev,
           );
         }
-      )
-      .subscribe();
+      );
+    const disposeChannel = startGatedChannel({ build: buildChannel, onResync: () => loadDraws() });
 
     let lastSearchVisTime = 0;
     const handleVisibility = () => {
@@ -326,7 +327,7 @@ export default function AdvancedSearchPage() {
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      supabase.removeChannel(channel);
+      disposeChannel();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [drawFreshness]);
