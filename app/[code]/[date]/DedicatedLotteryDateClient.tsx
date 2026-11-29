@@ -80,7 +80,7 @@ import {
   withFreshParam,
   LIVE_CHANGE_REFETCH_DELAY_MS,
 } from "@/lib/supabase";
-import { startGatedChannel } from "@/lib/liveRealtime";
+import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
 import { fixAmountSeparators } from "@/lib/drawInsights";
 
 interface SingleCheckerMatch {
@@ -1172,8 +1172,10 @@ export default function DedicatedLotteryDateClient({
 
     const disposeChannel = startGatedChannel({
       build: buildChannel,
-      onResync: () => fetchLatestDetails(true),
-      isRelevant: () => dateParam === new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+      // CDN copy (≤15 s old): this also runs as the poll when the realtime quota is full, so it
+      // must not bypass the cache for every visitor. Socket rows still arrive instantly.
+      onResync: () => fetchLatestDetails(),
+      isRelevant: () => dateParam === getISTToday().date,
     });
 
     // Browser visibility / Window focus listeners: re-sync only once if user was away for >60s

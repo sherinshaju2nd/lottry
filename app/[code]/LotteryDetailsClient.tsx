@@ -58,7 +58,7 @@ import {
   drawFromRealtimePayload,
   mergeDrawLists,
 } from "@/lib/supabase";
-import { startGatedChannel } from "@/lib/liveRealtime";
+import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
 import {
   LotteryEditorialContent,
   getLotteryEditorialContent,
@@ -285,7 +285,17 @@ export default function LotteryDetailsClient({
           }
         },
       );
-    const disposeChannel = startGatedChannel({ build: buildChannel, onResync: refreshHistory });
+    // Only on this lottery's draw day (weekly weekday or confirmed bumper date): on other days
+    // its results can't change live, so the page holds no realtime connection.
+    const isDrawDayToday = () => {
+      const { date, weekday } = getISTToday();
+      return lotteryInfo.day === weekday || lotteryDbMeta?.draw_date === date;
+    };
+    const disposeChannel = startGatedChannel({
+      build: buildChannel,
+      onResync: refreshHistory,
+      isRelevant: isDrawDayToday,
+    });
 
     let lastVisTime = 0;
     const handleVisibility = () => {
@@ -303,7 +313,7 @@ export default function LotteryDetailsClient({
       disposeChannel();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [lotteryCode, drawFreshness]);
+  }, [lotteryCode, drawFreshness, lotteryInfo.day, lotteryDbMeta?.draw_date]);
 
   useEffect(() => {
     const q = searchFilter.trim().toLowerCase();

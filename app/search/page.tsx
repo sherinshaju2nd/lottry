@@ -43,12 +43,9 @@ import {
   getLotteryUrl,
   formatTicketSearchInput,
   hasAnyDrawResult,
-  supabase,
   mergeDrawLists,
   createDrawFreshnessStore,
   resolveFreshDraws,
-  resolveFreshDraw,
-  drawFromRealtimePayload,
 } from "@/lib/supabase";
 import { startGatedChannel } from "@/lib/liveRealtime";
 import ModernDatePicker from "@/components/ModernDatePicker";
@@ -290,27 +287,9 @@ export default function AdvancedSearchPage() {
     };
     checkClipboard();
 
-    // Live window + visible tab only (lib/liveRealtime.ts).
-    const buildChannel = () => supabase
-      .channel(`realtime-search-page-${Date.now()}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "draw_results" },
-        (payload) => {
-          // Apply the changed row from the socket message itself (no table re-download).
-          const live = drawFromRealtimePayload(payload);
-          if (!live) return;
-          const changed = resolveFreshDraw(drawFreshness, live.draw, live.at);
-          setAvailableDraws((prev) => mergeDrawLists([changed], prev));
-          setPublishedDates((prev) => (prev.includes(changed.draw_date) ? prev : [changed.draw_date, ...prev]));
-          setDetailDraws((prev) =>
-            prev?.date === changed.draw_date
-              ? { ...prev, results: mergeDrawLists([changed], prev.results) }
-              : prev,
-          );
-        }
-      );
-    const disposeChannel = startGatedChannel({ build: buildChannel, onResync: () => loadDraws() });
+    // No realtime socket here (the connection quota is kept for live-result pages): during the
+    // live window, while visible, the draw list is re-read from the CDN-cached API every ~45-60 s.
+    const disposeChannel = startGatedChannel({ onResync: () => loadDraws() });
 
     let lastSearchVisTime = 0;
     const handleVisibility = () => {
