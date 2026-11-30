@@ -8,6 +8,7 @@ import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
+import Grid from "@mui/material/Grid";
 import Chip from "@mui/material/Chip";
 import Button from "@mui/material/Button";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -537,6 +538,43 @@ export default function LotteriesPage() {
           })}
         </Box>
       )}
+
+      {/* Evergreen Editorial Comparison: Weekly vs. Bumper Schedules & Statutory Rules */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 5,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#FFFFFF",
+        }}
+      >
+        <Typography variant="h5" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 1.5 }}>
+          Kerala State Lotteries: 2026 Weekly &amp; Seasonal Bumper Schedule Guide
+        </Typography>
+        <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 2 }}>
+          The Directorate of Kerala State Lotteries conducts draws daily at <strong>Gorky Bhavan, Thiruvananthapuram</strong>, under an independent panel of judges. Weekly draws run Monday through Sunday at <strong>3:00 PM IST</strong> (with official result sheets published around 4:00 PM IST), while six seasonal Bumper lotteries are drawn at <strong>2:00 PM IST</strong> on notified festival dates in compliance with Section 4(j) of the <strong>Lotteries (Regulation) Act, 1998</strong>.
+        </Typography>
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#111827", mb: 1 }}>
+              Seven Daily Weekly Schemes (₹50 Ticket • ₹1 Crore 1st Prize)
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
+              Every active weekly scheme—<strong>Bhagyathara (Mon)</strong>, <strong>Sthree Sakthi (Tue)</strong>, <strong>Dhanalekshmi (Wed)</strong>, <strong>Karunya Plus (Thu)</strong>, <strong>Suvarna Keralam (Fri)</strong>, <strong>Karunya (Sat)</strong>, and <strong>Samrudhi (Sun)</strong>—carries a ₹50 MRP and a <strong>₹1,00,00,000 (₹1 Crore)</strong> first prize. Bhagyathara, Sthree Sakthi, Dhanalekshmi, Karunya Plus, and Suvarna Keralam offer a ₹30 Lakh second prize, while Karunya and Samrudhi offer a ₹25 Lakh second prize, alongside 4th–9th four-digit tiers and ₹5,000 consolation awards.
+            </Typography>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#111827", mb: 1 }}>
+              Six Annual Bumper Draws &amp; Statutory Verification
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
+              Kerala&apos;s six seasonal bumpers—<strong>Christmas–New Year Bumper</strong>, <strong>Summer Bumper</strong>, <strong>Vishu Bumper</strong>, <strong>Monsoon Bumper</strong>, <strong>Thiruvonam Bumper</strong> (₹30 Crore top prize), and <strong>Pooja Bumper</strong>—feature ticket prices from ₹250 to ₹500. Under <strong>S.R.O. No. 34/2005</strong>, tickets are sold strictly as physical paper tickets offline within Kerala, and winning tickets must be verified in the Kerala Government Gazette and claimed within <strong>30 days</strong>.
+            </Typography>
+          </Grid>
+        </Grid>
+      </Paper>
     </Container>
   );
 }

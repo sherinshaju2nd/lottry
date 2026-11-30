@@ -10,6 +10,11 @@ export const revalidate = 3600;
 // Unknown slugs get a real 404 instead of a streamed notFound()
 export const dynamicParams = false;
 
+const NOINDEX_META_ESSAY_SLUGS = new Set([
+  "how-digital-platforms-help-access-lottery-information",
+  "responsible-online-lottery-information-sharing",
+]);
+
 /** Loads a post with its {{drawDate}} tokens filled from the database. */
 const loadPost = async (slug: string) => {
   const post = getBlogBySlug(slug);
@@ -47,11 +52,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { post } = loaded;
   const url = getBlogUrl(post.slug);
 
+  const isNoindexEssay = NOINDEX_META_ESSAY_SLUGS.has(post.slug);
+
   return {
     // The root layout's title template already appends " | Kerala Lottery".
     title: post.metaTitle,
     description: post.description,
     keywords: post.tags,
+    ...(isNoindexEssay ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: url,
     },

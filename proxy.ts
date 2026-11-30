@@ -10,6 +10,7 @@ import { getBlogBySlug, getBlogPath } from "@/data/blogs";
  */
 const RESERVED_ROUTES = new Set([
   "about",
+  "about-us",
   "admin",
   "analytics",
   "api",

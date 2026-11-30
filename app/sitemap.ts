@@ -162,12 +162,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("Error generating dynamic draw sitemap links:", error);
   }
 
-  const blogPages: MetadataRoute.Sitemap = getAllBlogs().map((post) => ({
-    url: `${baseUrl}${getBlogPath(post.slug)}`,
-    lastModified: new Date(post.updatedDate),
-    changeFrequency: "weekly" as const,
-    priority: 0.85,
-  }));
+  const NOINDEX_BLOG_SLUGS = new Set([
+    "how-digital-platforms-help-access-lottery-information",
+    "responsible-online-lottery-information-sharing",
+  ]);
+  const blogPages: MetadataRoute.Sitemap = getAllBlogs()
+    .filter((post) => !NOINDEX_BLOG_SLUGS.has(post.slug))
+    .map((post) => ({
+      url: `${baseUrl}${getBlogPath(post.slug)}`,
+      lastModified: new Date(post.updatedDate),
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    }));
 
   const articles = await fetchArticlesForSitemap();
   // Merged "Articles & News" listing (/news 308-redirects here): last modified = newest guide or article.

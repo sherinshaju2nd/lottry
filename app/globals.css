@@ -171,3 +171,35 @@ html[data-ui-mode="modern"] .home-modern-view {
     animation: none !important;
   }
 }
+
+/* Enforce strict 150px AdSense safe-zone around interactive search & scan controls */
+.ticket-checker-shell {
+  position: relative;
+  margin-bottom: 150px;
+}
+
+.ticket-checker-shell,
+.scanner-controls-bar,
+.watchlist-action-group {
+  isolation: isolate;
+}
+
+.adsense-safe-slot {
+  display: block;
+  margin-top: 150px;
+  margin-bottom: 48px;
+  padding: 12px 0;
+  min-height: 280px;
+  text-align: center;
+  clear: both;
+}
+
+.adsense-safe-slot::before {
+  content: "Advertisement";
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 8px;
+}

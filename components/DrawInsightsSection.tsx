@@ -84,17 +84,17 @@ const getWinnerNextStepsGuides = (lotterySlug: string, hasHighTier: boolean): Gu
   if (isKarunyaOrBumper) {
     return [
       {
-        href: "/blog/kerala-lottery-social-impact-karunya-benevolent-fund",
+        href: "/kerala-lottery-social-impact-karunya-benevolent-fund",
         title: "How Karunya funds public healthcare",
         subtitle: "Civic welfare & benevolent fund overview",
       },
       {
-        href: "/blog/kerala-lottery-tax-deduction-on-winnings",
+        href: "/kerala-lottery-tax-deduction-on-winnings",
         title: "Section 194B TDS, surcharge & cess explained",
         subtitle: "Exact payout deductions for ₹1 Lakh+ wins",
       },
       {
-        href: "/blog/minimum-age-to-buy-kerala-lottery-ticket",
+        href: "/minimum-age-to-buy-kerala-lottery-ticket",
         title: "18+ eligibility & statutory rules in Kerala",
         subtitle: "Legal participation & claim compliance",
       },
@@ -104,17 +104,17 @@ const getWinnerNextStepsGuides = (lotterySlug: string, hasHighTier: boolean): Gu
   if (hasHighTier) {
     return [
       {
-        href: "/blog/kerala-lottery-tax-deduction-on-winnings",
+        href: "/kerala-lottery-tax-deduction-on-winnings",
         title: "Section 194B TDS, surcharge & cess explained",
         subtitle: "Net take-home math for 1st–3rd prize winners",
       },
       {
-        href: "/blog/kerala-lottery-agent-commission-on-winning-tickets",
+        href: "/kerala-lottery-agent-commission-on-winning-tickets",
         title: "How the 10% agent commission works",
         subtitle: "Mandatory agent share before bank payout",
       },
       {
-        href: "/blog/surrender-kerala-lottery-winning-ticket-through-bank",
+        href: "/surrender-kerala-lottery-winning-ticket-through-bank",
         title: "Bank claim procedure for ₹1 Lakh+ prizes",
         subtitle: "NEFT/RTGS surrender via nationalized banks",
       },
@@ -123,17 +123,17 @@ const getWinnerNextStepsGuides = (lotterySlug: string, hasHighTier: boolean): Gu
 
   return [
     {
-      href: "/blog/how-to-find-fake-kerala-lottery-tickets",
+      href: "/how-to-find-fake-kerala-lottery-tickets",
       title: "Verify ticket authenticity (10 checks)",
       subtitle: "Security marks, barcode & paper checks",
     },
     {
-      href: "/blog/documents-required-to-claim-kerala-lottery-prize",
+      href: "/documents-required-to-claim-kerala-lottery-prize",
       title: "District Office KYC checklist",
       subtitle: "PAN, Aadhaar, attested photos & ₹1 stamp",
     },
     {
-      href: "/blog/why-online-kerala-lottery-ticket-sales-are-illegal",
+      href: "/why-online-kerala-lottery-ticket-sales-are-illegal",
       title: "Why online & WhatsApp tickets are invalid",
       subtitle: "Section 7(3) of the Lotteries (Regulation) Act",
     },

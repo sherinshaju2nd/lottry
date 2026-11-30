@@ -17,7 +17,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import LanguageIcon from "@mui/icons-material/Language";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import Link from "next/link";
-import { CONTACT_EMAIL } from "@/lib/siteAuthor";
+import { CONTACT_EMAIL, FOUNDER } from "@/lib/siteAuthor";
 
 export const metadata: Metadata = {
   title: "Contact Us & Support",
@@ -581,7 +581,7 @@ export default function ContactPage() {
                 sx={{ color: "#78350F", fontSize: "0.825rem", lineHeight: 1.6 }}
               >
                 Kerala Lottery Result Today is an independent informational
-                utility and is NOT affiliated with, endorsed by, or connected to
+                utility operated by {CONTACT_PERSON} from {FOUNDER.location} and is NOT affiliated with, endorsed by, or connected to
                 the Kerala State Lottery Department or Government of Kerala. All
                 results are sourced from official government gazettes. We do not
                 sell lottery tickets or process prize payouts. Ticket holders

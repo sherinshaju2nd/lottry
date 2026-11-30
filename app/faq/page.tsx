@@ -9,34 +9,10 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import AccordionDetails from "@mui/material/AccordionDetails";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import HelpIcon from "@mui/icons-material/Help";
+import { FAQ_ITEMS } from "./faqData";
 
 export default function FAQPage() {
-  const faqs = [
-    {
-      q: "What is Kerala State Lottery?",
-      a: "Kerala State Lottery is the first government-run lottery program in India, established in 1967. It is organized by the Government of Kerala and aims to generate non-tax revenue for state development projects and healthcare programs while providing livelihood options.",
-    },
-    {
-      q: "How often are the draws conducted and at what time?",
-      a: "Draws are conducted daily, 365 days a year. The draw event happens live at Gorky Bhavan, Thiruvananthapuram, starting around 3:00 PM IST. Live results are published shortly after.",
-    },
-    {
-      q: "Is it legal to buy Kerala Lottery tickets online?",
-      a: "No, online sales are strictly prohibited. The government does not authorize any website, mobile app, or online channel to sell tickets. You must purchase physical paper tickets from authorized agents or retailers located within Kerala.",
-    },
-    {
-      q: "What is the minimum age to participate?",
-      a: "You must be 18 years of age or older to buy Kerala lottery tickets or to legally claim any winning prize money.",
-    },
-    {
-      q: "What are the tax deductions and commissions on lottery prizes?",
-      a: "For prizes above ₹10,000, a 10% agent commission is deducted first, then a flat 30% income tax (TDS, Section 194B) is deducted from the remaining amount. For example, a ₹1 Crore prize pays ₹63 Lakh: ₹90 Lakh after commission, minus ₹27 Lakh TDS. Prizes up to ₹10,000 are paid in full.",
-    },
-    {
-      q: "How long is the prize claim window?",
-      a: "Winners must claim their prizes within 30 days of the draw result announcement. Claims submitted after 30 days are generally not accepted. Make sure to keep your winning ticket in good condition, as damaged or torn tickets may be rejected.",
-    },
-  ];
+  const faqs = FAQ_ITEMS;
 
   return (
     <Container maxWidth="md" sx={{ py: 6 }}>

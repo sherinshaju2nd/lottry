@@ -340,6 +340,76 @@ export default function ClaimPage() {
           </Box>
         </Grid>
       </Grid>
+
+      {/* New vs. Old Tax Regime Surcharge Comparison & Statutory Breakdown */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 4,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#FFFFFF",
+        }}
+      >
+        <Typography variant="h5" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 1.5 }}>
+          Section 194B &amp; Section 115BB: New vs. Old Tax Regime Surcharge Comparison
+        </Typography>
+        <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 2 }}>
+          Under the Income Tax Act, 1961, lottery winnings above ₹10,000 are taxed at a flat <strong>30% rate under Section 115BB</strong> (with mandatory <strong>30% TDS under Section 194B</strong> deducted before bank payout). Basic exemption limits, 80C deductions, and standard deductions cannot be offset against lottery winnings. However, when filing your annual Income Tax Return, the applicable <strong>surcharge</strong> on your tax depends on whether you file under the default <strong>New Tax Regime (u/s 115BAC)</strong>—which caps the highest surcharge at <strong>25%</strong>—or the <strong>Old Tax Regime</strong> (up to <strong>37%</strong> above ₹5 Crore), plus a mandatory <strong>4% Health and Education Cess</strong> on tax plus surcharge.
+        </Typography>
+        <Box sx={{ overflowX: "auto", mb: 2.5 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem", textAlign: "left" }}>
+            <thead>
+              <tr style={{ borderBottom: "2px solid #E5E7EB", color: "#0B3C5D" }}>
+                <th style={{ padding: "10px 12px" }}>Prize Tier (Gross)</th>
+                <th style={{ padding: "10px 12px" }}>10% Agent Share</th>
+                <th style={{ padding: "10px 12px" }}>Taxable Winnings</th>
+                <th style={{ padding: "10px 12px" }}>30% Base TDS</th>
+                <th style={{ padding: "10px 12px" }}>New Regime Net Take-Home</th>
+                <th style={{ padding: "10px 12px" }}>Old Regime Net Take-Home</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: "1px solid #F1F5F9" }}>
+                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹1 Crore (All Weekly 1st)</td>
+                <td style={{ padding: "10px 12px" }}>₹10,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹90,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹27,00,000</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹59,11,200 (10% Surcharge)</td>
+                <td style={{ padding: "10px 12px" }}>₹59,11,200 (10% Surcharge)</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #F1F5F9" }}>
+                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹12 Crore (Vishu / Pooja)</td>
+                <td style={{ padding: "10px 12px" }}>₹1,20,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹10,80,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹3,24,00,000</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹6,58,80,000 (25% Cap)</td>
+                <td style={{ padding: "10px 12px" }}>₹6,18,36,480 (37% Surcharge)</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #F1F5F9" }}>
+                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹20 Crore (Xmas-NY)</td>
+                <td style={{ padding: "10px 12px" }}>₹2,00,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹18,00,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹5,40,00,000</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹10,98,00,000 (25% Cap)</td>
+                <td style={{ padding: "10px 12px" }}>₹10,30,60,800 (37% Surcharge)</td>
+              </tr>
+              <tr>
+                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹30 Crore (Thiruvonam)</td>
+                <td style={{ padding: "10px 12px" }}>₹3,00,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹27,00,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹8,10,00,000</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹16,47,00,000 (25% Cap)</td>
+                <td style={{ padding: "10px 12px" }}>₹15,45,91,200 (37% Surcharge)</td>
+              </tr>
+            </tbody>
+          </table>
+        </Box>
+        <Typography variant="body2" sx={{ color: "#4B5563", lineHeight: 1.75 }}>
+          <strong>Bank Routing &amp; Joint Claims:</strong> Winners of prizes above ₹1,00,000 may surrender their signed original ticket either directly at the Directorate of State Lotteries (Vikas Bhavan, Thiruvananthapuram) or through any nationalized, scheduled, state, or district co-operative bank with an authorization letter. For group or syndicate tickets, all co-owners must nominate one representative on stamped legal authorization paper before submission, and payouts are credited electronically via NEFT/RTGS after TDS verification.
+        </Typography>
+      </Paper>
     </Container>
   );
 }

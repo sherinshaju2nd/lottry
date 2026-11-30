@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FAQ_ITEMS } from "./faqData";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions (FAQ)",
@@ -38,5 +39,28 @@ export default function FAQLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqSchema),
+        }}
+      />
+      {children}
+    </>
+  );
 }

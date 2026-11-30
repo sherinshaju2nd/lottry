@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/about-us",
+        destination: "/about",
+        permanent: true,
+      },
+      {
         source: "/buy-me-a-coffee",
         destination: "/support",
         permanent: true,

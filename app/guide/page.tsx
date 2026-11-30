@@ -294,6 +294,46 @@ export default function GuidePage() {
         </Grid>
       </Grid>
 
+      {/* Statutory Rules, Series Matching & Damaged Ticket Rules */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 4,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#FFFFFF",
+        }}
+      >
+        <Typography variant="h5" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 2 }}>
+          Kerala Paper Lotteries (Regulation) Rules, 2005: Series Matching &amp; Ticket Safety
+        </Typography>
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#111827", mb: 1 }}>
+              How Series Prefixes &amp; Four-Digit Endings Work
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 1.5 }}>
+              Every Kerala State Lottery paper ticket carries a two-letter series prefix followed by a six-digit number (for example, <strong>PG 989670</strong>). To win the <strong>1st, 2nd, or 3rd Prize</strong>, both your two-letter series and all six digits must match the published result exactly. If your six digits match the 1st Prize number but your ticket belongs to a different series of the same draw, you qualify for the <strong>Consolation Prize (₹5,000)</strong>.
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
+              For lower prize tiers (<strong>4th through 9th Prizes</strong>, ranging from ₹5,000 down to ₹100), only the <strong>last four digits</strong> of your ticket number are matched. Every ticket across all series ending in those four digits wins that tier&apos;s prize amount.
+            </Typography>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#111827", mb: 1 }}>
+              Damaged, Soiled, or Lost Tickets &amp; 30-Day Surrender Window
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 1.5 }}>
+              Under the <strong>Kerala Paper Lotteries (Regulation) Rules, 2005</strong> and notification <strong>S.R.O. No. 34/2005</strong>, valid tickets exist strictly as physical paper tickets sold offline within Kerala. Photocopies, WhatsApp screenshots, or laminated/altered tickets are invalid. If a winning ticket is accidentally torn or soiled, the barcode and security imprint must remain intact; severely damaged tickets require formal forensic verification by the Directorate before any payout is approved.
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
+              Always sign your full name and address on the reverse of a winning ticket immediately and surrender it within <strong>30 days</strong> of the draw date—after cross-checking your number against the official printed <strong>Kerala Government Gazette</strong>.
+            </Typography>
+          </Grid>
+        </Grid>
+      </Paper>
+
       {/* Disclaimer Box */}
       <Paper
         elevation={0}

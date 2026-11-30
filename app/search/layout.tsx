@@ -65,12 +65,51 @@ export default function SearchLayout({
     ],
   };
 
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "How do I check my Kerala lottery ticket number online?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Enter your two-letter series and six-digit ticket number (or the last four digits for 4th to 9th prizes) into the Ticket Number Checker, select your draw date from the dropdown filter, and click Check Winning Status. Always cross-verify winning numbers with the official Kerala Government Gazette.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Is the Kerala lottery barcode scanner official or affiliated with the Government of Kerala?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "No. Kerala Lottery Results Today is an independent public-information utility and is not affiliated with the Directorate of Kerala State Lotteries or the Government of Kerala. The scanner is a convenience tool only; final prize verification must be done against the official Government Gazette.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Can I buy Kerala lottery tickets through this search tool or mobile app?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "No. Online sale and digital purchase of Kerala State Lottery tickets are strictly prohibited by law. Physical paper tickets can only be purchased in person from authorized retail lottery agents within Kerala.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "What is the deadline to claim a winning Kerala lottery ticket after checking results?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Under the Kerala Paper Lotteries (Regulation) Rules, 2005, original winning tickets must be surrendered within 30 days of the draw date at an authorized shop (up to ₹5,000), District Lottery Office (₹5,001 to ₹1,00,000), or the Directorate of State Lotteries in Thiruvananthapuram (above ₹1,00,000).",
+        },
+      },
+    ],
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbSchema),
+          __html: JSON.stringify([breadcrumbSchema, faqSchema]),
         }}
       />
       {children}
