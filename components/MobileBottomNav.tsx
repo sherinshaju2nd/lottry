@@ -9,7 +9,6 @@ import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import InsightsIcon from "@mui/icons-material/Insights";
 import { ALL_LOTTERIES, getLotteryUrl } from "@/lib/supabase";
 
 export default function MobileBottomNav() {
@@ -23,7 +22,6 @@ export default function MobileBottomNav() {
     pathname === "/lottery" ||
     pathname.startsWith("/lottery/") ||
     ALL_LOTTERIES.some((l) => pathname.startsWith(getLotteryUrl(l.code)));
-  const isAnalytics = pathname === "/analytics";
 
   const handleOpenScanner = () => {
     if (typeof window !== "undefined") {
@@ -237,52 +235,6 @@ export default function MobileBottomNav() {
           }}
         >
           Lotteries
-        </Typography>
-      </Box>
-
-      {/* 5. Analytics Tab */}
-      <Box
-        component={Link}
-        href="/analytics"
-        prefetch={false}
-        sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textDecoration: "none",
-          color: isAnalytics ? "#0B3C5D" : "#64748B",
-          py: 0.5,
-          position: "relative",
-          WebkitTapHighlightColor: "transparent",
-        }}
-      >
-        <Box
-          sx={{
-            px: 1.6,
-            py: 0.3,
-            borderRadius: "16px",
-            bgcolor: isAnalytics ? "rgba(11, 60, 93, 0.12)" : "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <InsightsIcon
-            sx={{ fontSize: 22, color: isAnalytics ? "#0B3C5D" : "#64748B" }}
-          />
-        </Box>
-        <Typography
-          sx={{
-            fontSize: "0.68rem",
-            fontWeight: isAnalytics ? 800 : 600,
-            mt: 0.2,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Analytics
         </Typography>
       </Box>
     </Box>

@@ -46,11 +46,11 @@ import { fetchDrawsForDateFromApi, fetchLotteriesFromApi, fetchPostponedFromApi 
 
 const LOTTERY_PRIZES: Record<string, string> = {
   BT: "₹1,00,00,000 (₹1 Crore)",
-  SS: "₹75,00,000 (₹75 Lakhs)",
+  SS: "₹1,00,00,000 (₹1 Crore)",
   DL: "₹1,00,00,000 (₹1 Crore)",
-  KN: "₹80,00,000 (₹80 Lakhs)",
+  KN: "₹1,00,00,000 (₹1 Crore)",
   SK: "₹1,00,00,000 (₹1 Crore)",
-  KR: "₹80,00,000 (₹80 Lakhs)",
+  KR: "₹1,00,00,000 (₹1 Crore)",
   SM: "₹1,00,00,000 (₹1 Crore)",
   BR: "₹30,00,00,000 (₹30 Crore)",
   XN: "₹20,00,00,000 (₹20 Crore)",
@@ -353,21 +353,21 @@ export default function KeralaLotteryAppPage() {
       question: "How do I install on Windows 10 / 11 PC?",
       questionMl: "വിൻഡോസ് കമ്പ്യൂട്ടറിൽ (Windows PC) ആപ്പ് എങ്ങനെ ഇൻസ്റ്റാൾ ചെയ്യാം?",
       answer:
-        "Click the 'Direct Install on Windows' button on this page. If prompted by Chrome or Edge, click 'Install'. Alternatively, click the computer install icon (🖥️ ➕) in the address bar. The standalone app launches in its own native window and can be pinned to your Taskbar.",
+        "Click the 'Install Desktop Web App (PWA)' button on this page. If prompted by Chrome or Edge, click 'Install'. Alternatively, click the computer install icon (🖥️ ➕) in the address bar to add a desktop web shortcut.",
     },
     {
       id: "faq_android",
       question: "Is the app free to download from Google Play Store?",
       questionMl: "ഗൂഗിൾ പ്ലേ സ്റ്റോറിൽ നിന്ന് ആപ്പ് സൗജന്യമാണോ?",
       answer:
-        "Yes, the Kerala Lottery Results Today app is 100% free with no subscription or hidden charges. Simply click 'Download on Google Play' or search for 'Kerala Lottery Results Today' on the Play Store.",
+        "Yes, the Kerala Lottery Results Today companion app is 100% free with no subscription or hidden charges. Simply click 'Download on Google Play' or search for 'Kerala Lottery Results Today' on the Play Store.",
     },
     {
       id: "faq_security",
       question: "Does the app consume heavy battery or phone storage?",
       questionMl: "ആപ്പ് കൂടുതൽ സ്റ്റോറേജ് എടുക്കുമോ?",
       answer:
-        "Not at all. The iOS and Windows versions use lightweight progressive web technology (0 MB phone storage), while the Android app is optimized under 15 MB for lightning-fast speeds on all mobile networks.",
+        "Not at all. The iOS and Windows options use lightweight Progressive Web App (PWA) shortcuts (0 MB phone storage), while the Android app on Google Play is compact (~40 MB) for fast performance on mobile networks.",
     },
   ];
 
@@ -466,8 +466,7 @@ export default function KeralaLotteryAppPage() {
           {/* Top Pill Badges */}
           <Box sx={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 1, mb: 2.5 }}>
             <Chip
-              icon={<StarIcon sx={{ "&&": { color: "#FBBF24", fontSize: 14 } }} />}
-              label="4.8 ★ Rated App"
+              label="Unofficial Companion App"
               size="small"
               sx={{
                 bgcolor: "rgba(251, 191, 36, 0.1)",
@@ -515,7 +514,7 @@ export default function KeralaLotteryAppPage() {
               mb: 1.5,
             }}
           >
-            Get the Official <br />
+            Install the Unofficial <br />
             <Box
               component="span"
               sx={{
@@ -524,7 +523,7 @@ export default function KeralaLotteryAppPage() {
                 WebkitTextFillColor: "transparent",
               }}
             >
-              Kerala Lottery App
+              Kerala Lottery Companion App
             </Box>
           </Typography>
 
@@ -783,7 +782,7 @@ export default function KeralaLotteryAppPage() {
                       mb: 1,
                     }}
                   >
-                    How to Install on iPhone (iOS)
+                    Add Web App Shortcut (iOS Safari)
                   </Typography>
 
                   <Typography
@@ -1166,7 +1165,7 @@ export default function KeralaLotteryAppPage() {
                       mb: 1,
                     }}
                   >
-                    Install on Windows PC
+                    Install Desktop Web App (Chrome/Edge PWA)
                   </Typography>
 
                   <Typography
@@ -1209,7 +1208,7 @@ export default function KeralaLotteryAppPage() {
                       }}
                     >
                       <WindowsIcon size={22} />
-                      <span>Direct Install on Windows</span>
+                      <span>Install Desktop Web App (PWA)</span>
                     </Button>
                   </Box>
 
@@ -1413,7 +1412,7 @@ export default function KeralaLotteryAppPage() {
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
                     <Chip
                       icon={<AndroidIcon size={14} color="#34D399" />}
-                      label="Official Android Release"
+                      label="Google Play Android App"
                       size="small"
                       sx={{
                         bgcolor: "rgba(52, 211, 153, 0.12)",

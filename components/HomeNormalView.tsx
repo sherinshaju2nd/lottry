@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import SupportUsCard from "@/components/SupportUsCard";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
@@ -662,11 +661,6 @@ export default function HomeNormalView({
           </Button>
         </Box>
       )}
-
-      {/* Support Us (same card as the modern home sidebar) */}
-      <Box sx={{ maxWidth: 520, mx: "auto", mt: 2 }}>
-        <SupportUsCard />
-      </Box>
     </Box>
   );
 }

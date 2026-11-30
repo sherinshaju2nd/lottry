@@ -49,7 +49,7 @@ const getFirstPrizeAmount = (draw: StructuredDrawResult): string => {
     return matched.jackpot;
   }
 
-  return "₹75,00,000 (₹75 Lakhs)";
+  return "₹1,00,00,000 (₹1 Crore)";
 };
 
 /**

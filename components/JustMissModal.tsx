@@ -244,7 +244,7 @@ export default function JustMissModal({
       checkCandidate(
         draw.first.ticket,
         "1st Prize",
-        draw.prizes?.amounts?.["1st"] || "₹80 Lakhs"
+        draw.prizes?.amounts?.["1st"] || "₹1 Crore"
       );
     }
 

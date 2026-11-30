@@ -105,14 +105,14 @@ export default function Navbar() {
       try {
         await navigator.share({
           title: "Kerala State Lottery Results Today",
-          text: "Check official Kerala Lottery Live Results, ticket prize checker, and winner statistics.",
+          text: "Check Kerala Lottery Live Results, ticket prize checker, and winner statistics.",
           url: "https://www.keralalotteryresultstoday.in",
         });
       } catch {}
     } else {
       window.open(
         `https://api.whatsapp.com/send?text=${encodeURIComponent(
-          "Check official Kerala Lottery Live Results: https://www.keralalotteryresultstoday.in",
+          "Check Kerala Lottery Live Results: https://www.keralalotteryresultstoday.in",
         )}`,
         "_blank",
       );
@@ -559,22 +559,6 @@ export default function Navbar() {
               }}
             >
               Articles &amp; News
-            </Button>
-
-            <Button
-              component={Link}
-              href="/analytics"
-              prefetch={false}
-              startIcon={<InsightsIcon />}
-              sx={{
-                color: pathname === "/analytics" ? "#0B3C5D" : "#374151",
-                fontWeight: pathname === "/analytics" ? 800 : 700,
-                borderRadius: "8px",
-                px: 2,
-                bgcolor: pathname === "/analytics" ? "#EBF5FF" : "transparent",
-              }}
-            >
-              Analytics
             </Button>
 
             <Button
@@ -1092,55 +1076,6 @@ export default function Navbar() {
                 </Typography>
                 <Typography sx={{ fontSize: "0.68rem", color: "#64748B" }}>
                   Instant winner search &amp; scan
-                </Typography>
-              </Box>
-              <ChevronRightIcon sx={{ fontSize: 16, color: "#94A3B8" }} />
-            </Box>
-
-            {/* Analytics */}
-            <Box
-              component={Link}
-              href="/analytics"
-              onClick={handleDrawerToggle}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-                p: 1,
-                borderRadius: "10px",
-                textDecoration: "none",
-                bgcolor: pathname === "/analytics" ? "#EFF6FF" : "transparent",
-                transition: "all 0.15s ease",
-                "&:hover": { bgcolor: "#F8FAFC" },
-              }}
-            >
-              <Box
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: "10px",
-                  bgcolor: "#FAF5FF",
-                  border: "1px solid #E9D5FF",
-                  color: "#9333EA",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <InsightsIcon sx={{ fontSize: 18 }} />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography
-                  sx={{
-                    fontSize: "0.875rem",
-                    fontWeight: pathname === "/analytics" ? 800 : 700,
-                    color: pathname === "/analytics" ? "#0B3C5D" : "#0F172A",
-                  }}
-                >
-                  Analytics &amp; Trends
-                </Typography>
-                <Typography sx={{ fontSize: "0.68rem", color: "#64748B" }}>
-                  District leaderboard &amp; statistics
                 </Typography>
               </Box>
               <ChevronRightIcon sx={{ fontSize: 16, color: "#94A3B8" }} />

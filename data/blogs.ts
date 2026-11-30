@@ -99,7 +99,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-kerala-lottery-draw-dates-are-decided",
     coverImage: "/blog/how-kerala-lottery-draw-dates-are-decided.jpg",
-    coverAlt: "Win-Win Kerala lottery ticket specimen beside a monthly draw calendar marking daily weekly draws and a bumper draw date",
+    coverAlt: "Kerala lottery paper ticket specimen beside a monthly draw calendar marking daily weekly draws and a bumper draw date",
     title: "How Are Kerala Lottery Draw Dates and Schedules Decided?",
     metaTitle: "How Kerala Lottery Draw Dates & Schedules Are Decided",
     description:
@@ -152,7 +152,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         question: "How many weekly lottery draws are conducted in Kerala?",
         answer:
-          "Kerala operates several weekly lottery series, including Win-Win, Sthree Sakthi, Dhanalekshmi, Karunya Plus, Suvarna Keralam, Karunya and Bhagyathara. The exact schedule should be checked through official announcements.",
+          "Kerala operates seven active weekly lottery series: Samrudhi, Bhagyathara, Sthree Sakthi, Dhanalekshmi, Karunya Plus, Suvarna Keralam, and Karunya. The exact schedule should be checked through official announcements.",
       },
       {
         question: "Are Kerala lottery draw dates announced in advance?",

@@ -9,6 +9,7 @@ import PwaRegister from "@/components/PwaRegister";
 import IosInstallPrompt from "@/components/IosInstallPrompt";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import HideOnAdmin from "@/components/HideOnAdmin";
+import AdSenseScript from "@/components/AdSenseScript";
 import LazyGlobalWidgets from "@/components/LazyGlobalWidgets";
 import { cache } from "react";
 import { WEEKLY_LOTTERIES } from "@/lib/supabase";
@@ -512,12 +513,7 @@ export default async function RootLayout({
         {/* Google AdSense. Loaded with next/script (after hydration): a raw <script> in <head> let
             adsbygoogle inject its own tags into <head> before React hydrated (hydration mismatch)
             and competed with the first render. Site ownership is verified by the meta tag below. */}
-        <Script
-          id="adsbygoogle-init"
-          strategy="afterInteractive"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5188009819701998"
-          crossOrigin="anonymous"
-        />
+        <AdSenseScript />
         <meta name="google-adsense-account" content="ca-pub-5188009819701998" />
 
         {/* Google Search Console Verification */}
@@ -617,6 +613,32 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               minHeight: "100vh",
             }}
           >
+            <HideOnAdmin>
+              <div
+                role="note"
+                aria-label="Independent Portal Notice"
+                style={{
+                  backgroundColor: "#F8FAFC",
+                  borderBottom: "1px solid #E2E8F0",
+                  color: "#1E293B",
+                  fontSize: "12px",
+                  lineHeight: 1.4,
+                  padding: "6px 12px",
+                  textAlign: "center",
+                }}
+              >
+                <strong>Independent Information Portal:</strong> Not affiliated with the Govt. of Kerala or State Lotteries Dept. We never sell tickets or predict numbers. Strictly <strong>18+</strong>. Always verify wins with the{" "}
+                <a
+                  href="https://statelottery.kerala.gov.in/"
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  style={{ color: "#0B3C5D", fontWeight: 700, textDecoration: "underline" }}
+                >
+                  Official Kerala Gazette
+                </a>
+                .
+              </div>
+            </HideOnAdmin>
             <Navbar />
             <main style={{ flex: 1 }}>{children}</main>
 

@@ -20,16 +20,15 @@ import { calculateClaim } from "@/lib/claimCalculator";
 const PRESET_AMOUNTS = [
   { label: "₹30 Crore (Onam Bumper)", value: 300000000 },
   { label: "₹20 Crore (Xmas Bumper)", value: 200000000 },
-  { label: "₹1 Crore (Dhanalekshmi)", value: 10000000 },
-  { label: "₹80 Lakhs (Karunya / BT)", value: 8000000 },
-  { label: "₹75 Lakhs (Sthree Sakthi)", value: 7500000 },
-  { label: "₹10 Lakhs (2nd Prize)", value: 1000000 },
-  { label: "₹1 Lakh (3rd Prize)", value: 100000 },
-  { label: "₹5,000 (4th Prize)", value: 5000 },
+  { label: "₹1 Crore (All Weekly 1st Prize)", value: 10000000 },
+  { label: "₹30 Lakhs (2nd Prize — BT/SS/DL/KN/SK)", value: 3000000 },
+  { label: "₹25 Lakhs (2nd Prize — KR/SM)", value: 2500000 },
+  { label: "₹5 Lakhs (3rd Prize)", value: 500000 },
+  { label: "₹5,000 (4th Prize / Consolation)", value: 5000 },
 ];
 
 export default function AiClaimCalculator() {
-  const [amount, setAmount] = useState<number>(8000000);
+  const [amount, setAmount] = useState<number>(10000000);
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({
     ticket: true,
     pan: false,

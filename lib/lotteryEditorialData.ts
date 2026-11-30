@@ -702,8 +702,8 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     ],
     lotterySectionHeading: "Karunya Lottery Ticket",
     lotterySectionParagraphs: [
-      "Karunya Lottery tickets (करुण्या लॉटरी) are issued at a prescribed price by the Kerala State Lotteries Department. The current official prize structure specifies an MRP of ₹40 per ticket, including applicable GST. The lottery offers several prize categories, allowing winning tickets to receive different prize amounts.",
-      "The first prize is ₹80,00,000 (₹80 lakh), followed by additional prize categories. Consolation prizes are also included in the draw.",
+      "Karunya Lottery tickets (करुण्या लॉटरी) are issued at a prescribed price by the Kerala State Lotteries Department. The current official prize structure specifies an MRP of ₹50 per ticket, including applicable GST. The lottery offers several prize categories, allowing winning tickets to receive different prize amounts.",
+      "The first prize is ₹1,00,00,000 (₹1 Crore), followed by a ₹25,00,000 second prize and additional prize categories. Consolation prizes are also included in the draw.",
       "Anyone holding a winning ticket should verify the ticket number and series against the official result. Prize claims must follow the rules and procedures prescribed by the Kerala State Lotteries Department.",
     ],
     keralaStateLotteriesResultsHeading: "Kerala State Lotteries Results",
@@ -721,7 +721,7 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     aboutHeading: "About Karunya Lottery",
     aboutParagraphs: [
       "Karunya Lottery (KR) is a weekly lottery conducted by the Government of Kerala through the Kerala State Lotteries Department. The lottery has been part of Kerala's weekly lottery programme for several years and is identified by the code KR.",
-      "According to the current official prize structure, Karunya tickets are sold for ₹40, and tickets are issued in 12 series. The current structure provides a first prize of ₹80,00,000, with additional prize categories and a consolation prize.",
+      "According to the current official prize structure, Karunya tickets are sold for ₹50, and tickets are issued in 12 series. The current structure provides a first prize of ₹1,00,00,000 (₹1 Crore), with a ₹25,00,000 second prize, additional prize categories, and a consolation prize.",
       "Karunya Lottery was launched in August 2011 by the Government of Kerala as a weekly lottery associated with the Karunya welfare initiative. The first draw, KR-1, was conducted on 24 September 2011 at Sri Chitra Home Auditorium, Pazhavangadi, Thiruvananthapuram. Revenue generated through the lottery was intended to support financial assistance for people requiring treatment for serious illnesses.",
     ],
     drawVenueHeading: "Karunya Lottery Draw Venue",

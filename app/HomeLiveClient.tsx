@@ -1537,7 +1537,7 @@ export default function HomePage({
 
               <Box>
                 <Typography variant="subtitle2" sx={{ color: "#065F46", fontWeight: 800, fontSize: "0.95rem", mb: 0.3 }}>
-                  Official Verified Bookmark Portal
+                  Independent Reference Portal
                 </Typography>
                 <Typography variant="body2" sx={{ color: "#166534", lineHeight: 1.6, fontWeight: 500, fontSize: "0.88rem" }}>
                   Save and bookmark{" "}

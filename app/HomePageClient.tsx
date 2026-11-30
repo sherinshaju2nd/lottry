@@ -3794,7 +3794,7 @@ export default function HomePageClient({
                       mb: 0.3,
                     }}
                   >
-                    Official Verified Bookmark Portal
+                    Independent Reference Portal
                   </Typography>
                   <Typography
                     variant="body2"

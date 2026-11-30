@@ -209,9 +209,10 @@ const TAG_SUGGESTIONS = [
   "Prize Claim",
   "Karunya",
   "Sthree Sakthi",
-  "Nirmal",
-  "Akshaya",
-  "Fifty Fifty",
+  "Bhagyathara",
+  "Dhanalekshmi",
+  "Suvarna Keralam",
+  "Samrudhi",
   "Onam Bumper",
   "Christmas Bumper",
   "Safety",
@@ -1186,7 +1187,7 @@ export default function ArticlesManager() {
               >
                 <TextField
                   label="Title"
-                  placeholder="e.g. Karunya KR-725 Result: 1st Prize ₹80 Lakh Won in Thrissur"
+                  placeholder="e.g. Karunya KR-725 Result: 1st Prize ₹1 Crore Won in Thrissur"
                   fullWidth
                   value={form.title}
                   onChange={(e) => handleTitleChange(e.target.value)}

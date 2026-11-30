@@ -30,12 +30,12 @@ import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 
 const LOTTERY_PRIZE_DEFAULTS: Record<string, { prize: string; price: string }> = {
   BT: { prize: "₹1 Crore", price: "₹50" },
-  SS: { prize: "₹75 Lakhs", price: "₹50" },
+  SS: { prize: "₹1 Crore", price: "₹50" },
   DL: { prize: "₹1 Crore", price: "₹50" },
-  KN: { prize: "₹80 Lakhs", price: "₹50" },
-  SK: { prize: "₹70 Lakhs", price: "₹50" },
-  KR: { prize: "₹80 Lakhs", price: "₹50" },
-  SM: { prize: "₹70 Lakhs", price: "₹50" },
+  KN: { prize: "₹1 Crore", price: "₹50" },
+  SK: { prize: "₹1 Crore", price: "₹50" },
+  KR: { prize: "₹1 Crore", price: "₹50" },
+  SM: { prize: "₹1 Crore", price: "₹50" },
   XN: { prize: "₹20 Crore", price: "₹400" },
   SB: { prize: "₹10 Crore", price: "₹250" },
   VB: { prize: "₹12 Crore", price: "₹300" },
@@ -216,7 +216,7 @@ export default function LotteriesPage() {
             const isDrawToday = isWeeklyToday || isBumperToday;
             const isAnnouncedUpcomingBumper = isBumper && Boolean(item.draw_date) && !isBumperToday;
 
-            const defaultMeta = LOTTERY_PRIZE_DEFAULTS[item.code] || { prize: "₹80 Lakhs", price: "₹50" };
+            const defaultMeta = LOTTERY_PRIZE_DEFAULTS[item.code] || { prize: "₹1 Crore", price: "₹50" };
             const jackpotPrize = item.jackpot || defaultMeta.prize;
             const ticketPrice = item.ticket_price || defaultMeta.price;
             const targetUrl = getLotteryUrl(item.code);

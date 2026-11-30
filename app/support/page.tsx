@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://www.keralalotteryresultstoday.in/support",
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
   openGraph: {
     title: "Support Us | Buy Me a Coffee - Kerala Lottery Results",
     description:

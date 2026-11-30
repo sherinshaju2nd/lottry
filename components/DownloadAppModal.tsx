@@ -73,7 +73,13 @@ export function AppleIcon({ size = 26 }: { size?: number }) {
 }
 
 // Android Logo SVG
-export function AndroidIcon({ size = 20, color = "#00E676" }: { size?: number; color?: string }) {
+export function AndroidIcon({
+  size = 20,
+  color = "#00E676",
+}: {
+  size?: number;
+  color?: string;
+}) {
   return (
     <svg
       width={size}
@@ -83,7 +89,7 @@ export function AndroidIcon({ size = 20, color = "#00E676" }: { size?: number; c
       xmlns="http://www.w3.org/2000/svg"
       style={{ display: "block" }}
     >
-      <path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v6c0 .83.67 1.5 1.5 1.5S5 16.33 5 15.5v-6C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v6c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-6c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 2.23 12.95 2 12 2c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 4.92 6 7h12c0-2.08-.97-3.74-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/>
+      <path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v6c0 .83.67 1.5 1.5 1.5S5 16.33 5 15.5v-6C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v6c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-6c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 2.23 12.95 2 12 2c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 4.92 6 7h12c0-2.08-.97-3.74-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z" />
     </svg>
   );
 }
@@ -113,8 +119,14 @@ interface DownloadAppModalProps {
   defaultTab?: "android" | "ios" | "windows";
 }
 
-export default function DownloadAppModal({ open, onClose, defaultTab }: DownloadAppModalProps) {
-  const [activeTab, setActiveTab] = useState<"android" | "ios" | "windows">("android");
+export default function DownloadAppModal({
+  open,
+  onClose,
+  defaultTab,
+}: DownloadAppModalProps) {
+  const [activeTab, setActiveTab] = useState<"android" | "ios" | "windows">(
+    "android",
+  );
   const [canPromptDirectly, setCanPromptDirectly] = useState(false);
 
   useEffect(() => {
@@ -126,7 +138,11 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
       const isWin = /Win32|Win64|Windows/.test(ua);
 
       const hasPrompt = Boolean(
-        (window as unknown as { deferredPwaPrompt?: { prompt: () => Promise<void> } }).deferredPwaPrompt
+        (
+          window as unknown as {
+            deferredPwaPrompt?: { prompt: () => Promise<void> };
+          }
+        ).deferredPwaPrompt,
       );
       setCanPromptDirectly(hasPrompt);
 
@@ -209,7 +225,8 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
           width: 220,
           height: 220,
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(255,255,255,0) 70%)",
+          background:
+            "radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(255,255,255,0) 70%)",
           pointerEvents: "none",
         }}
       />
@@ -221,7 +238,8 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
           width: 220,
           height: 220,
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(11, 60, 93, 0.12) 0%, rgba(255,255,255,0) 70%)",
+          background:
+            "radial-gradient(circle, rgba(11, 60, 93, 0.12) 0%, rgba(255,255,255,0) 70%)",
           pointerEvents: "none",
         }}
       />
@@ -264,10 +282,20 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
             />
           </Box>
 
-          <Box sx={{ display: "flex", justifyContent: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              gap: 1,
+              mb: 1,
+              flexWrap: "wrap",
+            }}
+          >
             <Chip
-              icon={<StarIcon sx={{ "&&": { color: "#F59E0B", fontSize: 16 } }} />}
-              label="Official Kerala Lottery App"
+              icon={
+                <StarIcon sx={{ "&&": { color: "#F59E0B", fontSize: 16 } }} />
+              }
+              label="Unofficial Companion App"
               size="small"
               sx={{
                 bgcolor: "#FEF3C7",
@@ -310,7 +338,8 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
               mx: "auto",
             }}
           >
-            കേരള ലോട്ടറി ലൈവ് റിസൾട്ട്, ടിക്കറ്റ് സ്കാനർ, റിസൾട്ട് പി.ഡി.എഫ് — മൊബൈലിലും കമ്പ്യൂട്ടറിലും!
+            കേരള ലോട്ടറി ലൈവ് റിസൾട്ട്, ടിക്കറ്റ് സ്കാനർ, റിസൾട്ട് പി.ഡി.എഫ് —
+            മൊബൈലിലും കമ്പ്യൂട്ടറിലും!
           </Typography>
         </Box>
 
@@ -331,7 +360,12 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
               onClick={() => setActiveTab("android")}
               fullWidth
               size="small"
-              startIcon={<AndroidIcon size={16} color={activeTab === "android" ? "#16A34A" : "#64748B"} />}
+              startIcon={
+                <AndroidIcon
+                  size={16}
+                  color={activeTab === "android" ? "#16A34A" : "#64748B"}
+                />
+              }
               sx={{
                 borderRadius: "10px",
                 py: 0.8,
@@ -341,8 +375,13 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                 textTransform: "none",
                 bgcolor: activeTab === "android" ? "#FFFFFF" : "transparent",
                 color: activeTab === "android" ? "#0F172A" : "#64748B",
-                boxShadow: activeTab === "android" ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
-                "&:hover": { bgcolor: activeTab === "android" ? "#FFFFFF" : "#E2E8F0" },
+                boxShadow:
+                  activeTab === "android"
+                    ? "0 2px 8px rgba(0,0,0,0.08)"
+                    : "none",
+                "&:hover": {
+                  bgcolor: activeTab === "android" ? "#FFFFFF" : "#E2E8F0",
+                },
               }}
             >
               Android
@@ -352,7 +391,13 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
               fullWidth
               size="small"
               startIcon={
-                <Box sx={{ color: activeTab === "ios" ? "#0F172A" : "#64748B", display: "flex", alignItems: "center" }}>
+                <Box
+                  sx={{
+                    color: activeTab === "ios" ? "#0F172A" : "#64748B",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
                   <AppleIcon size={15} />
                 </Box>
               }
@@ -365,11 +410,20 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                 textTransform: "none",
                 bgcolor: activeTab === "ios" ? "#FFFFFF" : "transparent",
                 color: activeTab === "ios" ? "#0F172A" : "#64748B",
-                boxShadow: activeTab === "ios" ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
-                "&:hover": { bgcolor: activeTab === "ios" ? "#FFFFFF" : "#E2E8F0" },
+                boxShadow:
+                  activeTab === "ios" ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
+                "&:hover": {
+                  bgcolor: activeTab === "ios" ? "#FFFFFF" : "#E2E8F0",
+                },
               }}
             >
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>iPhone </Box>iOS
+              <Box
+                component="span"
+                sx={{ display: { xs: "none", sm: "inline" } }}
+              >
+                iPhone{" "}
+              </Box>
+              iOS
             </Button>
             <Button
               onClick={() => setActiveTab("windows")}
@@ -385,11 +439,23 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                 textTransform: "none",
                 bgcolor: activeTab === "windows" ? "#FFFFFF" : "transparent",
                 color: activeTab === "windows" ? "#0F172A" : "#64748B",
-                boxShadow: activeTab === "windows" ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
-                "&:hover": { bgcolor: activeTab === "windows" ? "#FFFFFF" : "#E2E8F0" },
+                boxShadow:
+                  activeTab === "windows"
+                    ? "0 2px 8px rgba(0,0,0,0.08)"
+                    : "none",
+                "&:hover": {
+                  bgcolor: activeTab === "windows" ? "#FFFFFF" : "#E2E8F0",
+                },
               }}
             >
-              Windows<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> PC</Box>
+              Windows
+              <Box
+                component="span"
+                sx={{ display: { xs: "none", sm: "inline" } }}
+              >
+                {" "}
+                PC
+              </Box>
             </Button>
           </Box>
         </Box>
@@ -408,7 +474,10 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
             <Grid size={{ xs: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 <BoltIcon sx={{ color: "#D97706", fontSize: 18 }} />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}>
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
                   Live 3:00 PM Results
                 </Typography>
               </Box>
@@ -416,15 +485,23 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
             <Grid size={{ xs: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 <QrCodeScannerIcon sx={{ color: "#0B3C5D", fontSize: 18 }} />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}>
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
                   Ticket Prize Checker
                 </Typography>
               </Box>
             </Grid>
             <Grid size={{ xs: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <NotificationsActiveIcon sx={{ color: "#16A34A", fontSize: 18 }} />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}>
+                <NotificationsActiveIcon
+                  sx={{ color: "#16A34A", fontSize: 18 }}
+                />
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
                   Instant Alerts
                 </Typography>
               </Box>
@@ -432,7 +509,10 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
             <Grid size={{ xs: 6 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 <PictureAsPdfIcon sx={{ color: "#DC2626", fontSize: 18 }} />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}>
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
                   Result PDF Download
                 </Typography>
               </Box>
@@ -501,7 +581,11 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
 
             <Typography
               variant="caption"
-              sx={{ textAlign: "center", color: "#64748B", fontSize: "0.775rem" }}
+              sx={{
+                textAlign: "center",
+                color: "#64748B",
+                fontSize: "0.775rem",
+              }}
             >
               ✓ Official verified release on Google Play • Instant updates
             </Typography>
@@ -521,7 +605,14 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                 boxShadow: "0 10px 25px rgba(15, 23, 42, 0.25)",
               }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1.5 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  mb: 1.5,
+                }}
+              >
                 <Box
                   sx={{
                     bgcolor: "rgba(56, 189, 248, 0.2)",
@@ -536,10 +627,16 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                   <AppleIcon size={28} />
                 </Box>
                 <Box sx={{ flex: 1 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}
+                  >
                     Install Web App on iPhone
                   </Typography>
-                  <Typography variant="caption" sx={{ color: "#94A3B8", fontSize: "0.75rem" }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#94A3B8", fontSize: "0.75rem" }}
+                  >
                     ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക (3 Steps)
                   </Typography>
                 </Box>
@@ -556,8 +653,25 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                   lineHeight: 1.6,
                 }}
               >
-                1. Tap <strong>Share</strong> <IosShareIcon sx={{ fontSize: 13, verticalAlign: "middle", color: "#38BDF8" }} /> in Safari<br />
-                2. Tap <strong>&quot;Add to Home Screen&quot;</strong> <AddBoxOutlinedIcon sx={{ fontSize: 13, verticalAlign: "middle", color: "#10B981" }} /><br />
+                1. Tap <strong>Share</strong>{" "}
+                <IosShareIcon
+                  sx={{
+                    fontSize: 13,
+                    verticalAlign: "middle",
+                    color: "#38BDF8",
+                  }}
+                />{" "}
+                in Safari
+                <br />
+                2. Tap <strong>&quot;Add to Home Screen&quot;</strong>{" "}
+                <AddBoxOutlinedIcon
+                  sx={{
+                    fontSize: 13,
+                    verticalAlign: "middle",
+                    color: "#10B981",
+                  }}
+                />
+                <br />
                 3. Tap <strong>&quot;Add&quot;</strong> in top-right
               </Box>
 
@@ -587,7 +701,11 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
 
             <Typography
               variant="caption"
-              sx={{ textAlign: "center", color: "#64748B", fontSize: "0.775rem" }}
+              sx={{
+                textAlign: "center",
+                color: "#64748B",
+                fontSize: "0.775rem",
+              }}
             >
               ✓ Fast 1-tap launcher • Native full-screen mode • 0 MB storage
             </Typography>
@@ -607,7 +725,14 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                 boxShadow: "0 10px 25px rgba(15, 23, 42, 0.25)",
               }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1.5 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  mb: 1.5,
+                }}
+              >
                 <Box
                   sx={{
                     bgcolor: "rgba(0, 164, 239, 0.2)",
@@ -621,10 +746,16 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                   <WindowsIcon size={26} />
                 </Box>
                 <Box sx={{ flex: 1 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}
+                  >
                     Install App on Windows (PC)
                   </Typography>
-                  <Typography variant="caption" sx={{ color: "#94A3B8", fontSize: "0.75rem" }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#94A3B8", fontSize: "0.75rem" }}
+                  >
                     Desktop &amp; Taskbar Standalone App
                   </Typography>
                 </Box>
@@ -641,12 +772,24 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                   lineHeight: 1.6,
                 }}
               >
-                1. Look for the <strong>Install Icon (🖥️ ➕)</strong> in Chrome / Edge address bar<br />
-                2. Or click Browser Menu (<strong>⋮</strong> or <strong>...</strong>) &gt; <strong>&quot;Install App&quot;</strong><br />
-                3. Click <strong>&quot;Install&quot;</strong> to pin directly to Taskbar
+                1. Look for the <strong>Install Icon (🖥️ ➕)</strong> in Chrome
+                / Edge address bar
+                <br />
+                2. Or click Browser Menu (<strong>⋮</strong> or{" "}
+                <strong>...</strong>) &gt;{" "}
+                <strong>&quot;Install App&quot;</strong>
+                <br />
+                3. Click <strong>&quot;Install&quot;</strong> to pin directly to
+                Taskbar
               </Box>
 
-              <Box sx={{ display: "flex", gap: 1, flexDirection: { xs: "column", sm: "row" } }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 1,
+                  flexDirection: { xs: "column", sm: "row" },
+                }}
+              >
                 {canPromptDirectly && (
                   <Button
                     onClick={handleDirectWindowsInstall}
@@ -681,7 +824,11 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
                     py: 1.2,
                     borderRadius: "12px",
                     textTransform: "none",
-                    "&:hover": { bgcolor: canPromptDirectly ? "rgba(56, 189, 248, 0.15)" : "#005A9E" },
+                    "&:hover": {
+                      bgcolor: canPromptDirectly
+                        ? "rgba(56, 189, 248, 0.15)"
+                        : "#005A9E",
+                    },
                   }}
                 >
                   View Step Guide
@@ -691,9 +838,14 @@ export default function DownloadAppModal({ open, onClose, defaultTab }: Download
 
             <Typography
               variant="caption"
-              sx={{ textAlign: "center", color: "#64748B", fontSize: "0.775rem" }}
+              sx={{
+                textAlign: "center",
+                color: "#64748B",
+                fontSize: "0.775rem",
+              }}
             >
-              ✓ Standalone desktop window • Pin to Taskbar &amp; Start Menu • Offline support
+              ✓ Standalone desktop window • Pin to Taskbar &amp; Start Menu •
+              Offline support
             </Typography>
           </Box>
         )}

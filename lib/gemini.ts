@@ -193,7 +193,7 @@ Required Fields:
    - "6th": string[]
    - "7th": string[]
    - "8th": string[]
-   - "amounts": Record<string, string> with prize amounts (e.g. {"1st": "₹80 Lakhs", "2nd": "₹10 Lakhs", "3rd": "₹1 Lakh", "4th": "₹5,000", "5th": "₹1,000", "6th": "₹500", "7th": "₹200", "8th": "₹100", "consolation": "₹8,000"})
+   - "amounts": Record<string, string> with prize amounts (e.g. {"1st": "₹1 Crore", "2nd": "₹30 Lakhs", "3rd": "₹5 Lakhs", "4th": "₹5,000", "5th": "₹2,000", "6th": "₹1,000", "7th": "₹500", "8th": "₹200", "9th": "₹100", "consolation": "₹5,000"})
 
 Return ONLY a valid JSON object matching the exact structure below with NO markdown formatting:
 {
@@ -217,10 +217,10 @@ Return ONLY a valid JSON object matching the exact structure below with NO markd
     "7th": ["5555", "6666"],
     "8th": ["7777", "8888"],
     "amounts": {
-      "1st": "80,00,000/-",
-      "consolation": "8,000/-",
-      "2nd": "5,00,000/-",
-      "3rd": "1,00,000/-",
+      "1st": "1,00,00,000/-",
+      "consolation": "5,000/-",
+      "2nd": "25,00,000/-",
+      "3rd": "10,00,000/-",
       "4th": "5,000/-",
       "5th": "1,000/-",
       "6th": "500/-",

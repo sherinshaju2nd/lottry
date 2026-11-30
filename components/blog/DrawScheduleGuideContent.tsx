@@ -2,13 +2,13 @@ import { getBlogPath } from "@/data/blogs";
 import { Callout, CheckList, InlineLink, Lead, P, Section } from "./GuideBlocks";
 
 const WEEKLY_SERIES = [
-  "Win-Win",
+  "Samrudhi",
+  "Bhagyathara",
   "Sthree Sakthi",
   "Dhanalekshmi",
   "Karunya Plus",
   "Suvarna Keralam",
   "Karunya",
-  "Bhagyathara",
 ];
 
 const SCHEDULE_FACTORS = [

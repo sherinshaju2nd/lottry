@@ -1853,7 +1853,7 @@ export default function DedicatedLotteryDateClient({
                       }}
                     />
                     <Chip
-                      label="Official State Result"
+                      label="State Draw Reference"
                       sx={{
                         bgcolor: "#DCFCE7",
                         color: "#166534",

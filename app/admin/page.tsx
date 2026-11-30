@@ -1723,7 +1723,7 @@ export default function AdminDashboardPage() {
 ━━━━━━━━━━━━━━━━━━━━━━
 🎫 *Lottery:* Sthree Sakthi (SS-450)
 📅 *Draw Date:* ${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
-💰 *1st Prize Amount:* ₹75,00,000 (₹75 Lakhs)
+💰 *1st Prize Amount:* ₹1,00,00,000 (₹1 Crore)
 
 🏆 *1st PRIZE WINNING NUMBER:*
 👉 🔴 *SE 974999* 🔴 👈

@@ -209,6 +209,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="kerala-lottery-${code}-${date}.pdf"`,
+      "X-Robots-Tag": "noindex, nofollow",
       // Consolidate PDF ranking signals onto the HTML draw page
       Link: `<https://www.keralalotteryresultstoday.in${getLotteryUrl(code, date)}>; rel="canonical"`,
       "Cache-Control":

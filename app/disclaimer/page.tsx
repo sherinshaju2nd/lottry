@@ -46,12 +46,12 @@ const SECTIONS: DisclaimerSection[] = [
     ],
   },
   {
-    heading: "No Lottery Ticket Sales or Distribution",
+    heading: "No Lottery Ticket Sales or Distribution (1998 Act & 2005 Rules)",
     paragraphs: [
-      "Our website does not sell, purchase, distribute, or promote the sale of Kerala lottery tickets or any other lottery tickets.",
-      "We do not participate in lottery ticket transactions, lottery draw operations, prize distribution, or the collection of lottery payments. We do not act as lottery agents, ticket sellers, authorised representatives, or intermediaries for any lottery department.",
-      "Visitors should purchase lottery tickets only through legally authorised sellers and follow the applicable rules and regulations established by the relevant authorities.",
-      "We also do not request payments, ticket purchase fees, registration charges, or personal financial transactions in exchange for lottery results published on this website.",
+      "Our website does not sell, purchase, distribute, or promote the sale of Kerala lottery tickets or any other lottery tickets. We operate strictly as an independent information publisher in alignment with Indian statutory law.",
+      "Under the Lotteries (Regulation) Act, 1998 (Central Act No. 17 of 1998), only State Governments may organize or conduct lotteries under strict statutory conditions (Sections 3 and 4). Under Section 7(3) of the Act, acting as an unauthorized promoter, agent, seller, or purchaser of illegal lottery tickets is a cognizable and non-bailable offence (Section 8) punishable with rigorous imprisonment of up to two years, a fine, or both.",
+      "Under the Kerala Paper Lotteries (Regulation) Rules, 2005 and Kerala Government notification S.R.O. No. 34/2005, computerized and online lottery ticket sales are strictly prohibited in Kerala. Valid Kerala State Lottery tickets exist exclusively as physical paper tickets sold offline by registered agents within Kerala, and winning tickets must be verified against the official Kerala Government Gazette and surrendered within the statutory 30-day claim period.",
+      "We do not participate in lottery ticket transactions, draw operations, prize distribution, or payment collection, and we never request ticket purchase fees or registration charges.",
     ],
   },
   {
@@ -108,10 +108,10 @@ const SECTIONS: DisclaimerSection[] = [
     ],
   },
   {
-    heading: "Responsible Use of Lottery Information",
+    heading: "Age Restriction (18+) and Responsible Use",
     paragraphs: [
-      "We encourage all visitors to use the information available on our website responsibly. Lottery participation involves financial risk, and there is no guarantee of winning a prize.",
-      "Visitors should avoid making financial commitments or important decisions based solely on lottery-related information. We do not encourage excessive lottery participation or unrealistic expectations about winning.",
+      "Content on this website is intended strictly for adults aged 18 years and older. Lottery participation involves financial risk, and there is no guarantee of winning a prize.",
+      "Visitors should avoid making financial commitments or important decisions based solely on lottery-related information. We do not encourage excessive lottery participation, borrowing money to buy tickets, or unrealistic expectations about winning.",
       "Our website is intended only to provide general information and does not offer financial advice, investment advice, or guaranteed winning strategies.",
     ],
   },
