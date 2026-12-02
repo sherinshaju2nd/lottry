@@ -512,8 +512,9 @@ export default async function RootLayout({
       <head>
         {/* Google AdSense. Loaded with next/script (after hydration): a raw <script> in <head> let
             adsbygoogle inject its own tags into <head> before React hydrated (hydration mismatch)
-            and competed with the first render. */}
+            and competed with the first render. Site ownership is verified by the meta tag below. */}
         <AdSenseScript />
+        <meta name="google-adsense-account" content="ca-pub-9534243975459248" />
 
         {/* Google Search Console Verification */}
         <meta
