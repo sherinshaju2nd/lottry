@@ -17,7 +17,7 @@ export default function AdSenseScript() {
     <Script
       id="adsbygoogle-init"
       strategy="afterInteractive"
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5188009819701998"
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9534243975459248"
       crossOrigin="anonymous"
     />
   );
