@@ -28,6 +28,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { ALL_LOTTERIES, BUMPER_LOTTERIES, WEEKLY_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/supabase";
+import { DRAWS_SYNCED_EVENT } from "@/lib/adminSyncClient";
 import {
   getExpectedKind,
   nextBumperDrawCode,
@@ -413,6 +414,25 @@ export default function TodayResultEditor() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // A sync button (header or API Sources tab) wrote to the DB: show the fresh result without a
+  // page refresh. Unsaved edits are never thrown away — the admin is told to reload instead.
+  const onSyncedRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    onSyncedRef.current = () => {
+      if (isDirty) {
+        setStatus({ type: "info", message: "A sync saved new data. You have unsaved changes, so the form was not reloaded — save, or click Reload to see the synced result." });
+        return;
+      }
+      setIsLoading(true);
+      load();
+    };
+  });
+  useEffect(() => {
+    const onSynced = () => onSyncedRef.current();
+    window.addEventListener(DRAWS_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(DRAWS_SYNCED_EVENT, onSynced);
   }, []);
 
   // ---------------------------------------------------------------------------
