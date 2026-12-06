@@ -1,4 +1,4 @@
-import { saveDrawResultToSupabase, StructuredDrawResult, ALL_LOTTERIES } from "./supabase";
+import { saveDrawResultToSupabase, StructuredDrawResult, ALL_LOTTERIES, type SaveDrawOptions } from "./supabase";
 import { broadcastFirstPrizeResult, BroadcastExecutionReport } from "./broadcaster";
 import {
   describeAttempts,
@@ -31,7 +31,11 @@ const errorMessage = (err: unknown, fallback = "Sync failed"): string =>
   err instanceof Error ? err.message : String(err ?? fallback);
 
 /** Maps an API response to a known Kerala lottery, saves it, and broadcasts the 1st prize (deduplicated). */
-const saveSourceResponse = async (chosen: SourceAttempt, attemptSummary: SourceAttemptSummary[]): Promise<SyncLotteryResult> => {
+const saveSourceResponse = async (
+  chosen: SourceAttempt,
+  attemptSummary: SourceAttemptSummary[],
+  saveOptions: SaveDrawOptions = {},
+): Promise<SyncLotteryResult> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream JSON, validated fields below
   const json = chosen.json as any;
   const sourceName = chosen.source.name;
@@ -69,7 +73,7 @@ const saveSourceResponse = async (chosen: SourceAttempt, attemptSummary: SourceA
   };
 
   // Save exclusively to Supabase DB. Never broadcast or report success for an unsaved result.
-  const saved = await saveDrawResultToSupabase(payload);
+  const saved = await saveDrawResultToSupabase(payload, saveOptions);
   if (!saved) {
     return {
       success: false,
@@ -79,23 +83,36 @@ const saveSourceResponse = async (chosen: SourceAttempt, attemptSummary: SourceA
     };
   }
 
-  // Auto-broadcast 1st Prize to Telegram Channels/Groups and WhatsApp (runs with smart deduplication)
-  let broadcastResult: BroadcastExecutionReport | null = null;
-  try {
-    broadcastResult = await broadcastFirstPrizeResult(payload);
-  } catch (bErr: unknown) {
-    console.warn("[Broadcast Error during sync]:", errorMessage(bErr));
-  }
-
-  // Report what is actually stored (admin values may have been kept over empty/shorter API data).
+  // Report what is actually stored (admin values may have been kept over empty/shorter API data,
+  // and a manual sync keeps the admin's draw code / name).
   const storedRow = saved as {
+    draw_name?: string;
+    draw_code?: string;
     first_prize?: StructuredDrawResult["first"];
     prizes?: StructuredDrawResult["prizes"];
     changed?: boolean;
   };
+  const storedIdentity = {
+    draw_name: storedRow.draw_name ?? payload.draw_name,
+    draw_code: storedRow.draw_code ?? payload.draw_code,
+  };
+
+  // Auto-broadcast 1st Prize to Telegram Channels/Groups and WhatsApp (runs with smart deduplication)
+  let broadcastResult: BroadcastExecutionReport | null = null;
+  try {
+    broadcastResult = await broadcastFirstPrizeResult({ ...payload, ...storedIdentity });
+  } catch (bErr: unknown) {
+    console.warn("[Broadcast Error during sync]:", errorMessage(bErr));
+  }
+
   return {
     success: true,
-    data: { ...payload, first: storedRow.first_prize ?? payload.first, prizes: storedRow.prizes ?? payload.prizes },
+    data: {
+      ...payload,
+      ...storedIdentity,
+      first: storedRow.first_prize ?? payload.first,
+      prizes: storedRow.prizes ?? payload.prizes,
+    },
     broadcast: broadcastResult,
     source: sourceName,
     attempts: attemptSummary,
@@ -163,7 +180,8 @@ export const fetchAndSyncFromSource = async (sourceId: string): Promise<SyncLott
     if (!attempt.ok || !attempt.json) {
       return { success: false, error: `${source.name}: ${attempt.error ?? "no data returned"}`, source: source.name, attempts: attemptSummary };
     }
-    return await saveSourceResponse(attempt, attemptSummary);
+    // Manual sync never overwrites an existing draw's admin details: draw code / name and prize amounts.
+    return await saveSourceResponse(attempt, attemptSummary, { keepAdminDetails: true });
   } catch (err: unknown) {
     return { success: false, error: errorMessage(err, "Failed to sync this source") };
   }

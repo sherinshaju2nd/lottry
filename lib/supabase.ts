@@ -289,13 +289,27 @@ export const isSameDrawContent = (a: DrawContent, b: DrawContent): boolean =>
   stableStringify({ draw_name: a.draw_name, draw_code: a.draw_code, first_prize: a.first_prize, prizes: a.prizes }) ===
   stableStringify({ draw_name: b.draw_name, draw_code: b.draw_code, first_prize: b.first_prize, prizes: b.prizes });
 
-export async function saveDrawResultToSupabase(data: {
-  draw_date: string;
-  draw_name: string;
-  draw_code: string;
-  first: FirstPrize;
-  prizes: PrizeData;
-}) {
+export interface SaveDrawOptions {
+  /**
+   * Manual admin sync: when a row already exists for (draw_date, lottery_code), keep what the
+   * admin entered — draw_code, draw_name and prize amounts — and only merge in tickets from the API.
+   */
+  keepAdminDetails?: boolean;
+}
+
+/** A stored draw code is worth keeping only if it is a real code (has a number, e.g. SM-84). */
+const isUsableDrawCode = (code: unknown): code is string => typeof code === "string" && /\d/.test(code);
+
+export async function saveDrawResultToSupabase(
+  data: {
+    draw_date: string;
+    draw_name: string;
+    draw_code: string;
+    first: FirstPrize;
+    prizes: PrizeData;
+  },
+  { keepAdminDetails = false }: SaveDrawOptions = {},
+) {
   bustDrawResultsCache();
   let lottery_code = data.draw_code.split("-")[0].toUpperCase();
   let draw_name = data.draw_name;
@@ -365,10 +379,20 @@ export async function saveDrawResultToSupabase(data: {
       };
       const storedFirst = parseStored(stored.first_prize);
       const storedPrizes = parseStored(stored.prizes);
+      const keepIdentity = keepAdminDetails && isUsableDrawCode(stored.draw_code);
+      const mergedPrizes = mergeKeepingStored(storedPrizes, rowPayload.prizes);
+      // Manual sync: saved prize amounts win; API amounts only fill tiers with no saved amount.
+      // (Arguments swapped on purpose: the stored value is the one that "wins" unless it is empty.)
+      const storedAmounts = (storedPrizes as PrizeData | null)?.amounts;
+      const prizes: PrizeData =
+        keepAdminDetails && storedAmounts
+          ? { ...mergedPrizes, amounts: mergeKeepingStored(rowPayload.prizes.amounts ?? {}, storedAmounts) }
+          : mergedPrizes;
       const mergedPayload = {
         ...rowPayload,
+        ...(keepIdentity ? { draw_code: stored.draw_code, draw_name: stored.draw_name ?? rowPayload.draw_name } : {}),
         first_prize: mergeKeepingStored(storedFirst, rowPayload.first_prize),
-        prizes: mergeKeepingStored(storedPrizes, rowPayload.prizes),
+        prizes,
       };
 
       // Nothing new from the API (the usual case on most cron runs): skip the write entirely.
