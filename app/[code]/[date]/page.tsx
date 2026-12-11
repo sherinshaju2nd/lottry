@@ -80,12 +80,14 @@ export async function generateMetadata({
   const previousDraws =
     drawResult || lotteryInfo.is_bumper ? [] : (await getCachedDrawSummariesForLottery(lotteryCode, 3)).data;
   const drawCode =
-    drawResult?.draw_code?.trim() || getExpectedDrawCode(lotteryCode, dateParam, previousDraws) || lotteryInfo.code;
+    drawResult?.draw_code?.trim() || getExpectedDrawCode(lotteryCode, dateParam, previousDraws, lotteryInfo.day) || "";
+  // A bare internal code ("XN", "KR") is not a draw number, so it stays out of the title.
+  const codePart = drawCode ? ` ${drawCode}` : "";
   const firstTicket = drawResult?.first?.ticket?.trim();
   const title = lotteryInfo.is_bumper
-    ? `${lotteryInfo.name} ${drawCode} Result ${dottedDate}: 1st Prize ${jackpot}`
-    : `Kerala Lottery Result ${dottedDate}: ${lotteryInfo.name} ${drawCode}${firstTicket ? ` – 1st Prize ${firstTicket}` : " Result"}`;
-  const description = `${lotteryInfo.name} ${drawCode} (${lotteryInfo.nameMl}) Kerala lottery result ${dottedDate}${firstTicket ? `: 1st prize ${jackpot} won by ${firstTicket}` : `, 1st prize ${jackpot}`}. Full prize list, winning numbers, ticket checker and Result PDF. Ticket price ${ticketPrice}.`;
+    ? `${lotteryInfo.name}${codePart} Result ${dottedDate}: 1st Prize ${jackpot}`
+    : `Kerala Lottery Result ${dottedDate}: ${lotteryInfo.name}${codePart}${firstTicket ? ` – 1st Prize ${firstTicket}` : " Result"}`;
+  const description = `${lotteryInfo.name}${codePart} (${lotteryInfo.nameMl}) Kerala lottery result ${dottedDate}${firstTicket ? `: 1st prize ${jackpot} won by ${firstTicket}` : `, 1st prize ${jackpot}`}. Full prize list, winning numbers, ticket checker and Result PDF. Ticket price ${ticketPrice}.`;
 
   const isBumper = Boolean(lotteryInfo.is_bumper || lotteryCode.startsWith("Bumper"));
   const drawTimeLabel = isBumper ? "2pm" : "3pm";
@@ -229,8 +231,8 @@ export default async function DedicatedLotteryDateDetailsPage({
     (lotteryInfo.is_bumper ? "500" : "50");
   const drawTime =
     lotteryDbMeta?.draw_time ||
-    (lotteryInfo.code.startsWith("Bumper") ? "2:00 PM" : "3:00 PM");
-  const drawTimeISO = lotteryInfo.code.startsWith("Bumper")
+    (lotteryInfo.is_bumper ? "2:00 PM" : "3:00 PM");
+  const drawTimeISO = lotteryInfo.is_bumper
     ? "14:00:00+05:30"
     : "15:00:00+05:30";
 

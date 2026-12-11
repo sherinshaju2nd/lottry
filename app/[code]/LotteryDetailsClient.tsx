@@ -529,7 +529,7 @@ export default function LotteryDetailsClient({
                 >
                   Draw Day: <strong>{lotteryInfo.day}</strong> | Draw Time:{" "}
                   <strong>
-                    {lotteryInfo.code.startsWith("Bumper")
+                    {lotteryInfo.is_bumper
                       ? "2:00 PM"
                       : "3:00 PM"}
                   </strong>{" "}

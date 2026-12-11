@@ -83,7 +83,10 @@ export const getExpectedDrawCode = (
   lotteryCode: string,
   date: string,
   previousDraws: ReadonlyArray<{ draw_code?: string | null; draw_date: string }>,
+  /** The lottery's draw weekday ("Saturday"); a date on any other weekday gets no code. */
+  weeklyDay?: string,
 ): string | null => {
+  if (weeklyDay && WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] !== weeklyDay) return null;
   const previous = previousDraws.find(({ draw_date }) => draw_date < date);
   const match = previous?.draw_code?.trim().toUpperCase().match(/^([A-Z]{2})-(\d{1,4})$/);
   if (!previous || !match || match[1] !== lotteryCode.toUpperCase()) return null;

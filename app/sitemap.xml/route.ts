@@ -131,6 +131,8 @@ const buildEntries = async (): Promise<SitemapEntry[]> => {
   return [
     // Homepage title/description switch to the new day's draw at 00:00 IST.
     { url: BASE_URL, lastModified: latestOf(todayMidnightIST, newestResult) },
+    // Switches to the previous day's draw at 00:00 IST.
+    { url: `${BASE_URL}/kerala-lottery-result-yesterday`, lastModified: todayMidnightIST },
     ...ALL_LOTTERIES.map(({ code }) => ({ url: `${BASE_URL}${getLotteryUrl(code)}`, lastModified: newestByCode[code] })),
     ...upcomingEntries,
     ...drawEntries,

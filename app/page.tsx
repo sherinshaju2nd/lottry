@@ -51,14 +51,18 @@ const TodayDrawSummary = ({ seo, previousDraw }: { seo: TodaySEOData; previousDr
       </p>
       {previousDraw && (
         <p style={{ margin: 0 }}>
-          <strong>Yesterday&apos;s / previous result:</strong> {previousDraw.draw_name} {previousDraw.draw_code} (
+          <strong>Kerala lottery result yesterday:</strong> {previousDraw.draw_name} {previousDraw.draw_code} (
           {formatDrawDateDotted(previousDraw.draw_date)})
           {hasFirstPrize(previousDraw) ? ` — 1st prize ${previousDraw.first.ticket}` : ""}.{" "}
+          <Link href="/kerala-lottery-result-yesterday" style={{ color: "#0B3C5D", fontWeight: 700 }}>
+            Kerala lottery result yesterday – full winners list
+          </Link>
+          {" · "}
           <Link
             href={getLotteryUrl(previousDraw.lottery_code, previousDraw.draw_date)}
             style={{ color: "#0B3C5D", fontWeight: 700 }}
           >
-            View {previousDraw.draw_name} result {formatDrawDateDotted(previousDraw.draw_date)}
+            {previousDraw.draw_name} result {formatDrawDateDotted(previousDraw.draw_date)}
           </Link>
         </p>
       )}

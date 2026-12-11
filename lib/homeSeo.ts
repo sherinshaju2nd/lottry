@@ -67,6 +67,7 @@ const baseKeywords = (formattedDate: string): string[] => [
   `Kerala Lottery Result ${formattedDate.replace(/\./g, "-")}`,
   "Kerala Lottery Result Today Live",
   "Kerala Lottery Result Today 3pm",
+  "Kerala Lottery Result Yesterday",
   "Kerala Jackpot Result",
   "Kerala Lottery Result Chart",
   "കേരള ലോട്ടറി ഫലം ഇന്ന്",
@@ -144,7 +145,7 @@ export const getTodaySEOPackage = cache(async (): Promise<TodaySEOData> => {
     const name = drawResult?.draw_name || weekly.name;
     const previousDraws = drawResult ? [] : (await getCachedDrawSummariesForLottery(weekly.code, 3)).data;
     const code =
-      drawResult?.draw_code || getExpectedDrawCode(weekly.code, isoDate, previousDraws) || drawResult?.lottery_code || weekly.code;
+      drawResult?.draw_code || getExpectedDrawCode(weekly.code, isoDate, previousDraws, weekly.day) || drawResult?.lottery_code || weekly.code;
     const { jackpot: rawJackpot } = resolveLotteryDisplayMeta(weekly.code);
     const jackpot = withRupee(rawJackpot);
     return {

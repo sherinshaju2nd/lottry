@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
@@ -1045,7 +1045,6 @@ export default function DedicatedLotteryDateClient({
   initialLotteryMeta,
 }: DedicatedLotteryDateClientProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const todayISTDate =
     serverTodayDate ||
@@ -1212,7 +1211,9 @@ export default function DedicatedLotteryDateClient({
 
   // Auto-highlight ticket from search page navigation
   useEffect(() => {
-    const highlight = searchParams.get("highlight");
+    // Read from the URL in the effect, not useSearchParams(): that hook made Next bail out of
+    // server rendering, so the result table, H1 and JSON-LD were missing from the HTML.
+    const highlight = new URLSearchParams(window.location.search).get("highlight");
     if (!highlight || !drawResult) return;
 
     const query = highlight.trim();
@@ -1280,7 +1281,7 @@ export default function DedicatedLotteryDateClient({
         block: "center",
       });
     }, 400);
-  }, [drawResult, searchParams, dateParam]);
+  }, [drawResult, dateParam]);
 
   const handleDateChange = (event: SelectChangeEvent<string>) => {
     const newDate = event.target.value;
