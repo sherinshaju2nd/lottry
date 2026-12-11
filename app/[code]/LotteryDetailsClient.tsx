@@ -40,7 +40,6 @@ import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import HelpIcon from "@mui/icons-material/Help";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import VerifiedIcon from "@mui/icons-material/Verified";
 import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import {
@@ -457,18 +456,6 @@ export default function LotteryDetailsClient({
                 <Box
                   sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 0.75 }}
                 >
-                  <Chip
-                    label="Kerala State Lottery"
-                    size="small"
-                    icon={<VerifiedIcon sx={{ fontSize: "14px !important" }} />}
-                    sx={{
-                      bgcolor: "#ECFDF5",
-                      color: "#065F46",
-                      fontWeight: 700,
-                      fontSize: "0.725rem",
-                      border: "1px solid #A7F3D0",
-                    }}
-                  />
                   <Chip
                     label={`Code: ${editorial.code}`}
                     size="small"
