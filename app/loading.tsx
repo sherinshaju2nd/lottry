@@ -5,12 +5,17 @@ import { HomeSkeleton } from "@/components/skeletons/PageSkeletons";
 import { LegalDocumentSkeleton } from "@/components/skeletons/InfoPageSkeletons";
 
 /**
- * Root loading UI. Every page with its own layout has its own loading.tsx (about, contact, faq,
- * guide, claim, privacy-policy, terms-conditions, disclaimer, support, kerala-lottery-app, search,
- * blog, blog/[slug], news/[slug], lotteries, analytics, [code], [code]/[date], admin).
- * This file therefore only serves "/" (homepage skeleton) and any future page (document skeleton).
+ * Root loading UI. It is the first fallback streamed on EVERY page (before the page's own
+ * loading.tsx), so it must match the page type: the homepage skeleton for "/", the document
+ * skeleton for everything else.
+ *
+ * When Vercel re-renders "/" in the background (ISR), usePathname() is not "/" (the homepage is
+ * stored as "/index"), which made the live homepage stream the document skeleton first. So
+ * "/index" and an empty path count as the homepage too; no real page uses either.
  */
+const HOME_PATHS = new Set(["/", "/index", ""]);
+
 export default function Loading() {
   const pathname = usePathname();
-  return pathname === "/" ? <HomeSkeleton /> : <LegalDocumentSkeleton />;
+  return HOME_PATHS.has(pathname ?? "") ? <HomeSkeleton /> : <LegalDocumentSkeleton />;
 }

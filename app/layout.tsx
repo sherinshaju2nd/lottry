@@ -256,15 +256,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 }}
               >
                 <strong>Independent Information Portal:</strong> Not affiliated with the Govt. of Kerala or State Lotteries Dept. We never sell tickets or predict numbers. Strictly <strong>18+</strong>. Always verify wins with the{" "}
-                <a
-                  href="https://statelottery.kerala.gov.in/"
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  style={{ color: "#0B3C5D", fontWeight: 700, textDecoration: "underline" }}
-                >
-                  Official Kerala Gazette
-                </a>
-                .
+                <strong style={{ color: "#0B3C5D" }}>Official Kerala Gazette</strong>.
               </div>
             </HideOnAdmin>
             <Navbar />
