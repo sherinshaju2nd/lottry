@@ -43,6 +43,7 @@ import {
   ALL_LOTTERIES,
 } from "@/lib/supabase";
 import { fetchRecentDrawsFromApi } from "@/lib/drawsApiClient";
+import AnalyticsAiQuickAsk, { ANALYTICS_SECTION_IDS } from "@/components/AnalyticsAiQuickAsk";
 
 const KERALA_DISTRICTS = [
   "Thiruvananthapuram",
@@ -740,6 +741,25 @@ export default function AnalyticsPage() {
           </Box>
         </Box>
 
+        {/* AI quick questions + page feature list (statistics only, no number picks) */}
+        {!loading && filteredDraws.length > 0 && (
+          <Box sx={{ mb: 3 }}>
+            <AnalyticsAiQuickAsk
+              key={`${horizon}-${filteredDraws.length}`}
+              lang={lang}
+              horizonLabel={
+                horizon === "all"
+                  ? isMl ? "എല്ലാ നറുക്കെടുപ്പുകളും" : "all loaded draws"
+                  : isMl ? `അവസാന ${horizon} നറുക്കെടുപ്പുകൾ` : `last ${horizon} draws`
+              }
+              drawsCount={filteredDraws.length}
+              numberStats={numberStats}
+              districtStats={districtStats}
+              onShowTab={setActiveTab}
+            />
+          </Box>
+        )}
+
         {loading ? (
           // Mirrors the explorer panel + two statistics cards that load here.
           <LoadingRegion label="Loading statistics…">
@@ -751,6 +771,7 @@ export default function AnalyticsPage() {
             {/* 1. Full-Width Interactive 4-Digit Combination Explorer */}
             <Grid size={{ xs: 12 }}>
               <Paper
+                id={ANALYTICS_SECTION_IDS.explorer}
                 elevation={0}
                 sx={{
                   p: { xs: 2.5, md: 3.5 },
@@ -1123,6 +1144,7 @@ export default function AnalyticsPage() {
             {/* Hot 4-Digit Endings */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
+                id={ANALYTICS_SECTION_IDS.hot4}
                 elevation={0}
                 sx={{
                   p: 3,
@@ -1204,6 +1226,7 @@ export default function AnalyticsPage() {
             {/* Hot & Cold 2-Digit Pairs */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
+                id={ANALYTICS_SECTION_IDS.pairs}
                 elevation={0}
                 sx={{
                   p: 3,
@@ -1329,6 +1352,7 @@ export default function AnalyticsPage() {
             {/* Single Last-Digit (0-9) Frequency Distribution */}
             <Grid size={{ xs: 12 }}>
               <Paper
+                id={ANALYTICS_SECTION_IDS.lastDigit}
                 elevation={0}
                 sx={{
                   p: 3,
@@ -1419,6 +1443,7 @@ export default function AnalyticsPage() {
           <Grid container spacing={3}>
             <Grid size={{ xs: 12 }}>
               <Paper
+                id={ANALYTICS_SECTION_IDS.districts}
                 elevation={0}
                 sx={{
                   p: { xs: 2.5, md: 3.5 },

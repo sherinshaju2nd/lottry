@@ -24,6 +24,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import StopCircleRoundedIcon from "@mui/icons-material/StopCircleRounded";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import { useHideOnScrollDown } from "@/lib/useHideOnScrollDown";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
@@ -34,6 +35,11 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
+import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
+import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
+import CalculateRoundedIcon from "@mui/icons-material/CalculateRounded";
+import { streamAiChat, formatAiLatency } from "@/lib/aiChatClient";
+import FormattedMessageText from "@/components/AiFormattedText";
 
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
@@ -51,9 +57,18 @@ interface Message {
   timestamp: string;
   isVoice?: boolean;
   voiceDuration?: number;
+  /** Time until the first words appeared (AI replies only). */
+  latencyMs?: number;
+  /** Served from the server's short-lived answer cache. */
+  cached?: boolean;
 }
 
 const CATEGORY_SUGGESTIONS = [
+  {
+    icon: <BoltRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Today's Results Summary",
+    query: "Give me a quick summary of the latest Kerala lottery results: draw name, 1st prize ticket and location, and 2nd prize.",
+  },
   {
     icon: <EmojiEventsRoundedIcon sx={{ fontSize: 16 }} />,
     label: "ഇന്നത്തെ 1st Prize Winner",
@@ -68,6 +83,16 @@ const CATEGORY_SUGGESTIONS = [
     icon: <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} />,
     label: "അടുത്ത ബംപർ ലോട്ടറി",
     query: "അടുത്ത കേരള ബംപർ ലോട്ടറി ഏതാണ്? നറുക്കെടുപ്പ് തീയതിയും ഒന്നാം സമ്മാനവും പറയൂ.",
+  },
+  {
+    icon: <CalculateRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "₹1 Crore → Take-home?",
+    query: "If I win ₹1 Crore in Kerala Lottery, how much do I get in hand after agent commission and TDS? Show the calculation.",
+  },
+  {
+    icon: <InsightsRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Hot Digits in Latest Draws",
+    query: "Looking at the latest draw results, which last-4 digits and digits appear most often? Keep it short and remind me draws are random.",
   },
   {
     icon: <HelpOutlineRoundedIcon sx={{ fontSize: 16 }} />,
@@ -86,100 +111,10 @@ const CATEGORY_SUGGESTIONS = [
   },
 ];
 
-// Helper to format structured AI response with bold text and clean paragraphs
-function FormattedMessageText({ text, isUser }: { text: string; isUser: boolean }) {
-  const lines = text.split("\n");
-
-  return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
-      {lines.map((line, lIdx) => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          return <Box key={lIdx} sx={{ height: 6 }} />;
-        }
-
-        // Check if line is a bullet item
-        const isBullet = trimmed.startsWith("•") || trimmed.startsWith("- ") || trimmed.startsWith("* ");
-        const content = isBullet ? trimmed.replace(/^(\s*[-•*]\s*)/, "") : trimmed;
-
-        // Parse markdown bold `**text**`
-        const parts = content.split(/(\*\*[^*]+\*\*)/g);
-
-        const renderedLine = parts.map((part, pIdx) => {
-          if (part.startsWith("**") && part.endsWith("**")) {
-            const boldText = part.slice(2, -2);
-            return (
-              <Box
-                key={pIdx}
-                component="span"
-                sx={{
-                  fontWeight: 800,
-                  color: isUser ? "#FEF08A" : "#0F172A",
-                }}
-              >
-                {boldText}
-              </Box>
-            );
-          }
-          return <React.Fragment key={pIdx}>{part}</React.Fragment>;
-        });
-
-        if (isBullet) {
-          return (
-            <Box
-              key={lIdx}
-              sx={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 1,
-                pl: 0.5,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 5,
-                  height: 5,
-                  borderRadius: "50%",
-                  bgcolor: isUser ? "#93C5FD" : "#0B3C5D",
-                  mt: "7px",
-                  flexShrink: 0,
-                }}
-              />
-              <Typography
-                component="div"
-                sx={{
-                  fontSize: { xs: "0.86rem", sm: "0.91rem" },
-                  lineHeight: 1.55,
-                  color: isUser ? "#FFFFFF" : "#1E293B",
-                  fontWeight: isUser ? 500 : 450,
-                }}
-              >
-                {renderedLine}
-              </Typography>
-            </Box>
-          );
-        }
-
-        return (
-          <Typography
-            key={lIdx}
-            sx={{
-              fontSize: { xs: "0.86rem", sm: "0.91rem" },
-              lineHeight: 1.58,
-              color: isUser ? "#FFFFFF" : "#1E293B",
-              fontWeight: isUser ? 500 : 450,
-            }}
-          >
-            {renderedLine}
-          </Typography>
-        );
-      })}
-    </Box>
-  );
-}
-
 export default function AiVoiceAssistantModal() {
   const [open, setOpen] = useState(false);
+  // Phones: the launcher slides away while reading down a result page and returns on scroll up.
+  const launcherHidden = useHideOnScrollDown();
   const [inputMsg, setInputMsg] = useState("");
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -190,6 +125,8 @@ export default function AiVoiceAssistantModal() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  // True between sending and the first streamed words; the reply bubble takes over after that.
+  const [awaitingFirstToken, setAwaitingFirstToken] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
@@ -350,56 +287,44 @@ export default function AiVoiceAssistantModal() {
     setMessages((prev) => [...prev, userMessage]);
     setInputMsg("");
     setIsLoading(true);
+    setAwaitingFirstToken(true);
+
+    const botMsgId = `bot-${Date.now()}`;
+    const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const upsertBot = (patch: Partial<Message>) =>
+      setMessages((prev) =>
+        prev.some((m) => m.id === botMsgId)
+          ? prev.map((m) => (m.id === botMsgId ? { ...m, ...patch } : m))
+          : [...prev, { id: botMsgId, role: "model", text: "", timestamp: now(), ...patch }],
+      );
 
     try {
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success && data.reply) {
-        const botMsgId = `bot-${Date.now()}`;
-        const botMsg: Message = {
-          id: botMsgId,
-          role: "model",
-          text: data.reply,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        };
-        setMessages((prev) => [...prev, botMsg]);
-
-        // Auto-speak response if query was initiated via voice
-        if (isVoice || wasVoiceInput) {
-          speakText(data.reply, botMsgId);
-          setWasVoiceInput(false);
-        }
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `bot-${Date.now()}`,
-            role: "model",
-            text: data.error || "ക്ഷമിക്കണം, ഇപ്പോൾ സെർവറുമായി ബന്ധപ്പെടാൻ സാധിക്കുന്നില്ല. ദയവായി അല്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
-            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          },
-        ]);
-      }
-    } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          role: "model",
-          text: err?.message || "Connection error with Gemini AI service. Please check your network and retry.",
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      const { text: reply, cached, firstTokenMs } = await streamAiChat({
+        message: text,
+        history: messages
+          .filter((m) => m.id !== "initial")
+          .slice(-6)
+          .map(({ role, text: t }) => ({ role, text: t })),
+        onText: (textSoFar) => {
+          setAwaitingFirstToken(false);
+          upsertBot({ text: textSoFar });
         },
-      ]);
+      });
+      upsertBot({ text: reply, latencyMs: firstTokenMs, cached });
+
+      // Auto-speak response if query was initiated via voice
+      if (isVoice || wasVoiceInput) {
+        speakText(reply, botMsgId);
+        setWasVoiceInput(false);
+      }
+    } catch (err: unknown) {
+      console.error("AI chat failed:", err instanceof Error ? err.message : String(err));
+      upsertBot({
+        text: `${err instanceof Error ? err.message : "Connection error with Gemini AI service."}\n\nക്ഷമിക്കണം, ദയവായി അല്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.`,
+      });
     } finally {
       setIsLoading(false);
+      setAwaitingFirstToken(false);
     }
   };
 
@@ -474,8 +399,13 @@ export default function AiVoiceAssistantModal() {
             borderRadius: "50px",
             boxShadow: "0 10px 30px rgba(11, 60, 93, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.2) inset",
             cursor: "pointer",
-            backdropFilter: "blur(8px)",
-            transition: "all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+            // No backdrop blur: the background is opaque, and blur on a fixed element repaints every scroll frame.
+            transition: "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, box-shadow 0.3s ease",
+            ...(launcherHidden && {
+              transform: { xs: "translateY(calc(100% + 96px))", md: "none" },
+              opacity: { xs: 0, md: 1 },
+              pointerEvents: { xs: "none", md: "auto" },
+            }),
             "&:hover": {
               transform: "translateY(-3px) scale(1.03)",
               boxShadow: "0 14px 40px rgba(11, 60, 93, 0.65), 0 0 18px rgba(245, 158, 11, 0.45)",
@@ -490,6 +420,7 @@ export default function AiVoiceAssistantModal() {
                 fontSize: { xs: 20, md: 24 },
                 filter: "drop-shadow(0 0 8px rgba(251, 191, 36, 0.65))",
                 animation: "spin 12s linear infinite",
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                 "@keyframes spin": {
                   "0%": { transform: "rotate(0deg)" },
                   "100%": { transform: "rotate(360deg)" },
@@ -648,7 +579,8 @@ export default function AiVoiceAssistantModal() {
                     Kerala Lottery AI
                   </Typography>
                   <Chip
-                    label="Gemini 3.6"
+                    icon={<BoltRoundedIcon sx={{ fontSize: "12px !important", color: "#FDE68A !important" }} />}
+                    label="Gemini · Fast"
                     size="small"
                     sx={{
                       height: 18,
@@ -1012,16 +944,40 @@ export default function AiVoiceAssistantModal() {
                         : "1px solid #F1F5F9",
                   }}
                 >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: m.role === "user" ? "#93C5FD" : "#94A3B8",
-                      fontSize: "0.66rem",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {m.timestamp}
-                  </Typography>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: m.role === "user" ? "#93C5FD" : "#94A3B8",
+                        fontSize: "0.66rem",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {m.timestamp}
+                    </Typography>
+                    {m.role === "model" && m.latencyMs !== undefined && (
+                      <Tooltip title={m.cached ? "Answered instantly from recent answers" : "Time until the first words appeared"}>
+                        <Box
+                          component="span"
+                          sx={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 0.2,
+                            px: 0.7,
+                            py: 0.1,
+                            borderRadius: "8px",
+                            bgcolor: m.cached ? "#ECFDF5" : "#EFF6FF",
+                            color: m.cached ? "#047857" : "#1D4ED8",
+                            fontSize: "0.62rem",
+                            fontWeight: 800,
+                          }}
+                        >
+                          <BoltRoundedIcon sx={{ fontSize: 11 }} />
+                          {m.cached ? "Instant" : formatAiLatency(m.latencyMs)}
+                        </Box>
+                      </Tooltip>
+                    )}
+                  </Box>
 
                   {/* AI Message Action Buttons */}
                   {m.role === "model" && (
@@ -1079,7 +1035,7 @@ export default function AiVoiceAssistantModal() {
           ))}
 
           {/* Thinking Animation */}
-          {isLoading && (
+          {isLoading && awaitingFirstToken && (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 0.5 }}>
               <Paper
                 elevation={0}
@@ -1096,7 +1052,7 @@ export default function AiVoiceAssistantModal() {
               >
                 <CircularProgress size={15} sx={{ color: "#0B3C5D" }} />
                 <Typography variant="caption" sx={{ color: "#0B3C5D", fontWeight: 700, fontSize: "0.78rem" }}>
-                  Gemini 3.6 AI analyzing lottery database...
+                  Gemini is thinking… / ചിന്തിക്കുന്നു…
                 </Typography>
               </Paper>
             </Box>

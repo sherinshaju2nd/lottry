@@ -1,27 +1,329 @@
 /**
  * Google Gemini API Client for Kerala Lottery Platform
  * Supports Multimodal Vision (Ticket Scanning), Text Generation (Voice Chat / Digests), and Structured JSON Extraction.
+ *
+ * Every call goes through `generateGemini` / `streamGemini`, which:
+ *  - picks a task-specific model chain (fastest model first),
+ *  - aborts slow attempts with a per-call timeout,
+ *  - remembers retired models (404) and cools down busy ones (429 / 5xx / timeout),
+ *  - keeps "thinking" at the minimum the task needs (thinking tokens were the main latency cost),
+ *  - sends the API key in a header instead of the URL so it never lands in proxy/access logs.
  */
 
 import { StructuredDrawResult } from "./supabase";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? "";
+const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
-const DEFAULT_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
-];
+export type GeminiTask = "fast" | "analysis" | "vision";
+export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
 
-const PREFERRED_MODEL = process.env.GEMINI_MODEL
-  ? [process.env.GEMINI_MODEL]
-  : [];
-export const GEMINI_MODELS = Array.from(
-  new Set([...PREFERRED_MODEL, ...DEFAULT_MODELS]),
-);
+/**
+ * Model chains per task, checked against the live ListModels API (2026-12-12):
+ * - gemini-3.6-flash with thinking "minimal": ~1.2 s, best quality-per-second, multimodal.
+ * - gemini-3.5-flash-lite / 3.1-flash-lite: ~1.3–2 s, no thinking, good fallbacks.
+ * - gemini-2.x and 1.5 are retired (404). gemini-3.7/3.8-flash need a paid quota on the
+ *   current key (429); set GEMINI_MODEL=gemini-3.8-flash once billing is enabled.
+ * Overrides (comma-separated, tried first): GEMINI_MODEL (all tasks),
+ * GEMINI_FAST_MODEL (chat / digests / analysis), GEMINI_VISION_MODEL (photos, PDFs, audio).
+ */
+const DEFAULT_CHAINS: Record<GeminiTask, string[]> = {
+  fast: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"],
+  analysis: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"],
+  vision: ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+};
+
+const splitModels = (...values: Array<string | undefined>): string[] =>
+  values.flatMap((v) => (v ?? "").split(",")).map((m) => m.trim()).filter(Boolean);
+
+export const getModelChain = (task: GeminiTask): string[] => {
+  const taskOverride = task === "vision" ? process.env.GEMINI_VISION_MODEL : process.env.GEMINI_FAST_MODEL;
+  return [...new Set([...splitModels(taskOverride, process.env.GEMINI_MODEL), ...DEFAULT_CHAINS[task]])];
+};
+
+/** Back-compat export: the default chain for text tasks. */
+export const GEMINI_MODELS = getModelChain("fast");
+
+// ---------------------------------------------------------------------------
+// Model health (per server instance)
+// ---------------------------------------------------------------------------
+
+/** Models that answered 404 (retired / not enabled for this key): never retried by this instance. */
+const retiredModels = new Set<string>();
+/** Models that were busy (429 / 5xx / timeout) are skipped until this timestamp. */
+const cooldownUntil = new Map<string, number>();
+const BUSY_COOLDOWN_MS = 60_000;
+const MAX_QUOTA_COOLDOWN_MS = 12 * 60 * 60_000;
+
+const markBusy = (model: string, cooldownMs = BUSY_COOLDOWN_MS) =>
+  cooldownUntil.set(model, Date.now() + Math.min(Math.max(cooldownMs, BUSY_COOLDOWN_MS), MAX_QUOTA_COOLDOWN_MS));
+
+/**
+ * A 429 for an exhausted daily quota carries `"retryDelay": "44692s"`; honour it so the model is not
+ * re-tried (and its failed round-trip paid for) every minute until the quota resets.
+ */
+const retryDelayMs = (body: string): number => {
+  const seconds = Number(body.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/)?.[1]);
+  return Number.isFinite(seconds) ? seconds * 1000 : BUSY_COOLDOWN_MS;
+};
+
+/** Healthy models first; busy ones stay at the end as a last resort instead of failing outright. */
+const orderedModels = (task: GeminiTask): string[] => {
+  const chain = getModelChain(task).filter((m) => !retiredModels.has(m));
+  const now = Date.now();
+  const healthy = chain.filter((m) => (cooldownUntil.get(m) ?? 0) <= now);
+  const busy = chain.filter((m) => (cooldownUntil.get(m) ?? 0) > now);
+  return [...healthy, ...busy];
+};
+
+const requireKey = () => {
+  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured in environment variables.");
+};
+
+// ---------------------------------------------------------------------------
+// Core request helpers
+// ---------------------------------------------------------------------------
+
+export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+export interface GeminiContent {
+  role: "user" | "model";
+  parts: GeminiPart[];
+}
+
+export interface GeminiRequest {
+  /** Short label for logs, e.g. "chat" or "ticket-scan". */
+  label: string;
+  task: GeminiTask;
+  contents: GeminiContent[];
+  systemInstruction?: string;
+  json?: boolean;
+  temperature?: number;
+  maxOutputTokens?: number;
+  thinking?: ThinkingLevel;
+  /** Per-attempt timeout; the next model is tried when it fires. */
+  timeoutMs?: number;
+}
+
+const buildBody = ({ contents, systemInstruction, json, temperature = 0.3, maxOutputTokens, thinking = "minimal" }: GeminiRequest, withThinking: boolean) =>
+  JSON.stringify({
+    ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
+    contents,
+    generationConfig: {
+      temperature,
+      ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      ...(json ? { responseMimeType: "application/json" } : {}),
+      ...(withThinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
+    },
+  });
+
+interface GeminiCandidate {
+  finishReason?: string;
+  content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+}
+
+/** Joins the answer parts of a candidate, skipping any thought summaries. */
+const candidateText = (candidate?: GeminiCandidate): string =>
+  (candidate?.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("");
+
+/** Strips ```json fences and tolerates stray text around the JSON object. */
+export const parseGeminiJson = <T>(raw: string): T => {
+  const cleaned = raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.search(/[{[]/);
+    const end = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
+    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1)) as T;
+    throw new Error("Gemini returned malformed JSON.");
+  }
+};
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** Classifies a failed HTTP attempt and updates model health. Returns true when the body says thinkingConfig is unsupported. */
+const recordHttpFailure = (model: string, status: number, body: string): boolean => {
+  if (status === 404) retiredModels.add(model);
+  else if (status === 429) markBusy(model, retryDelayMs(body));
+  else if (status >= 500) markBusy(model);
+  return status === 400 && /thinking/i.test(body);
+};
+
+/**
+ * One-shot generation with model fallback. `parse` turns the text into the caller's type;
+ * if it throws (e.g. truncated JSON) the next model is tried.
+ */
+export async function generateGemini<T = string>(
+  req: GeminiRequest,
+  parse: (text: string) => T = (text) => text as unknown as T,
+): Promise<{ data: T; model: string }> {
+  requireKey();
+  const { label, timeoutMs = 20_000 } = req;
+  let lastError: unknown = null;
+
+  for (const model of orderedModels(req.task)) {
+    // Some models reject thinkingConfig; retry that model once without it.
+    for (const withThinking of [true, false]) {
+      const startedAt = Date.now();
+      try {
+        const response = await fetch(`${GEMINI_BASE_URL}/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+          body: buildBody(req, withThinking),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+
+        if (!response.ok) {
+          const body = await response.text();
+          const thinkingUnsupported = recordHttpFailure(model, response.status, body);
+          lastError = new Error(`Gemini ${model} error ${response.status}: ${body.slice(0, 300)}`);
+          console.warn(`[gemini:${label}] ${model} HTTP ${response.status} in ${Date.now() - startedAt}ms`);
+          if (thinkingUnsupported && withThinking) continue;
+          break;
+        }
+
+        const payload = (await response.json()) as { candidates?: GeminiCandidate[] };
+        const candidate = payload?.candidates?.[0];
+        const text = candidateText(candidate).trim();
+        if (!text) {
+          lastError = new Error(`Gemini ${model} returned no text (${candidate?.finishReason ?? "no candidate"}).`);
+          break;
+        }
+        const data = parse(text);
+        console.info(`[gemini:${label}] ${model} ok in ${Date.now() - startedAt}ms`);
+        return { data, model };
+      } catch (err: unknown) {
+        lastError = err;
+        const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+        if (timedOut) markBusy(model);
+        console.warn(`[gemini:${label}] ${model} ${timedOut ? "timed out" : "failed"} after ${Date.now() - startedAt}ms: ${errorText(err)}`);
+        break;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(`Gemini ${label} request failed.`);
+}
+
+/**
+ * Streams answer text as it is generated (server-sent events). Falls back to the next model
+ * only while nothing has been emitted yet, so the reader never sees a half answer restart.
+ */
+export async function* streamGemini(req: GeminiRequest): AsyncGenerator<string> {
+  requireKey();
+  const { label, timeoutMs = 20_000 } = req;
+  let lastError: unknown = null;
+
+  for (const model of orderedModels(req.task)) {
+    let emitted = false;
+    const startedAt = Date.now();
+    try {
+      const response = await fetch(`${GEMINI_BASE_URL}/${model}:streamGenerateContent?alt=sse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+        body: buildBody(req, true),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (!response.ok || !response.body) {
+        const body = await response.text();
+        recordHttpFailure(model, response.status, body);
+        lastError = new Error(`Gemini ${model} error ${response.status}: ${body.slice(0, 300)}`);
+        console.warn(`[gemini:${label}:stream] ${model} HTTP ${response.status}`);
+        continue;
+      }
+
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop() ?? "";
+        for (const event of events) {
+          const data = event
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trim())
+            .join("");
+          if (!data) continue;
+          const chunk = candidateText((JSON.parse(data) as { candidates?: GeminiCandidate[] })?.candidates?.[0]);
+          if (chunk) {
+            if (!emitted) console.info(`[gemini:${label}:stream] ${model} first token in ${Date.now() - startedAt}ms`);
+            emitted = true;
+            yield chunk;
+          }
+        }
+      }
+      if (emitted) return;
+      lastError = new Error(`Gemini ${model} streamed no text.`);
+    } catch (err: unknown) {
+      lastError = err;
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      if (timedOut) markBusy(model);
+      console.warn(`[gemini:${label}:stream] ${model} failed after ${Date.now() - startedAt}ms: ${errorText(err)}`);
+      if (emitted) throw err;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(`Gemini ${label} stream failed.`);
+}
+
+const stripDataUri = (base64: string) => base64.replace(/^data:[^;]+;base64,/, "");
+
+type ChatHistory = Array<{ role: "user" | "model"; text: string }>;
+
+/** Gemini needs history to start with a user turn and alternate roles; merge or drop turns that break that. */
+const toGeminiHistory = (history: ChatHistory = []): GeminiContent[] =>
+  history.reduce<GeminiContent[]>((acc, { role, text }) => {
+    const trimmed = text?.trim();
+    if (!trimmed || (acc.length === 0 && role === "model")) return acc;
+    const last = acc.at(-1);
+    if (last?.role === role) {
+      const [first] = last.parts;
+      if (first && "text" in first) first.text = `${first.text}\n${trimmed}`;
+      return acc;
+    }
+    return [...acc, { role, parts: [{ text: trimmed }] }];
+  }, []);
+
+// ---------------------------------------------------------------------------
+// Small TTL cache for repeated first questions (quick-query chips hit this a lot)
+// ---------------------------------------------------------------------------
+
+const CHAT_CACHE_TTL_MS = 10 * 60_000;
+const CHAT_CACHE_MAX = 200;
+const chatCache = new Map<string, { reply: string; expiresAt: number }>();
+
+const chatCacheKey = (message: string, context = "", extra = "") =>
+  `${message.trim().toLowerCase().replace(/\s+/g, " ")}::${context.length}:${context.slice(0, 400)}::${extra}`;
+
+export const getCachedChatReply = (message: string, context?: string, extra?: string): string | null => {
+  const key = chatCacheKey(message, context, extra);
+  const hit = chatCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt < Date.now()) {
+    chatCache.delete(key);
+    return null;
+  }
+  return hit.reply;
+};
+
+export const setCachedChatReply = (message: string, reply: string, context?: string, extra?: string) => {
+  if (!reply.trim()) return;
+  if (chatCache.size >= CHAT_CACHE_MAX) {
+    const oldest = chatCache.keys().next().value;
+    if (oldest !== undefined) chatCache.delete(oldest);
+  }
+  chatCache.set(chatCacheKey(message, context, extra), { reply, expiresAt: Date.now() + CHAT_CACHE_TTL_MS });
+};
+
+// ---------------------------------------------------------------------------
+// Feature functions
+// ---------------------------------------------------------------------------
 
 export interface TicketScanResult {
   lottery_name?: string;
@@ -35,24 +337,7 @@ export interface TicketScanResult {
   detected_text?: string;
 }
 
-/**
- * Scan a Kerala Lottery ticket image using Gemini Vision (multimodal)
- * @param base64Image Base64 encoded image string (with or without data URI prefix)
- * @param mimeType image/jpeg, image/png, or image/webp
- */
-export async function scanTicketWithGemini(
-  base64Image: string,
-  mimeType: string = "image/jpeg",
-): Promise<TicketScanResult> {
-  const cleanBase64 = base64Image.replace(/^data:[^;]+;base64,/, "");
-
-  if (!GEMINI_API_KEY) {
-    throw new Error(
-      "GEMINI_API_KEY is not configured in environment variables.",
-    );
-  }
-
-  const prompt = `
+const TICKET_SCAN_PROMPT = `
 You are an expert Kerala State Lottery ticket scanner and OCR parser.
 Analyze this image of a Kerala State Lottery ticket. Extract the following details with precision:
 
@@ -79,85 +364,36 @@ Return ONLY a valid JSON object strictly matching this format without markdown c
 }
 `;
 
-  const models = GEMINI_MODELS;
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+/**
+ * Scan a Kerala Lottery ticket image using Gemini Vision (multimodal)
+ * @param base64Image Base64 encoded image string (with or without data URI prefix)
+ * @param mimeType image/jpeg, image/png, or image/webp
+ */
+export async function scanTicketWithGemini(
+  base64Image: string,
+  mimeType: string = "image/jpeg",
+): Promise<TicketScanResult> {
+  const { data } = await generateGemini<TicketScanResult>(
+    {
+      label: "ticket-scan",
+      task: "vision",
+      json: true,
+      temperature: 0.1,
+      thinking: "minimal",
+      timeoutMs: 25_000,
+      contents: [
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: mimeType,
-                      data: cleanBase64,
-                    },
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.1,
-            },
-          }),
+          role: "user",
+          parts: [{ text: TICKET_SCAN_PROMPT }, { inlineData: { mimeType, data: stripDataUri(base64Image) } }],
         },
-      );
-
-      if (!response.ok) {
-        const errText = await response.text();
-        console.warn(
-          `Gemini model ${model} returned error ${response.status}:`,
-          errText,
-        );
-        lastError = new Error(
-          `Gemini API error (${response.status}): ${errText}`,
-        );
-        continue;
-      }
-
-      const data = await response.json();
-      const rawText =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
-      const cleanedJson = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```$/i, "")
-        .trim();
-      const parsed: TicketScanResult = JSON.parse(cleanedJson);
-      return parsed;
-    } catch (err) {
-      lastError = err;
-      console.warn(`Error trying Gemini model ${model}:`, err);
-    }
-  }
-
-  throw lastError || new Error("Failed to scan ticket with Gemini Vision.");
+      ],
+    },
+    parseGeminiJson,
+  );
+  return data;
 }
 
-/**
- * Parse an official Kerala Government Gazette PDF or result sheet image with Gemini Multimodal AI.
- * Extracts all prize categories into a structured StructuredDrawResult object.
- */
-export async function parseLotteryPdfWithGemini(
-  base64File: string,
-  mimeType: string = "application/pdf",
-): Promise<StructuredDrawResult> {
-  const cleanBase64 = base64File.replace(/^data:[^;]+;base64,/, "");
-
-  if (!GEMINI_API_KEY) {
-    throw new Error(
-      "GEMINI_API_KEY is not configured in environment variables.",
-    );
-  }
-
-  const prompt = `
+const GAZETTE_PDF_PROMPT = `
 You are an expert Kerala State Lottery Gazette document parser.
 Extract all lottery draw result data from this Kerala State Lottery Gazette PDF or result sheet image.
 
@@ -231,174 +467,89 @@ Return ONLY a valid JSON object matching the exact structure below with NO markd
 }
 `;
 
-  const models = GEMINI_MODELS;
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+/**
+ * Parse an official Kerala Government Gazette PDF or result sheet image with Gemini Multimodal AI.
+ * Extracts all prize categories into a structured StructuredDrawResult object.
+ * Admin-only and accuracy-critical, so it keeps a little thinking and a longer timeout.
+ */
+export async function parseLotteryPdfWithGemini(
+  base64File: string,
+  mimeType: string = "application/pdf",
+): Promise<StructuredDrawResult> {
+  const { data } = await generateGemini<StructuredDrawResult>(
+    {
+      label: "gazette-pdf",
+      task: "vision",
+      json: true,
+      temperature: 0.1,
+      thinking: "low",
+      timeoutMs: 90_000,
+      contents: [
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: mimeType,
-                      data: cleanBase64,
-                    },
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.1,
-            },
-          }),
+          role: "user",
+          parts: [{ text: GAZETTE_PDF_PROMPT }, { inlineData: { mimeType, data: stripDataUri(base64File) } }],
         },
-      );
-
-      if (!response.ok) {
-        const errText = await response.text();
-        console.warn(
-          `Gemini model ${model} PDF error ${response.status}:`,
-          errText,
-        );
-        lastError = new Error(
-          `Gemini PDF API error (${response.status}): ${errText}`,
-        );
-        continue;
-      }
-
-      const data = await response.json();
-      const rawText =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
-      const cleanedJson = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```$/i, "")
-        .trim();
-      const parsed: StructuredDrawResult = JSON.parse(cleanedJson);
-      return parsed;
-    } catch (err) {
-      lastError = err;
-      console.warn(`Error trying Gemini model ${model} for PDF:`, err);
-    }
-  }
-
-  throw lastError || new Error("Failed to parse Gazette PDF with Gemini.");
+      ],
+    },
+    parseGeminiJson,
+  );
+  return data;
 }
+
+const ASSISTANT_RULES = `
+Official Data:
+- Daily draw time: 3:00 PM IST from Gorky Bhavan, Thiruvananthapuram.
+- Claim validity: Within 90 days of the draw (Kerala Paper Lotteries Rules as amended in 2024).
+- Tax: For prizes > ₹10,000, 10% agent commission is deducted first, then flat 30% TDS (Section 194B) on the remainder (e.g. ₹1 Cr → ₹63 L in hand).
+- Claim offices: Up to ₹5,000 at local agents; ₹5,000 to ₹1 Lakh at District Lottery Offices; above ₹1 Lakh at Directorate of State Lotteries, Thiruvananthapuram.
+- Draws are random. Never promise a win; frame number patterns as past statistics only.`;
+
+const buildChatSystemInstruction = (contextData?: string) => `
+You are the Kerala State Lottery AI Assistant on https://www.keralalotteryresultstoday.in.
+You help users with live lottery results, ticket verification, claim procedures, prize breakdown tables, taxation, bumper draw dates and past-result statistics.
+
+Guidelines:
+1. Multilingual: If the user asks in Malayalam (or Manglish), respond in natural, friendly, accurate Malayalam (മലയാളം). If in English, respond in English.
+2. Be fast and direct: lead with the answer in the first line, then at most 5 short bullet points. Use **bold** for numbers and key facts.
+3. Use the grounding context for result numbers; if a number is not in it, say so instead of guessing.
+${ASSISTANT_RULES}
+
+Grounding Context / Recent Draw Data:
+${contextData || "No extra context provided."}
+`;
+
+export interface ChatRequestInput {
+  userMessage: string;
+  history?: ChatHistory;
+  contextData?: string;
+}
+
+const chatRequest = ({ userMessage, history = [], contextData }: ChatRequestInput): GeminiRequest => ({
+  label: "chat",
+  task: "fast",
+  temperature: 0.4,
+  maxOutputTokens: 700,
+  thinking: "minimal",
+  timeoutMs: 15_000,
+  systemInstruction: buildChatSystemInstruction(contextData),
+  contents: [...toGeminiHistory(history), { role: "user", parts: [{ text: userMessage }] }],
+});
 
 /**
  * Interactive Malayalam & English AI Voice and Chat Assistant
  */
 export async function chatWithGeminiAssistant(
   userMessage: string,
-  history: Array<{ role: "user" | "model"; text: string }> = [],
+  history: ChatHistory = [],
   contextData?: string,
 ): Promise<string> {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
-
-  const systemInstruction = `
-You are the Kerala State Lottery AI Assistant on https://www.keralalotteryresultstoday.in.
-You help users with live lottery results, ticket verification, claim procedures, prize breakdown tables, taxation, and bumper draw dates.
-
-Guidelines:
-1. Multilingual: If the user asks in Malayalam (or Manglish), respond in natural, friendly, accurate Malayalam (മലയാളം). If in English, respond in English.
-2. Official Data:
-   - Daily draw time: 3:00 PM IST from Gorky Bhavan, Thiruvananthapuram.
-   - Claim validity: Within 90 days of the draw (Kerala Paper Lotteries Rules as amended in 2024).
-   - Tax: For prizes > ₹10,000, 10% agent commission is deducted first, then flat 30% TDS (Section 194B) on the remainder (e.g. ₹1 Cr → ₹63 L in hand).
-   - Claim offices: Up to ₹5,000 at local agents; ₹5,000 to ₹1 Lakh at District Lottery Offices; above ₹1 Lakh at Directorate of State Lotteries, Thiruvananthapuram.
-3. Keep answers concise, clear, helpful, and formatted with bullet points where appropriate.
-
-Grounding Context / Recent Draw Data:
-${contextData || "No extra context provided."}
-`;
-
-  // Ensure history properly starts with 'user' and alternates roles (Gemini requirement)
-  const validHistory: Array<{
-    role: "user" | "model";
-    parts: Array<{ text: string }>;
-  }> = [];
-  for (const h of history) {
-    if (!h.text || !h.text.trim()) continue;
-    // Skip leading 'model' greeting messages
-    if (validHistory.length === 0 && h.role === "model") continue;
-
-    // Avoid consecutive same-role messages
-    if (
-      validHistory.length > 0 &&
-      validHistory[validHistory.length - 1].role === h.role
-    ) {
-      validHistory[validHistory.length - 1].parts[0].text += `\n${h.text}`;
-    } else {
-      validHistory.push({
-        role: h.role,
-        parts: [{ text: h.text }],
-      });
-    }
-  }
-
-  const contents = [
-    ...validHistory,
-    {
-      role: "user",
-      parts: [{ text: userMessage }],
-    },
-  ];
-
-  const models = GEMINI_MODELS;
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: systemInstruction }],
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.4,
-              max_output_tokens: 800,
-            },
-          }),
-        },
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
-      } else {
-        const errText = await response.text();
-        console.warn(
-          `Gemini Chat model ${model} returned ${response.status}:`,
-          errText,
-        );
-        lastError = new Error(
-          `Gemini API (${model}) error ${response.status}: ${errText}`,
-        );
-      }
-    } catch (e) {
-      console.warn(`Chat model ${model} error:`, e);
-      lastError = e;
-    }
-  }
-
-  throw lastError || new Error("Gemini AI Chat Assistant unavailable.");
+  const { data } = await generateGemini(chatRequest({ userMessage, history, contextData }));
+  return data;
 }
+
+/** Same as chatWithGeminiAssistant but yields the answer as it is written. */
+export const streamChatWithGeminiAssistant = (input: ChatRequestInput): AsyncGenerator<string> =>
+  streamGemini(chatRequest(input));
 
 export interface AudioChatResult {
   user_transcript: string;
@@ -412,13 +563,9 @@ export interface AudioChatResult {
 export async function chatWithGeminiAudio(
   base64Audio: string,
   mimeType: string = "audio/m4a",
-  history: Array<{ role: "user" | "model"; text: string }> = [],
+  history: ChatHistory = [],
   contextData?: string,
 ): Promise<AudioChatResult> {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
-
   const systemInstruction = `
 You are the Kerala State Lottery AI Voice Assistant.
 The user is speaking to you in Malayalam (മലയാളം) or English.
@@ -430,107 +577,45 @@ Return ONLY valid JSON matching this schema:
   "user_transcript": "Exact transcription of user voice query in Malayalam or English",
   "reply": "Your helpful lottery answer in Malayalam or English"
 }
-
-Official Rules:
-- Daily draws at 3:00 PM IST from Gorky Bhavan, Thiruvananthapuram.
-- Claim validity: 90 days (2024 amendment).
-- Prizes > ₹10,000: 10% agent commission first, then 30% TDS on the remainder (₹1 Cr → ₹63 L in hand).
-- Claim offices: Up to ₹5,000 at local agents; ₹5,000-₹1L at DLO; above ₹1L at Directorate.
+${ASSISTANT_RULES}
 
 Grounding Context:
 ${contextData || "No extra context."}
 `;
 
-  const validHistory: Array<{
-    role: "user" | "model";
-    parts: Array<{ text: string }>;
-  }> = [];
-  for (const h of history) {
-    if (!h.text || !h.text.trim()) continue;
-    if (validHistory.length === 0 && h.role === "model") continue;
-    validHistory.push({
-      role: h.role,
-      parts: [{ text: h.text }],
-    });
-  }
-
-  const cleanAudio = base64Audio.replace(/^data:[^;]+;base64,/, "");
-
-  const contents = [
-    ...validHistory,
+  const { data } = await generateGemini<AudioChatResult>(
     {
-      role: "user",
-      parts: [
+      label: "voice-chat",
+      task: "vision",
+      json: true,
+      temperature: 0.2,
+      maxOutputTokens: 900,
+      thinking: "minimal",
+      timeoutMs: 20_000,
+      systemInstruction,
+      contents: [
+        ...toGeminiHistory(history),
         {
-          inline_data: {
-            mime_type: mimeType,
-            data: cleanAudio,
-          },
-        },
-        {
-          text: "Listen to the user's spoken audio query in Malayalam or English. 1. Transcribe their question into 'user_transcript'. 2. Provide a helpful, accurate lottery answer in 'reply'. Return JSON: {\"user_transcript\": \"...\", \"reply\": \"...\"}",
+          role: "user",
+          parts: [
+            { inlineData: { mimeType, data: stripDataUri(base64Audio) } },
+            {
+              text: "Listen to the user's spoken audio query in Malayalam or English. 1. Transcribe their question into 'user_transcript'. 2. Provide a helpful, accurate lottery answer in 'reply'. Return JSON: {\"user_transcript\": \"...\", \"reply\": \"...\"}",
+            },
+          ],
         },
       ],
     },
-  ];
-
-  const models = GEMINI_MODELS;
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: systemInstruction }],
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.2,
-              max_output_tokens: 800,
-            },
-          }),
-        },
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const raw =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
-        const cleaned = raw
-          .replace(/^```json\s*/i, "")
-          .replace(/```$/i, "")
-          .trim();
-        try {
-          const parsed = JSON.parse(cleaned);
-          return {
-            user_transcript: parsed.user_transcript || "🎙️ Voice Question",
-            reply: parsed.reply || cleaned,
-          };
-        } catch {
-          return {
-            user_transcript: "🎙️ Voice Question",
-            reply: cleaned || "Here is your lottery information.",
-          };
-        }
-      } else {
-        const errText = await response.text();
-        console.warn(
-          `Gemini audio model ${model} HTTP ${response.status}:`,
-          errText,
-        );
+    (text) => {
+      try {
+        const parsed = parseGeminiJson<Partial<AudioChatResult>>(text);
+        return { user_transcript: parsed.user_transcript || "🎙️ Voice Question", reply: parsed.reply || text };
+      } catch {
+        return { user_transcript: "🎙️ Voice Question", reply: text || "Here is your lottery information." };
       }
-    } catch (e: unknown) {
-      console.warn(`Audio chat model ${model} error:`, e);
-      lastError = e;
-    }
-  }
-
-  throw lastError || new Error("AI Audio processing failed.");
+    },
+  );
+  return data;
 }
 
 export interface SocialMediaDigest {
@@ -546,19 +631,15 @@ export interface SocialMediaDigest {
 export async function generateSocialMediaDigests(
   draw: StructuredDrawResult,
 ): Promise<SocialMediaDigest> {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
-
   const prompt = `
 Generate viral, beautifully formatted daily lottery result sharing text for WhatsApp Status and Telegram based on this draw result:
 
 Draw Name: ${draw.draw_name} (${draw.draw_code})
 Draw Date: ${draw.draw_date}
-1st Prize: ${draw.first?.ticket || "N/A"} (${draw.first?.location || "Kerala"})
-2nd Prize: ${(draw.prizes?.["2nd"] || []).join(", ") || "N/A"}
-3rd Prize: ${(draw.prizes?.["3rd"] || []).slice(0, 4).join(", ") || "N/A"}
-Consolation: ${(draw.prizes?.consolation || []).slice(0, 4).join(", ") || "N/A"}
+1st Prize: ${draw.first?.ticket ?? "N/A"} (${draw.first?.location ?? "Kerala"})
+2nd Prize: ${(draw.prizes?.["2nd"] ?? []).join(", ") || "N/A"}
+3rd Prize: ${(draw.prizes?.["3rd"] ?? []).slice(0, 4).join(", ") || "N/A"}
+Consolation: ${(draw.prizes?.consolation ?? []).slice(0, 4).join(", ") || "N/A"}
 Website: https://www.keralalotteryresultstoday.in
 
 Create:
@@ -576,40 +657,19 @@ Return ONLY a JSON object:
 }
 `;
 
-  const models = GEMINI_MODELS;
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.3,
-            },
-          }),
-        },
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const raw =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
-        const cleaned = raw
-          .replace(/^```json\s*/i, "")
-          .replace(/```$/i, "")
-          .trim();
-        return JSON.parse(cleaned);
-      }
-    } catch (e) {
-      console.warn(`Digest model ${model} error:`, e);
-    }
-  }
-
-  throw new Error("Failed to generate social digests.");
+  const { data } = await generateGemini<SocialMediaDigest>(
+    {
+      label: "social-digest",
+      task: "fast",
+      json: true,
+      temperature: 0.3,
+      thinking: "minimal",
+      timeoutMs: 20_000,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    },
+    parseGeminiJson,
+  );
+  return data;
 }
 
 export interface LotteryAiPatternAnalysis {
@@ -665,347 +725,132 @@ export interface LotteryAiPatternAnalysis {
 }
 
 /**
- * Conduct deep AI statistical study on multi-draw historical lottery results
- * Identifies repeated patterns, hot digits, double numbers, high-value sum ranges, and 2nd/6th prize targets.
+ * AI pattern study on multi-draw historical results.
+ *
+ * Speed design: digit frequencies are counted locally (exact and instant) by
+ * `generateStatisticalFallbackAnalysis`; Gemini only receives those counts plus a compact
+ * last-4-digit feed of the most recent draws, and writes the narrative, pattern templates and
+ * candidate numbers. This keeps the prompt small (it used to embed every draw as pretty JSON),
+ * so the answer arrives in seconds instead of timing out on large datasets.
  */
+const AI_RECENT_DRAWS_LIMIT = 40;
+const PRIZE_TIERS = ["2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"] as const;
+
+const last4 = (ticket: string) => ticket.replace(/\D/g, "").slice(-4);
+
+/** One line per draw: date|code|1st:1234|2nd:1234|6th:1234,5678,... (last 4 digits only). */
+const compactDrawFeed = (draws: StructuredDrawResult[]): string =>
+  draws
+    .slice(0, AI_RECENT_DRAWS_LIMIT)
+    .map((d) => {
+      const tiers = PRIZE_TIERS.map((t) => {
+        const nums = (d.prizes?.[t] ?? []).map(last4).filter((n) => n.length === 4);
+        return nums.length ? `${t}:${nums.join(",")}` : "";
+      }).filter(Boolean);
+      const first = d.first?.ticket ? `1st:${last4(d.first.ticket)}` : "";
+      return [d.draw_date, d.draw_code ?? d.lottery_code ?? "", first, ...tiers].filter(Boolean).join("|");
+    })
+    .join("\n");
+
 export async function analyzeLotteryPatternsWithGemini(
   lotteryName: string,
   lotteryCode: string,
   draws: StructuredDrawResult[],
   lang: "en" | "ml" = "en",
 ): Promise<LotteryAiPatternAnalysis> {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
+  // Exact counts over the whole dataset, computed locally in milliseconds.
+  const baseline = generateStatisticalFallbackAnalysis(lotteryName, lotteryCode, draws, lang);
+  if (!GEMINI_API_KEY) return baseline;
 
-  // Format draw history for the model, including all 1st through 9th prize tiers (excluding consolation prizes)
-  const formattedDraws = draws.map((d, index) => {
-    const p = d.prizes || {};
-    return {
-      draw_index: index + 1,
-      draw_date: d.draw_date,
-      lottery_name: d.draw_name,
-      lottery_code: d.draw_code || d.lottery_code,
-      first_prize: d.first?.ticket || "N/A",
-      second_prize: p["2nd"] || [],
-      third_prize: p["3rd"] || [],
-      fourth_prize: p["4th"] || [],
-      fifth_prize: p["5th"] || [],
-      sixth_prize: p["6th"] || [],
-      seventh_prize: p["7th"] || [],
-      eighth_prize: p["8th"] || [],
-      ninth_prize: p["9th"] || [],
-    };
-  });
+  const stats = {
+    draws_analyzed: draws.length,
+    digit_frequency_pct: baseline.hot_digits.overall.map(({ digit, frequency_pct }) => ({ digit, frequency_pct })),
+    top_digits_by_position: baseline.hot_digits.positional,
+    sum_range: baseline.high_value_analysis.recommended_sum_range,
+    even_odd: baseline.high_value_analysis.even_odd_ratio,
+    high_low: baseline.high_value_analysis.high_low_ratio,
+  };
 
   const prompt = `
-### Role & Objective:
-Act as an expert statistical data analyst specializing in numerical pattern recognition and probability distribution for Kerala State Lotteries.
-Analyze the provided multi-week historical lottery results for "${lotteryName}" (${lotteryCode === "ALL" ? "All Weekly Lotteries Collective Analysis" : `Lottery Code: ${lotteryCode}`}) containing ${draws.length} historical draw records.
+Role: statistical analyst for Kerala State Lottery results.
+Lottery: "${lotteryName}" (${lotteryCode === "ALL" ? "all weekly lotteries combined" : `code ${lotteryCode}`}), ${draws.length} historical draws.
 
-Each draw record includes all winning ticket numbers across **all available prize tiers from 1st Prize through 9th Prize** (1st, 2nd, 3rd, 4th, 5th, 6th, 7th, 8th, and 9th prizes; consolation prizes are excluded).
+Pre-computed exact statistics over ALL draws (last 4 digits of 1st–9th prize numbers; trust these counts):
+${JSON.stringify(stats)}
 
----
+Most recent ${Math.min(draws.length, AI_RECENT_DRAWS_LIMIT)} draws (date|code|tier:last-4-digits,...):
+${compactDrawFeed(draws)}
 
-### Analysis Tasks Across ALL 1st to 9th Prize Records:
-1. **Hot & Cold Digit Frequency Analysis (1st to 9th Prizes):**
-   - Aggregate digit occurrences across all 1st through 9th prize numbers in the dataset to identify the most frequent "Hot Digits" (0-9) overall and by positional column (1st, 2nd, 3rd, 4th positions).
-   - Compute frequency percentages based on the full 1st to 9th prize dataset.
+Tasks:
+1. Executive summary of trends in English ("summary") and natural Malayalam ("summary_ml"), 2–3 sentences each.
+2. 3–4 double/repeat patterns (AA, ABBA mirrors, XYYX centre doubles, double endings) seen in the recent feed, with 3–4 example 4-digit numbers each.
+3. Sum-range / parity insight.
+4. 2nd- and 6th-prize strategies (2 each) and 4–5 key pattern templates with 4 example numbers each.
+5. Exactly 15 distinct 4-digit candidate numbers across categories "Hot 4-Digit", "Double Pattern", "Balanced Sum", "2nd/6th Target", confidence_score descending from 92 to 70, one short rationale each.
+Keep every rationale under 20 words. Draws are independent random events; describe patterns as historical statistics only.
 
-2. **Double & Repeating Pattern Detection:**
-   - Detect repeated pairs, double numbers (consecutive pairs like AA, mirrors ABBA, center doubles XYYX, double endings XX) across all 1st through 9th prize numbers.
-   - Analyze frequency of doubles across all draws and suggest 4-digit double examples.
-
-3. **High-Value & Sum Range Analysis:**
-   - Compute the most frequent 4-digit sum ranges (e.g., 14-22), even/odd parity balance, and high (5-9) vs low (0-4) ratio across all prize tiers.
-
-4. **Prize Tier Specific Strategies (including 2nd & 6th Prize Targets):**
-   - Specifically evaluate the distributions and patterns across 2nd Prize, 6th Prize, and other major tiers.
-   - Formulate 4 to 5 distinct high-probability number patterns / templates.
-
-5. **Top Concrete Predicted / Strategy Numbers:**
-   - Provide strictly 15 distinct, high-probability 4-digit number recommendations (15 separate objects) across diverse categories (Hot 4-Digit, Double Pattern, Balanced Sum, 2nd/6th Target) with confidence scores (from 92% descending to 70%) and clear rationale.
-
----
-
-### Output Requirements:
-Return strictly a valid JSON object matching this exact schema without markdown code blocks:
-{
-  "lottery_name": "${lotteryName}",
-  "lottery_code": "${lotteryCode}",
-  "sample_draws_count": ${draws.length},
-  "summary": "English executive summary detailing key statistical trends, anomalies, and repeating patterns.",
-  "summary_ml": "മലയാളത്തിൽ പ്രധാന പാറ്റേണുകളുടെയും ട്രെൻഡുകളുടെയും സമഗ്രമായ വിവരണം.",
-  "hot_digits": {
-    "overall": [
-      { "digit": 7, "frequency_pct": 82, "label": "Very Hot" },
-      { "digit": 3, "frequency_pct": 74, "label": "Hot" },
-      { "digit": 9, "frequency_pct": 68, "label": "Hot" },
-      { "digit": 2, "frequency_pct": 61, "label": "Warm" },
-      { "digit": 5, "frequency_pct": 58, "label": "Warm" }
-    ],
-    "positional": {
-      "first_pos": [7, 3, 5],
-      "second_pos": [2, 9, 8],
-      "third_pos": [3, 6, 1],
-      "last_pos": [9, 7, 4]
-    }
-  },
-  "double_patterns": [
-    {
-      "pattern": "Consecutive Pairs (e.g. 55XX or XX77)",
-      "type": "Consecutive Pair",
-      "description": "Double identical digits appearing in adjacent positions.",
-      "historical_frequency": "Appeared in 64% of recent draws",
-      "recommended_examples": ["5593", "7724", "3884", "9912"]
-    },
-    {
-      "pattern": "Mirror Patterns (ABBA / XYXY)",
-      "type": "Mirror / Symmetrical",
-      "description": "Symmetrical digit reflection showing higher persistence in 6th prize.",
-      "historical_frequency": "Appeared in 38% of draws",
-      "recommended_examples": ["3773", "8448", "2992", "4114"]
-    }
-  ],
-  "high_value_analysis": {
-    "recommended_sum_range": "15 - 24",
-    "even_odd_ratio": "2 Even : 2 Odd (62% dominance)",
-    "high_low_ratio": "2 High (5-9) : 2 Low (0-4)",
-    "insight": "Draws demonstrate a heavy equilibrium around middle-sum totals with balanced parity."
-  },
-  "prize_focus_patterns": {
-    "second_prize_strategies": [
-      "Concentrate on ending digits with high historical recurrence in 2nd tier.",
-      "Balanced even-odd combinations with high root sum."
-    ],
-    "sixth_prize_strategies": [
-      "Target double digit endings (e.g., 33, 77, 88).",
-      "Prioritize ascending sequence pairs in middle slots."
-    ],
-    "key_patterns": [
-      {
-        "title": "Pattern 1: Hot Root Pair + Mirror Ending",
-        "probability_rank": 1,
-        "pattern_structure": "Hot(Pos 1) + Cold + Double(Last 2)",
-        "predicted_numbers": ["7338", "5299", "3877", "9442"],
-        "reasoning": "High historical frequency of top-ranked first digit combined with repeating pair endings."
-      },
-      {
-        "title": "Pattern 2: 2nd Prize High-Sum Spread",
-        "probability_rank": 2,
-        "pattern_structure": "Odd-Even-Odd-Even with Sum 18-22",
-        "predicted_numbers": ["7294", "5836", "3692", "9478"],
-        "reasoning": "Corresponds to 58% of 2nd prize historical winning numbers in recent draws."
-      },
-      {
-        "title": "Pattern 3: 6th Prize Double Clustering",
-        "probability_rank": 3,
-        "pattern_structure": "Double consecutive middle digits (XYYX)",
-        "predicted_numbers": ["4882", "6339", "1774", "8553"],
-        "reasoning": "6th prize 4-digit results show high frequency of doubled center digits."
-      },
-      {
-        "title": "Pattern 4: Low-High Interleaved Sequence",
-        "probability_rank": 4,
-        "pattern_structure": "Low(0-4) -> High(5-9) -> Low(0-4) -> High(5-9)",
-        "predicted_numbers": ["2839", "1748", "3927", "4618"],
-        "reasoning": "Evenly distributed energy curve matching recent weekly draws."
-      },
-      {
-        "title": "Pattern 5: High-Frequency Ending Cluster",
-        "probability_rank": 5,
-        "pattern_structure": "Positional Hot Digits 1-4 combined",
-        "predicted_numbers": ["7934", "3867", "5219", "7832"],
-        "reasoning": "Direct combination of top individual positional winners."
-      }
-    ]
-  },
-  "top_predicted_numbers": [
-    {
-      "number": "7338",
-      "category": "Double Pattern",
-      "confidence_score": 91,
-      "rationale": "Matches high-frequency 7 lead with 33 double pair and sum 21."
-    },
-    {
-      "number": "5866",
-      "category": "2nd/6th Target",
-      "confidence_score": 89,
-      "rationale": "High-value sum, 66 double ending, strongly correlated with 6th prize history."
-    },
-    {
-      "number": "7294",
-      "category": "Balanced Sum",
-      "confidence_score": 87,
-      "rationale": "2 Odd : 2 Even, sum 22, integrates top 3 positional hot digits."
-    },
-    {
-      "number": "3773",
-      "category": "Double Pattern",
-      "confidence_score": 85,
-      "rationale": "Symmetrical mirror pattern matching recurring 6th prize structures."
-    },
-    {
-      "number": "2839",
-      "category": "Hot 4-Digit",
-      "confidence_score": 83,
-      "rationale": "Interleaved low-high distribution with hot ending pair 39."
-    },
-    {
-      "number": "9442",
-      "category": "2nd/6th Target",
-      "confidence_score": 81,
-      "rationale": "Center double 44, top first digit 9, and even last digit."
-    },
-    {
-      "number": "6207",
-      "category": "Hot 4-Digit",
-      "confidence_score": 80,
-      "rationale": "Direct composite alignment with primary positional frequency peaks."
-    },
-    {
-      "number": "6617",
-      "category": "Double Pattern",
-      "confidence_score": 78,
-      "rationale": "Leading double 66 with terminal prime hot digit."
-    },
-    {
-      "number": "3229",
-      "category": "Balanced Sum",
-      "confidence_score": 77,
-      "rationale": "Center double with balanced 4-digit sum within optimal range."
-    },
-    {
-      "number": "6809",
-      "category": "2nd/6th Target",
-      "confidence_score": 75,
-      "rationale": "High probability terminal pair matching 2nd & 6th prize distribution."
-    },
-    {
-      "number": "7219",
-      "category": "Hot 4-Digit",
-      "confidence_score": 74,
-      "rationale": "Positional primary digits arranged with high frequency ending."
-    },
-    {
-      "number": "5538",
-      "category": "Double Pattern",
-      "confidence_score": 73,
-      "rationale": "Consecutive head pair with balanced terminal sum."
-    },
-    {
-      "number": "4169",
-      "category": "Balanced Sum",
-      "confidence_score": 72,
-      "rationale": "Even-odd parity with sum totaling within optimal range."
-    },
-    {
-      "number": "8344",
-      "category": "Double Pattern",
-      "confidence_score": 71,
-      "rationale": "Terminal double pair with strong prize-tier persistence."
-    },
-    {
-      "number": "9621",
-      "category": "2nd/6th Target",
-      "confidence_score": 70,
-      "rationale": "Alternate descending combination targeted for mid-tier prizes."
-    }
-  ],
-  "disclaimer": "This analysis is purely based on historical statistical frequencies and probability modeling. Kerala State Lottery draws are independent random events conducted by the Directorate of Kerala State Lotteries."
-}
-
----
-
-### Dataset to analyze:
-${JSON.stringify(formattedDraws, null, 2)}
+Return ONLY JSON with this shape:
+{"summary":"","summary_ml":"",
+"double_patterns":[{"pattern":"","type":"","description":"","historical_frequency":"","recommended_examples":["",""]}],
+"high_value_analysis":{"recommended_sum_range":"","even_odd_ratio":"","high_low_ratio":"","insight":""},
+"prize_focus_patterns":{"second_prize_strategies":[""],"sixth_prize_strategies":[""],
+"key_patterns":[{"title":"","probability_rank":1,"pattern_structure":"","predicted_numbers":[""],"reasoning":""}]},
+"top_predicted_numbers":[{"number":"<4 digits>","category":"<one of the 4 categories>","confidence_score":0,"rationale":""}]}
+Never reuse placeholder or example values; derive every number from the data above.
 `;
 
-  const models = GEMINI_MODELS;
-  let lastError: unknown = null;
-
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              response_mime_type: "application/json",
-              temperature: 0.2,
-            },
-          }),
-        },
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const raw =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
-        const cleaned = raw
-          .replace(/^```json\s*/i, "")
-          .replace(/```$/i, "")
-          .trim();
-        const parsed: LotteryAiPatternAnalysis = JSON.parse(cleaned);
-        if (!parsed.top_predicted_numbers) {
-          parsed.top_predicted_numbers = [];
-        }
-        if (parsed.top_predicted_numbers.length < 15) {
-          const fallback = generateStatisticalFallbackAnalysis(
-            lotteryName,
-            lotteryCode,
-            draws,
-            lang,
-          );
-          const existing = new Set(
-            parsed.top_predicted_numbers.map((p) => p.number),
-          );
-          for (const item of fallback.top_predicted_numbers) {
-            if (parsed.top_predicted_numbers.length >= 15) break;
-            if (!existing.has(item.number)) {
-              existing.add(item.number);
-              parsed.top_predicted_numbers.push(item);
-            }
-          }
+  try {
+    const { data: ai } = await generateGemini<Partial<LotteryAiPatternAnalysis>>(
+      {
+        label: `pattern-${lotteryCode}`,
+        task: "analysis",
+        json: true,
+        temperature: 0.2,
+        maxOutputTokens: 4096,
+        thinking: "minimal",
+        timeoutMs: 35_000,
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      },
+      (text) => {
+        const parsed = parseGeminiJson<Partial<LotteryAiPatternAnalysis>>(text);
+        if (!parsed.summary || !Array.isArray(parsed.top_predicted_numbers)) {
+          throw new Error("Pattern analysis JSON is missing required fields.");
         }
         return parsed;
-      } else {
-        const errText = await response.text();
-        console.warn(
-          `Pattern model ${model} error ${response.status}:`,
-          errText,
-        );
-        lastError = new Error(
-          `Gemini API error (${response.status}): ${errText}`,
-        );
-      }
-    } catch (e) {
-      console.warn(`Pattern model ${model} exception:`, e);
-      lastError = e;
-    }
-  }
-
-  // Graceful High-Demand Fallback: If Gemini servers are busy (503/429), compute deterministic statistical distribution
-  if (draws && draws.length > 0) {
-    const errorMsg = lastError instanceof Error ? lastError.message : "503 High Demand";
-    console.warn(
-      `[AI Resilient Fallback] Gemini API congested (${errorMsg}). Computing mathematical statistical pattern analysis for ${lotteryCode}.`,
+      },
     );
-    return generateStatisticalFallbackAnalysis(
-      lotteryName,
-      lotteryCode,
-      draws,
-      lang,
-    );
-  }
 
-  throw (
-    lastError ||
-    new Error("Failed to generate lottery pattern predictions with Gemini AI.")
-  );
+    // Keep only well-formed, unique 4-digit candidates, then top up from the local engine.
+    const seen = new Set<string>();
+    const aiNumbers = (ai.top_predicted_numbers ?? []).filter(({ number }) => {
+      const ok = /^\d{4}$/.test(number ?? "") && !seen.has(number);
+      if (ok) seen.add(number);
+      return ok;
+    });
+    const topUp = baseline.top_predicted_numbers.filter(({ number }) => !seen.has(number));
+
+    return {
+      ...baseline,
+      summary: ai.summary ?? baseline.summary,
+      summary_ml: ai.summary_ml ?? baseline.summary_ml,
+      // Frequencies always come from the exact local count, never from the model.
+      hot_digits: baseline.hot_digits,
+      double_patterns: ai.double_patterns?.length ? ai.double_patterns : baseline.double_patterns,
+      high_value_analysis: { ...baseline.high_value_analysis, ...(ai.high_value_analysis ?? {}) },
+      prize_focus_patterns: {
+        ...baseline.prize_focus_patterns,
+        ...(ai.prize_focus_patterns ?? {}),
+        key_patterns: ai.prize_focus_patterns?.key_patterns?.length
+          ? ai.prize_focus_patterns.key_patterns
+          : baseline.prize_focus_patterns.key_patterns,
+      },
+      top_predicted_numbers: [...aiNumbers, ...topUp].slice(0, 15),
+    };
+  } catch (err: unknown) {
+    // Gemini busy / timed out: the exact statistical analysis is still a complete answer.
+    console.warn(`[AI Resilient Fallback] Pattern AI unavailable for ${lotteryCode}: ${errorText(err)}. Serving statistical analysis.`);
+    return baseline;
+  }
 }
 
 /**
@@ -1324,7 +1169,7 @@ export const normalizeSpokenTicket = (series: unknown, number: unknown): { serie
  * "കെ ആർ ഒന്ന് രണ്ട് മൂന്ന് നാല് അഞ്ച് ആറ്") and returns only the ticket.
  */
 export async function transcribeTicketFromAudio(base64Audio: string, mimeType: string): Promise<VoiceTicketResult | null> {
-  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured.");
+  requireKey();
 
   const instruction = `The audio is a person reading out ONE Kerala State Lottery ticket number, in Malayalam or English.
 A ticket is 2 series letters followed by 6 digits (e.g. "KR 123456"); people may say only the digits, or only the last 4 digits.
@@ -1333,46 +1178,26 @@ Letters may be spoken in Malayalam (കെ=K, ആർ=R, എസ്=S, ഡി=D, �
 Return ONLY JSON: {"series":"KR","number":"123456","heard":true}.
 If no ticket number is clearly spoken, return {"series":"","number":"","heard":false}. Never guess digits.`;
 
-  let lastError: unknown = null;
-  for (const model of GEMINI_MODELS) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ inline_data: { mime_type: mimeType, data: base64Audio } }, { text: instruction }],
-              },
-            ],
-            // Thinking models count reasoning tokens against this cap; keep it generous so the
-            // short JSON answer is never cut off.
-            generationConfig: { temperature: 0, max_output_tokens: 1024, response_mime_type: "application/json" },
-          }),
-        },
-      );
-      if (!response.ok) {
-        console.warn(`Gemini voice-ticket model ${model} HTTP ${response.status}:`, await response.text());
-        continue;
-      }
-      const data = await response.json();
-      const candidate = data?.candidates?.[0];
-      const raw: string | undefined = candidate?.content?.parts?.find((p: { text?: string }) => typeof p?.text === "string")?.text;
-      if (!raw || candidate?.finishReason === "MAX_TOKENS") {
-        // Truncated / empty answer is a model problem, not "nothing was said": try the next model.
-        console.warn(`Voice-ticket model ${model} returned no usable text (${candidate?.finishReason ?? "no candidate"})`);
-        continue;
-      }
-      const parsed = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()) as Record<string, unknown>;
+  const { data } = await generateGemini<VoiceTicketResult | null>(
+    {
+      label: "voice-ticket",
+      task: "vision",
+      json: true,
+      temperature: 0,
+      // Generous cap so the short JSON answer is never cut off; a truncated answer fails to
+      // parse and the next model is tried instead of reporting "nothing was said".
+      maxOutputTokens: 1024,
+      thinking: "minimal",
+      timeoutMs: 15_000,
+      contents: [
+        { role: "user", parts: [{ inlineData: { mimeType, data: stripDataUri(base64Audio) } }, { text: instruction }] },
+      ],
+    },
+    (text) => {
+      const parsed = parseGeminiJson<Record<string, unknown>>(text);
       const ticket = normalizeSpokenTicket(parsed.series, parsed.number);
       return ticket ? { ...ticket, transcript: ticket.series ? `${ticket.series} ${ticket.number}` : ticket.number } : null;
-    } catch (err: unknown) {
-      console.warn(`Voice-ticket model ${model} error:`, err instanceof Error ? err.message : String(err));
-      lastError = err;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Voice ticket recognition failed.");
+    },
+  );
+  return data;
 }

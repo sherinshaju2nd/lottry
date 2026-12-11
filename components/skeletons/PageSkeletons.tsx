@@ -66,6 +66,17 @@ export const HomeSkeleton = () => (
 
     {/* Desktop (>=900px) */}
     <Box sx={{ display: { xs: "none", md: "block" } }}>
+      <HomeDesktopSkeleton />
+    </Box>
+  </LoadingRegion>
+);
+
+/**
+ * Desktop dashboard placeholder (hero + results grid). Also shown by HomeLiveClient while the
+ * dashboard's code loads: the dashboard is not server-rendered, so phones never download it.
+ */
+export const HomeDesktopSkeleton = () => (
+    <>
       <Box
         sx={{
           height: 450,
@@ -163,8 +174,7 @@ export const HomeSkeleton = () => (
           </Grid>
         </Grid>
       </Box>
-    </Box>
-  </LoadingRegion>
+    </>
 );
 
 // ---------------------------------------------------------------------------------------------

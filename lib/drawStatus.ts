@@ -1,0 +1,80 @@
+/**
+ * Manual draw status set by the admin for today's draw (table public.draw_status).
+ * "live": results are being published right now. "completed": every prize is out.
+ * Shared by the admin control, the API routes and every page that shows the badge.
+ */
+
+export const DRAW_STATUSES = ["live", "completed"] as const;
+export type DrawStatus = (typeof DRAW_STATUSES)[number];
+
+export interface DrawStatusRecord {
+  draw_date: string;
+  lottery_code: string;
+  status: DrawStatus;
+  updated_at?: string;
+}
+
+export const isDrawStatus = (value: unknown): value is DrawStatus =>
+  typeof value === "string" && (DRAW_STATUSES as readonly string[]).includes(value);
+
+export interface DrawStatusDisplay {
+  label: string;
+  labelMl: string;
+  /** Tailwind classes for the pill and its dot. */
+  tone: string;
+  dot: string;
+  /** MUI-friendly colours for components styled with sx. */
+  color: string;
+  background: string;
+}
+
+export const DRAW_STATUS_DISPLAY: Record<DrawStatus, DrawStatusDisplay> = {
+  live: {
+    label: "Live: result in progress",
+    labelMl: "തത്സമയം",
+    tone: "bg-red-50 text-red-700 ring-1 ring-red-200",
+    dot: "bg-red-500 animate-pulse motion-reduce:animate-none",
+    color: "#B91C1C",
+    background: "#FEF2F2",
+  },
+  completed: {
+    label: "Result completed",
+    labelMl: "ഫലം പൂർത്തിയായി",
+    tone: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+    dot: "bg-emerald-500",
+    color: "#047857",
+    background: "#ECFDF5",
+  },
+};
+
+/** Today's date (YYYY-MM-DD) in IST. */
+const istToday = (): string => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+/**
+ * The admin-set status for one lottery on `date`, or null. Only returned when `date` is today
+ * (IST): the badge is a same-day signal, so old pages never show a stale "Live".
+ */
+export const pickDrawStatus = (
+  records: DrawStatusRecord[] | null | undefined,
+  date: string | null | undefined,
+  lotteryCode: string | null | undefined,
+  today: string = istToday(),
+): DrawStatus | null => {
+  if (!date || !lotteryCode || date !== today) return null;
+  const code = lotteryCode.toUpperCase();
+  const match = (records ?? []).find((r) => r.draw_date === date && r.lottery_code?.toUpperCase() === code);
+  return isDrawStatus(match?.status) ? match.status : null;
+};
+
+/** Applies a realtime draw_status change (INSERT/UPDATE/DELETE) to a list of records. */
+export const applyDrawStatusChange = (
+  records: DrawStatusRecord[],
+  change: { eventType?: string; new?: Partial<DrawStatusRecord> | null; old?: Partial<DrawStatusRecord> | null },
+): DrawStatusRecord[] => {
+  const row = change.eventType === "DELETE" ? change.old : change.new;
+  if (!row?.draw_date || !row.lottery_code) return records;
+  const code = row.lottery_code.toUpperCase();
+  const rest = records.filter((r) => !(r.draw_date === row.draw_date && r.lottery_code.toUpperCase() === code));
+  if (change.eventType === "DELETE" || !isDrawStatus(row.status)) return rest;
+  return [...rest, { draw_date: row.draw_date, lottery_code: code, status: row.status, updated_at: row.updated_at }];
+};

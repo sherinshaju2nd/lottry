@@ -3,6 +3,7 @@ export * from "./lotteryConfig";
 export * from "./lotterySlugs";
 import { SLUG_TO_LOTTERY_CODE, getLotteryCodeFromSlug } from "./lotterySlugs";
 import { mergeKeepingStored } from "./drawTickets";
+import type { DrawStatus, DrawStatusRecord } from "./drawStatus";
 
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -757,6 +758,56 @@ export const queryPostponedDraws = async (date?: string): Promise<PostponedDraw[
   const base = supabase.from("postponed_draws").select("*").order("draw_date", { ascending: false });
   const { data } = await runQuery<PostponedDraw[]>("postponed draws", date ? base.eq("draw_date", date) : base);
   return data;
+};
+
+/** Admin-set draw statuses (live / completed) for one date. */
+/** PostgREST "table not in schema cache" / Postgres "undefined table". */
+const MISSING_TABLE_CODES = new Set(["PGRST205", "42P01"]);
+let warnedDrawStatusMissing = false;
+
+export const queryDrawStatuses = async (date: string): Promise<DrawStatusRecord[]> => {
+  const { data, error } = await supabase
+    .from("draw_status")
+    .select("draw_date, lottery_code, status, updated_at")
+    .eq("draw_date", date);
+  if (error) {
+    // Before supabase/migrations/20261212000000_draw_status.sql is applied the table does not
+    // exist: that only means "no status set", so pages show no badge (warned once per server).
+    if (MISSING_TABLE_CODES.has(error.code ?? "")) {
+      if (!warnedDrawStatusMissing) {
+        warnedDrawStatusMissing = true;
+        console.warn("[supabase] draw_status table not found: apply migration 20261212000000_draw_status.sql to enable result status badges.");
+      }
+      return [];
+    }
+    throw new Error(`[supabase] draw statuses: ${error.message}`);
+  }
+  return (data ?? []) as DrawStatusRecord[];
+};
+
+/** Sets (or, with status null, clears) the admin status of one draw. Server-only (service role). */
+export const saveDrawStatus = async (
+  draw_date: string,
+  lottery_code: string,
+  status: DrawStatus | null,
+): Promise<{ success: boolean; data?: DrawStatusRecord | null; error?: string }> => {
+  const code = lottery_code.toUpperCase();
+  try {
+    if (!status) {
+      const { error } = await supabaseServer.from("draw_status").delete().eq("draw_date", draw_date).eq("lottery_code", code);
+      return error ? { success: false, error: error.message } : { success: true, data: null };
+    }
+    const { data, error } = await supabaseServer
+      .from("draw_status")
+      .upsert({ draw_date, lottery_code: code, status, updated_at: new Date().toISOString() }, { onConflict: "draw_date,lottery_code" })
+      .select("draw_date, lottery_code, status, updated_at")
+      .single();
+    return error ? { success: false, error: error.message } : { success: true, data: data as DrawStatusRecord };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[supabase] saveDrawStatus failed:", message);
+    return { success: false, error: message };
+  }
 };
 
 /** The lotteries table, ordered by id (may be empty). */

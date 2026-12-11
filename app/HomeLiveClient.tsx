@@ -86,11 +86,23 @@ import {
   type LotteryRecord,
 } from "@/lib/supabase";
 import { startGatedChannel } from "@/lib/liveRealtime";
+import { applyDrawStatusChange, pickDrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
+import { fetchDrawStatusesFromApi } from "@/lib/drawsApiClient";
 import ShareButtons from "@/components/ShareButtons";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
 const AiSocialDigestModal = dynamic(() => import("@/components/AiSocialDigestModal"), { ssr: false });
 import HomeNormalView from "@/components/HomeNormalView";
-import HomeDesktopModernView from "@/components/HomeDesktopModernView";
+import { HomeDesktopSkeleton } from "@/components/skeletons/PageSkeletons";
+/**
+ * Desktop dashboard (~3,000 lines): browser-only and loaded only where it is shown (>=900px or
+ * "modern" mode). It used to be server-rendered and hydrated on every phone too, then thrown away
+ * after mount: half the page's DOM, its CSS and its JS for nothing. It holds no SEO-only content
+ * (the H1 and the summary are in the phone view and the server-rendered section below).
+ */
+const HomeDesktopModernView = dynamic(() => import("@/components/HomeDesktopModernView"), {
+  ssr: false,
+  loading: () => <HomeDesktopSkeleton />,
+});
 import HomeLatestArticles from "@/components/articles/HomeLatestArticles";
 import GridViewIcon from "@mui/icons-material/GridView";
 import DashboardIcon from "@mui/icons-material/Dashboard";
@@ -157,6 +169,8 @@ interface HomeLiveClientProps {
   initialTotal?: number;
   /** When the server read initialDraws (ISO) — later fetches only replace them if newer. */
   initialGeneratedAt?: string;
+  /** Admin-set draw statuses (live / completed) for today, read on the server. */
+  initialDrawStatuses?: DrawStatusRecord[];
 }
 
 /** Today's weekly lottery by IST weekday (the same match the mount effect makes). */
@@ -170,6 +184,7 @@ export default function HomePage({
   initialRecentMap = {},
   initialTotal = 0,
   initialGeneratedAt,
+  initialDrawStatuses = [],
 }: HomeLiveClientProps) {
   const theme = useTheme();
   const isMobileOrTablet = useMediaQuery(theme.breakpoints.down("md"));
@@ -194,6 +209,8 @@ export default function HomePage({
     useState<StructuredDrawResult | null>(initialDrawState.todayDrawResult);
   const [todayPostponement, setTodayPostponement] =
     useState<PostponedDraw | null>(null);
+  // Admin-set "live" / "completed" statuses for today (public.draw_status).
+  const [drawStatuses, setDrawStatuses] = useState<DrawStatusRecord[]>(initialDrawStatuses);
 
   const [searchResults, setSearchResults] = useState<SearchMatch[] | null>(
     null,
@@ -327,6 +344,18 @@ export default function HomePage({
   const todayISTDate = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Kolkata",
   });
+
+  // Today's admin status; none on a postponed day.
+  const todayDrawStatus = todayPostponement
+    ? null
+    : pickDrawStatus(
+        drawStatuses,
+        todayISTDate,
+        todayDrawResult?.draw_date === todayISTDate
+          ? todayDrawResult.lottery_code
+          : (isTodayBumper ? todayBumperInfo?.code : todayLottery.code),
+        todayISTDate,
+      );
 
   // Seasonal bumper calendar — names, jackpots and announced draw dates come from
   // the lotteries table (bumperLotteriesList); only presentation is keyed by code.
@@ -569,6 +598,11 @@ export default function HomePage({
       setHeroSlideIndex(0);
     }
 
+    async function loadDrawStatuses(fresh = false) {
+      const list = await fetchDrawStatusesFromApi(todayISTDate, fresh ? withFreshParam : undefined);
+      setDrawStatuses(list);
+    }
+
     async function checkTodayPostponement(fresh = false) {
       try {
         const url = `/api/draws?type=postponed&date=${todayISTDate}`;
@@ -684,6 +718,7 @@ export default function HomePage({
       checkTodayData(),
       loadRecentDrawsMap(),
       checkTodayPostponement(),
+      loadDrawStatuses(),
     ]).finally(() => {
       setIsLoading(false);
     });
@@ -693,6 +728,7 @@ export default function HomePage({
       checkTodayData();
       loadRecentDrawsMap();
       checkTodayPostponement();
+      loadDrawStatuses();
     };
 
     // Live Supabase WebSocket: only during the live draw window and while the tab is visible
@@ -753,6 +789,20 @@ export default function HomePage({
           // Wait for the server to clear its cache, then bypass the CDN (see LIVE_CHANGE_REFETCH_DELAY_MS).
           liveRefetchTimers.push(
             setTimeout(() => checkTodayPostponement(true), LIVE_CHANGE_REFETCH_DELAY_MS),
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "draw_status" },
+        (payload) => {
+          // Full row in the message (REPLICA IDENTITY FULL): apply it without an API call.
+          setDrawStatuses((prev) =>
+            applyDrawStatusChange(prev, {
+              eventType: payload.eventType,
+              new: payload.new as Partial<DrawStatusRecord>,
+              old: payload.old as Partial<DrawStatusRecord>,
+            }),
           );
         },
       )
@@ -1135,12 +1185,13 @@ export default function HomePage({
     );
   };
 
-  // Server render + hydration show both layouts (CSS in globals.css picks one, no flash). After
-  // mount, only the visible layout stays mounted, halving DOM size and per-second re-render work.
-  // Same rules as the CSS: "modern" mode always shows the dashboard; otherwise <900px shows the
-  // normal view and >=900px the dashboard.
+  // Server render + hydration show the phone view and a light dashboard skeleton (CSS in
+  // globals.css picks one, no flash). After mount, only the visible layout stays mounted, and the
+  // dashboard's code is fetched only if it is the visible one. Same rules as the CSS: "modern"
+  // mode always shows the dashboard; otherwise <900px shows the normal view and >=900px the dashboard.
   const showNormalView = isWideScreen === null || (uiMode !== "modern" && !isWideScreen);
   const showModernView = isWideScreen === null || uiMode === "modern" || isWideScreen;
+  const loadModernView = isWideScreen !== null && showModernView;
 
   return (
     <Box sx={{ width: "100%", overflowX: "hidden", minHeight: "100vh", bgcolor: "#FFFFFF" }}>
@@ -1158,6 +1209,7 @@ export default function HomePage({
           isLoading={isLoading}
           isTodayBumper={isTodayBumper}
           isAfter3PM={isAfter3PM}
+          todayDrawStatus={todayDrawStatus}
         />
       </Box>
       )}
@@ -1165,6 +1217,9 @@ export default function HomePage({
       {/* 2. Modern Dashboard View (Updated New Desktop Design) */}
       {showModernView && (
       <Box className="home-modern-view">
+        {!loadModernView ? (
+          <HomeDesktopSkeleton />
+        ) : (
         <HomeDesktopModernView
           todayLottery={todayLottery}
           lotteriesList={lotteriesList}
@@ -1174,6 +1229,7 @@ export default function HomePage({
           todayBumperInfo={todayBumperInfo}
           todayDrawResult={todayDrawResult}
           todayPostponement={todayPostponement}
+          todayDrawStatus={todayDrawStatus}
           allDraws={allDraws}
           recentDrawsMap={recentDrawsMap}
           latestPreviousDraw={latestPreviousDraw}
@@ -1192,6 +1248,7 @@ export default function HomePage({
           heroSlideIndex={heroSlideIndex}
           setHeroSlideIndex={setHeroSlideIndex}
         />
+        )}
       </Box>
       )}
 

@@ -4,7 +4,7 @@ import { refreshAfterDrawChange } from "@/lib/drawRevalidation";
 
 export const dynamic = "force-dynamic";
 
-const WATCHED_TABLES = new Set(["draw_results", "postponed_draws", "lotteries"]);
+const WATCHED_TABLES = new Set(["draw_results", "postponed_draws", "lotteries", "draw_status"]);
 
 const secretMatches = (provided: string, expected: string): boolean => {
   const a = Buffer.from(provided);
