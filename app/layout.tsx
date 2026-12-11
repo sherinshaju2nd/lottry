@@ -242,9 +242,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             }}
           >
             <HideOnAdmin>
+              {/* Desktop only (900px+, MUI's md breakpoint): on phones it took two lines above the header.
+                  The same "independent, not affiliated" note stays in the footer disclaimer. */}
               <div
                 role="note"
                 aria-label="Independent Portal Notice"
+                className="hidden min-[900px]:block"
                 style={{
                   backgroundColor: "#F8FAFC",
                   borderBottom: "1px solid #E2E8F0",

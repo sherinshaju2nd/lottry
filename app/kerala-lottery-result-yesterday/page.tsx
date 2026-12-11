@@ -5,6 +5,7 @@ import { getLotteryUrl, resolveLotteryDisplayMeta, type StructuredDrawResult } f
 import { getCachedDrawsForDate, getCachedRecentDraws } from "@/lib/drawCache";
 import { formatDrawDateDotted, formatDrawDateLong, getTodayIST } from "@/lib/drawIndexing";
 import { PRIZE_TIERS } from "@/lib/drawTickets";
+import { TicketStub } from "@/components/TicketStub";
 
 /**
  * "Kerala lottery result yesterday": yesterday's (IST) draw with the full winners list.
@@ -88,42 +89,53 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const cellStyle = { padding: "8px 10px", borderBottom: "1px solid #E2E8F0", verticalAlign: "top" } as const;
+const isKnownPlace = (value?: string | null): value is string =>
+  Boolean(value?.trim()) && !/^(n\/a|nan|na|-|null)$/i.test(value?.trim() ?? "");
 
-const PrizeTable = ({ draw }: { draw: StructuredDrawResult }) => {
-  const rows = PRIZE_TIERS.map(({ key, label, defaultAmount }) => {
-    const tickets =
-      key === "1st" ? (isRealTicket(draw.first?.ticket) ? [draw.first.ticket] : []) : (draw.prizes?.[key] ?? []);
-    const amount = formatAmount(draw.prizes?.amounts?.[key] ?? defaultAmount);
-    return { key, label, amount, tickets };
-  }).filter(({ tickets }) => tickets.length > 0);
+/** Prize tiers with their published numbers (1st prize first, as on the official result). */
+const getPrizeRows = (draw: StructuredDrawResult) =>
+  PRIZE_TIERS.map(({ key, label, defaultAmount }) => ({
+    key,
+    label,
+    amount: formatAmount(draw.prizes?.amounts?.[key] ?? defaultAmount),
+    tickets:
+      key === "1st" ? (isRealTicket(draw.first?.ticket) ? [draw.first.ticket] : []) : (draw.prizes?.[key] ?? []),
+  })).filter(({ tickets }) => tickets.length > 0);
 
-  if (rows.length === 0) return <p>The prize list for this draw has not been published yet.</p>;
-
+/** Full winners list: one block per prize tier, numbers as ticket stubs in a responsive grid. */
+const PrizeList = ({ draw }: { draw: StructuredDrawResult }) => {
+  const rows = getPrizeRows(draw).filter(({ key }) => key !== "1st");
+  if (rows.length === 0) {
+    return <p className="text-slate-600">The rest of the prize list has not been published yet.</p>;
+  }
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.95rem" }}>
-      <thead>
-        <tr style={{ background: "#0B3C5D", color: "#FFFFFF", textAlign: "left" }}>
-          <th style={cellStyle}>Prize</th>
-          <th style={cellStyle}>Amount</th>
-          <th style={cellStyle}>Winning numbers</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ key, label, amount, tickets }) => (
-          <tr key={key}>
-            <th scope="row" style={{ ...cellStyle, textAlign: "left", whiteSpace: "nowrap" }}>
-              {label}
-            </th>
-            <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>{amount}</td>
-            <td style={{ ...cellStyle, wordBreak: "break-word" }}>
-              {tickets.join(", ")}
-              {key === "1st" && draw.first?.location && !/^(n\/a|nan)$/i.test(draw.first.location) ? ` (${draw.first.location})` : ""}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="divide-y divide-slate-100">
+      {rows.map(({ key, label, amount, tickets }) => {
+        const shortNumbers = tickets.every((ticket) => ticket.trim().length <= 4);
+        return (
+          <section key={key} aria-label={`${label} ${amount}`} className="py-4 first:pt-0 last:pb-0">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h3 className="font-extrabold text-slate-900">{label}</h3>
+              <span className="text-sm font-bold text-[#0B3C5D]">
+                {amount}
+                {tickets.length > 1 ? <span className="font-normal text-slate-500"> ({tickets.length} numbers)</span> : null}
+              </span>
+            </div>
+            <ul
+              className={`grid gap-1.5 ${
+                shortNumbers ? "grid-cols-5 sm:grid-cols-8 md:grid-cols-10" : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4"
+              }`}
+            >
+              {tickets.map((ticket, index) => (
+                <li key={`${ticket}-${index}`} className="flex">
+                  <TicketStub ticket={ticket} size="sm" fill />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 };
 
@@ -131,7 +143,8 @@ export default async function KeralaLotteryResultYesterdayPage() {
   const { yesterday, shownDate, draws, recent } = await getYesterdayData();
   const isYesterday = shownDate === yesterday;
   const shown = shownDate ?? yesterday;
-  const dashed = formatDrawDateDotted(shown).replace(/\./g, "-");
+  const dotted = formatDrawDateDotted(shown);
+  const dashed = dotted.replace(/\./g, "-");
   const [main] = draws;
   const earlier = recent.filter(({ draw_date }) => draw_date < shown).slice(0, 7);
 
@@ -149,7 +162,7 @@ export default async function KeralaLotteryResultYesterdayPage() {
           {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
-            headline: `Kerala Lottery Result Yesterday ${formatDrawDateDotted(shown)}: ${main.draw_name} ${main.draw_code}`,
+            headline: `Kerala Lottery Result Yesterday ${dotted}: ${main.draw_name} ${main.draw_code}`,
             datePublished: main.created_at ?? `${shown}T15:00:00+05:30`,
             dateModified: main.created_at ?? `${shown}T16:00:00+05:30`,
             mainEntityOfPage: PAGE_URL,
@@ -166,79 +179,137 @@ export default async function KeralaLotteryResultYesterdayPage() {
   ];
 
   return (
-    <article style={{ maxWidth: 960, margin: "0 auto", padding: "24px 16px 48px", color: "#1E293B", lineHeight: 1.6 }}>
+    <article className="mx-auto max-w-5xl px-4 pb-12 pt-5 text-slate-800">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <nav aria-label="Breadcrumb" style={{ fontSize: "0.85rem", marginBottom: 8 }}>
-        <Link href="/" style={{ color: "#0B3C5D" }}>Kerala Lottery Result Today</Link> › Yesterday
+      <nav aria-label="Breadcrumb" className="mb-3 text-sm text-slate-500">
+        <Link href="/" className="font-semibold text-[#0B3C5D] underline-offset-4 hover:underline">
+          Kerala Lottery Result Today
+        </Link>
+        <span aria-hidden="true"> / </span>
+        <span>Yesterday</span>
       </nav>
 
-      <h1 style={{ fontSize: "1.6rem", fontWeight: 900, color: "#0B3C5D", margin: "0 0 8px" }}>
-        Kerala Lottery Result Yesterday ({dashed}){main ? ` – ${main.draw_name} ${main.draw_code}` : ""}
-      </h1>
+      {/* Headline card */}
+      <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="bg-[#0B3C5D] px-5 py-5 text-white sm:px-7">
+          <p className="text-sm font-semibold text-sky-100">
+            {main ? (isYesterday ? `${weekdayOf(shown)}, ${formatDrawDateLong(shown)}` : `Latest draw: ${weekdayOf(shown)}, ${formatDrawDateLong(shown)}`) : formatDrawDateLong(yesterday)}
+          </p>
+          <h1 className="mt-1 text-2xl font-black leading-tight sm:text-3xl">
+            Kerala Lottery Result Yesterday ({dashed}){main ? ` – ${main.draw_name} ${main.draw_code}` : ""}
+          </h1>
+        </div>
 
-      {main ? (
-        <p style={{ margin: "0 0 16px" }}>
-          {isYesterday
-            ? `Yesterday's (${weekdayOf(shown)}, ${formatDrawDateLong(shown)}) Kerala lottery was ${draws.map((d) => `${d.draw_name} ${d.draw_code}`).join(" and ")}.`
-            : `There was no Kerala lottery draw yesterday (${formatDrawDateLong(yesterday)}). The latest result is ${main.draw_name} ${main.draw_code} from ${weekdayOf(shown)}, ${formatDrawDateLong(shown)}.`}{" "}
-          {isRealTicket(main.first?.ticket)
-            ? `The 1st prize of ${resolveLotteryDisplayMeta(main.lottery_code).jackpot} went to ticket ${main.first.ticket}.`
-            : ""}{" "}
-          Always confirm a win against the official Kerala Government Gazette before claiming.
-        </p>
-      ) : (
-        <p>The previous result is not available right now. See <Link href="/">today&apos;s Kerala lottery result</Link>.</p>
-      )}
+        <div className="px-5 py-5 sm:px-7">
+          {main && isRealTicket(main.first?.ticket) && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div>
+                <p className="text-sm text-slate-500">1st prize ({resolveLotteryDisplayMeta(main.lottery_code).jackpot})</p>
+                <TicketStub ticket={main.first.ticket} size="lg" />
+              </div>
+              {isKnownPlace(main.first?.location) && (
+                <div>
+                  <p className="text-sm text-slate-500">Sold at</p>
+                  <p className="font-bold text-slate-900">{main.first.location}</p>
+                </div>
+              )}
+            </div>
+          )}
 
+          {main ? (
+            <p className="max-w-3xl leading-relaxed text-slate-700">
+              {isYesterday
+                ? `Yesterday's (${weekdayOf(shown)}, ${formatDrawDateLong(shown)}) Kerala lottery was ${draws.map((d) => `${d.draw_name} ${d.draw_code}`).join(" and ")}.`
+                : `There was no Kerala lottery draw yesterday (${formatDrawDateLong(yesterday)}). The latest result is ${main.draw_name} ${main.draw_code} from ${weekdayOf(shown)}, ${formatDrawDateLong(shown)}.`}{" "}
+              {isRealTicket(main.first?.ticket)
+                ? `The 1st prize of ${resolveLotteryDisplayMeta(main.lottery_code).jackpot} went to ticket ${main.first.ticket}.`
+                : ""}{" "}
+              Always confirm a win against the official Kerala Government Gazette before claiming.
+            </p>
+          ) : (
+            <p className="text-slate-700">
+              The previous result is not available right now. See{" "}
+              <Link href="/" className="font-bold text-[#0B3C5D] underline">
+                today&apos;s Kerala lottery result
+              </Link>
+              .
+            </p>
+          )}
+
+          {main && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link
+                href={getLotteryUrl(main.lottery_code, main.draw_date)}
+                className="inline-flex items-center rounded-lg bg-[#0B3C5D] px-4 py-2 font-bold text-white hover:bg-[#0F2C59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B3C5D]"
+              >
+                {main.draw_name} {main.draw_code} result page with PDF
+              </Link>
+              <Link href="/search" className="font-bold text-[#0B3C5D] underline-offset-4 hover:underline">
+                Check your ticket number
+              </Link>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Full winners list per draw */}
       {draws.map((draw) => (
-        <section key={`${draw.lottery_code}-${draw.draw_date}`} style={{ marginBottom: 28 }}>
-          <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0B3C5D", margin: "16px 0 8px" }}>
+        <section
+          key={`${draw.lottery_code}-${draw.draw_date}`}
+          aria-labelledby={`winners-${draw.lottery_code}`}
+          className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+        >
+          <h2 id={`winners-${draw.lottery_code}`} className="mb-4 text-lg font-extrabold text-[#0B3C5D] sm:text-xl">
             {draw.draw_name} {draw.draw_code} result {formatDrawDateDotted(draw.draw_date)}: full winners list
           </h2>
-          <PrizeTable draw={draw} />
-          <p style={{ margin: "8px 0 0" }}>
-            <Link href={getLotteryUrl(draw.lottery_code, draw.draw_date)} style={{ color: "#0B3C5D", fontWeight: 700 }}>
-              {draw.draw_name} {draw.draw_code} result page with PDF
-            </Link>
-            {" · "}
-            <Link href="/search" style={{ color: "#0B3C5D", fontWeight: 700 }}>
-              Check your ticket number
-            </Link>
-          </p>
+          <PrizeList draw={draw} />
         </section>
       ))}
 
-      <section style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0B3C5D", margin: "16px 0 8px" }}>
-          Kerala lottery result today
-        </h2>
-        <p style={{ margin: 0 }}>
-          Today&apos;s draw is live from 3 PM (bumpers from 2 PM):{" "}
-          <Link href="/" style={{ color: "#0B3C5D", fontWeight: 700 }}>
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 md:grid-cols-5">
+        {/* Today */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2">
+          <h2 className="text-base font-extrabold text-[#0B3C5D]">Kerala lottery result today</h2>
+          <p className="mt-1 text-slate-600">Today&apos;s draw is live from 3 PM (bumper draws from 2 PM).</p>
+          <Link
+            href="/"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-[#0B3C5D] px-4 py-2 font-bold text-[#0B3C5D] hover:bg-sky-50"
+          >
             Kerala lottery result today live
           </Link>
-          .
-        </p>
-      </section>
-
-      {earlier.length > 0 && (
-        <section>
-          <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0B3C5D", margin: "16px 0 8px" }}>
-            Previous Kerala lottery results
-          </h2>
-          <ul style={{ margin: 0, paddingLeft: 20 }}>
-            {earlier.map((draw) => (
-              <li key={`${draw.lottery_code}-${draw.draw_date}`}>
-                <Link href={getLotteryUrl(draw.lottery_code, draw.draw_date)} style={{ color: "#0B3C5D" }}>
-                  {draw.draw_name} {draw.draw_code} result {formatDrawDateDotted(draw.draw_date)}
-                </Link>
-                {isRealTicket(draw.first?.ticket) ? ` – 1st prize ${draw.first.ticket}` : ""}
-              </li>
-            ))}
-          </ul>
         </section>
-      )}
+
+        {/* Previous results */}
+        {earlier.length > 0 && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-3">
+            <h2 className="text-base font-extrabold text-[#0B3C5D]">Previous Kerala lottery results</h2>
+            <ul className="mt-2 divide-y divide-slate-100">
+              {earlier.map((draw) => (
+                <li key={`${draw.lottery_code}-${draw.draw_date}`}>
+                  <Link
+                    href={getLotteryUrl(draw.lottery_code, draw.draw_date)}
+                    className="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 sm:grid sm:grid-cols-[5.5rem_1fr_auto]"
+                  >
+                    <span className="hidden text-sm tabular-nums text-slate-500 sm:inline">{formatDrawDateDotted(draw.draw_date)}</span>
+                    <span className="min-w-0 font-semibold text-slate-800">
+                      {draw.draw_name} <span className="text-slate-500">{draw.draw_code}</span>
+                      <span className="sr-only"> result</span>
+                      <span className="block text-sm font-normal tabular-nums text-slate-500 sm:hidden">
+                        {formatDrawDateDotted(draw.draw_date)}
+                      </span>
+                    </span>
+                    {isRealTicket(draw.first?.ticket) ? <TicketStub ticket={draw.first.ticket} /> : <span />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link href="/chart" className="mt-3 inline-block font-bold text-[#0B3C5D] underline-offset-4 hover:underline">
+              Kerala lottery result chart
+            </Link>
+          </section>
+        )}
+      </div>
     </article>
   );
 }

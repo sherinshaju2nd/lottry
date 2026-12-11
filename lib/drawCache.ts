@@ -7,6 +7,7 @@ import {
   queryDrawSummariesForLottery,
   queryDrawSummariesForMonth,
   queryDrawSummariesPage,
+  queryDrawStatuses,
   queryDrawsForDate,
   queryDrawsForLatestDates,
   queryLotteries,
@@ -26,9 +27,10 @@ import {
   getHistoryCutoffDate,
   getISTToday,
 } from "@/lib/homeInitialData";
+import { pickDrawStatus, type DrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
 
 /**
- * SERVER-ONLY change-driven data cache for draw_results / postponed_draws / lotteries.
+ * SERVER-ONLY change-driven data cache for draw_results / postponed_draws / lotteries / draw_status.
  *
  * Every read is stored in Next's data cache under one tag and is NOT re-read on a timer:
  * Supabase is only queried again after `invalidateDrawData()` (lib/drawRevalidation.ts) runs,
@@ -108,6 +110,7 @@ const lotteryRecent = cachedRead("lottery-recent", queryDrawSummariesForLottery)
 const drawsForDate = cachedRead("date", queryDrawsForDate);
 const latestDates = cachedRead("latest-dates", queryDrawsForLatestDates);
 const recentN = cachedRead("recent-n", queryRecentDraws);
+const drawStatuses = cachedRead("draw-status", queryDrawStatuses);
 
 /**
  * Every draw with prize lists, newest first (ticket search, admin list). Built from two cache
@@ -137,6 +140,12 @@ export const getCachedDrawsForDate = (date: string) => drawsForDate([], date);
 export const getCachedDrawsForLatestDates = (dateCount: number, extraDates: string[] = []) =>
   latestDates([], dateCount, extraDates);
 export const getCachedRecentDraws = (limit: number) => recentN([] as StructuredDrawResult[], limit);
+
+/** Admin-set draw statuses (live / completed) for one date. */
+export const getCachedDrawStatuses = (date: string) => drawStatuses([] as DrawStatusRecord[], date);
+/** One lottery's admin status on `date`, only when `date` is today (see pickDrawStatus). */
+export const getCachedDrawStatus = async (date: string, lotteryCode: string): Promise<DrawStatus | null> =>
+  pickDrawStatus((await getCachedDrawStatuses(date)).data, date, lotteryCode);
 
 /** One lottery's row from the (cached) lotteries table, or null. */
 export const getCachedLotteryByCode = async (code: string): Promise<LotteryRecord | null> => {

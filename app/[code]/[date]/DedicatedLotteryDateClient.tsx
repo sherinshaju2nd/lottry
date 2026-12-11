@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
+import DrawStatusBadge from "@/components/DrawStatusBadge";
+import { DRAW_STATUS_DISPLAY, isDrawStatus, type DrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Container from "@mui/material/Container";
@@ -23,10 +25,7 @@ import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
 import CelebrationIcon from "@mui/icons-material/Celebration";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import Snackbar from "@mui/material/Snackbar";
 import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import CasinoIcon from "@mui/icons-material/Casino";
@@ -117,6 +116,8 @@ interface DedicatedLotteryDateClientProps {
   initialGeneratedAt?: string;
   initialAvailableDates: string[];
   initialPostponement: PostponedDraw | null;
+  /** Admin-set status of this draw (live / completed); only set when the draw is today. */
+  initialDrawStatus?: DrawStatus | null;
   recentOtherDraws: StructuredDrawResult[];
   serverTodayDate?: string;
   initialLotteryMeta?: any;
@@ -1040,6 +1041,7 @@ export default function DedicatedLotteryDateClient({
   initialGeneratedAt,
   initialAvailableDates,
   initialPostponement,
+  initialDrawStatus = null,
   recentOtherDraws,
   serverTodayDate,
   initialLotteryMeta,
@@ -1066,9 +1068,12 @@ export default function DedicatedLotteryDateClient({
   const [postponement, setPostponement] = useState<PostponedDraw | null>(
     initialPostponement,
   );
+  const [drawStatus, setDrawStatus] = useState<DrawStatus | null>(initialDrawStatus);
   const [isAfter3PM, setIsAfter3PM] = useState(false);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState("");
+  // Re-checked on the device clock: this page can be served from cache after midnight.
+  const [isDrawDayNow, setIsDrawDayNow] = useState(dateParam === todayISTDate);
+  // Shown on the day of the draw only, and never on a postponed day.
+  const activeDrawStatus: DrawStatus | null = isDrawDayNow && !postponement ? drawStatus : null;
   const [postImageModalOpen, setPostImageModalOpen] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
@@ -1084,32 +1089,20 @@ export default function DedicatedLotteryDateClient({
     (a, b) => new Date(b).getTime() - new Date(a).getTime(),
   );
   const currentIndex = sortedDates.indexOf(dateParam);
+  // The draw being viewed has no result yet on its own day, so it isn't in availableDates:
+  // keep it in the picker so the select's value is always one of its options.
+  const dateOptions = sortedDates.includes(selectedDate) ? sortedDates : [selectedDate, ...sortedDates];
   const nextDate = currentIndex > 0 ? sortedDates[currentIndex - 1] : null; // Newer date
   const prevDate =
     currentIndex >= 0 && currentIndex < sortedDates.length - 1
       ? sortedDates[currentIndex + 1]
       : null; // Older date
 
-  const handleCopyTicket = (ticketNum: string) => {
-    if (!ticketNum || ticketNum === "PENDING" || ticketNum === "N/A") return;
-    if (typeof navigator !== "undefined") {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(ticketNum);
-      }
-      if (navigator.vibrate) {
-        try {
-          navigator.vibrate(40);
-        } catch {}
-      }
-    }
-    setSnackbarMessage(`Ticket ${ticketNum} copied to clipboard!`);
-    setSnackbarOpen(true);
-  };
-
   useEffect(() => {
     const checkTime = () => {
       try {
         setIsAfter3PM(getIsAfterDrawTime(Boolean(lotteryInfo.is_bumper)));
+        setIsDrawDayNow(dateParam === getISTToday().date);
       } catch {
         setIsAfter3PM(false);
       }
@@ -1126,6 +1119,7 @@ export default function DedicatedLotteryDateClient({
         if (json.result) setDrawResult(resolveFreshDraw(drawFreshness, json.result, json.generatedAt));
         // Also clears a postponement the admin removed (it used to stay until a reload).
         if (json.success) setPostponement(json.postponement ?? null);
+        if (json.success) setDrawStatus(isDrawStatus(json.drawStatus) ? json.drawStatus : null);
       } catch (err) {
         console.warn("Failed to refresh draw details:", err);
       }
@@ -1166,6 +1160,16 @@ export default function DedicatedLotteryDateClient({
         () => {
           // Wait for the server to clear its cache, then bypass the CDN (see LIVE_CHANGE_REFETCH_DELAY_MS).
           liveRefetchTimers.push(setTimeout(() => fetchLatestDetails(true), LIVE_CHANGE_REFETCH_DELAY_MS));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "draw_status" },
+        (payload) => {
+          // Admin switched Live / Completed: the full row is in the message, no API call needed.
+          const row = (payload.eventType === "DELETE" ? payload.old : payload.new) as Partial<DrawStatusRecord>;
+          if (row?.draw_date !== dateParam || row.lottery_code?.toUpperCase() !== lotteryCode.toUpperCase()) return;
+          setDrawStatus(payload.eventType !== "DELETE" && isDrawStatus(row.status) ? row.status : null);
         },
       );
 
@@ -1468,7 +1472,7 @@ export default function DedicatedLotteryDateClient({
                   fontSize: "0.85rem",
                 }}
               >
-                {availableDates.map((d) => (
+                {dateOptions.map((d) => (
                   <MenuItem key={d} value={d}>
                     {d}
                   </MenuItem>
@@ -1607,6 +1611,20 @@ export default function DedicatedLotteryDateClient({
                 borderRadius: "6px",
               }}
             />
+            {/* Admin's manual status for today's draw wins over the guess below. */}
+            {activeDrawStatus ? (
+              <Chip
+                label={activeDrawStatus === "live" ? "🔴 Live: in progress" : "✅ Result completed"}
+                size="small"
+                sx={{
+                  bgcolor: DRAW_STATUS_DISPLAY[activeDrawStatus].background,
+                  color: DRAW_STATUS_DISPLAY[activeDrawStatus].color,
+                  fontWeight: 800,
+                  fontSize: "0.75rem",
+                  borderRadius: "6px",
+                }}
+              />
+            ) : (
             <Chip
               label={
                 drawResult
@@ -1634,6 +1652,7 @@ export default function DedicatedLotteryDateClient({
                 borderRadius: "6px",
               }}
             />
+            )}
           </Box>
         </Paper>
 
@@ -1699,6 +1718,11 @@ export default function DedicatedLotteryDateClient({
               Kerala State Lottery Winning Numbers for Draw on{" "}
               <strong>{selectedDate}</strong>
             </Typography>
+            {activeDrawStatus && (
+              <Box sx={{ mt: 1 }}>
+                <DrawStatusBadge status={activeDrawStatus} size="md" showMalayalam />
+              </Box>
+            )}
           </Box>
         </Box>
 
@@ -1816,13 +1840,14 @@ export default function DedicatedLotteryDateClient({
           )
         ) : (
           <>
-            {/* Draw Overview Header Card */}
+            {/* Draw Overview Header Card: desktop only (phones already show the name and code in
+                the sticky header, and the share buttons crowded the small screen). */}
             <Paper
               elevation={0}
               sx={{
-                display: "block",
-                p: { xs: 2.5, md: 3.5 },
-                mb: { xs: 2.5, md: 4 },
+                display: { xs: "none", md: "block" },
+                p: { xs: 2, md: 3.5 },
+                mb: { xs: 2, md: 4 },
                 borderRadius: "12px",
                 border: "1px solid #E5E7EB",
                 bgcolor: "#FFFFFF",
@@ -1830,8 +1855,9 @@ export default function DedicatedLotteryDateClient({
             >
               <Grid container spacing={2} sx={{ alignItems: "center" }}>
                 <Grid size={{ xs: 12, md: 7 }}>
+                  {/* Code/date chips repeat the sticky mobile header above, so phones skip them. */}
                   <Box
-                    sx={{ display: "flex", gap: 1, mb: 1.5, flexWrap: "wrap" }}
+                    sx={{ display: { xs: "none", md: "flex" }, gap: 1, mb: 1.5, flexWrap: "wrap" }}
                   >
                     <Chip
                       label={drawResult.draw_code}
@@ -1866,7 +1892,7 @@ export default function DedicatedLotteryDateClient({
                   </Box>
                   <Typography
                     variant="h5"
-                    sx={{ fontWeight: 800, color: "#111827", mb: 0.5 }}
+                    sx={{ fontWeight: 800, color: "#111827", mb: 0.5, fontSize: { xs: "1.2rem", md: "1.5rem" } }}
                   >
                     {drawResult.draw_name} ({drawResult.draw_code})
                     {" "}
@@ -1880,7 +1906,7 @@ export default function DedicatedLotteryDateClient({
                       </Box>
                     )}
                   </Typography>
-                  <Typography variant="body2" sx={{ color: "#6B7280" }}>
+                  <Typography variant="body2" sx={{ color: "#6B7280", display: { xs: "none", sm: "block" } }}>
                     Live draw verified and recorded from the official
                     Directorate of Kerala State Lotteries notification.
                   </Typography>
@@ -1892,7 +1918,7 @@ export default function DedicatedLotteryDateClient({
                     display: "flex",
                     justifyContent: "flex-end",
                     alignItems: "center",
-                    mt: { xs: 1.5, md: 0 },
+                    mt: { xs: 0.5, md: 0 },
                     gap: 1.25,
                     flexWrap: "wrap",
                   }}
@@ -2011,34 +2037,6 @@ export default function DedicatedLotteryDateClient({
                   </Typography>
                 </Box>
 
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  {drawResult.first?.ticket &&
-                    drawResult.first.ticket !== "PENDING" && (
-                      <Tooltip title="Copy Winning Ticket Number">
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          startIcon={<ContentCopyIcon fontSize="small" />}
-                          onClick={() =>
-                            handleCopyTicket(drawResult.first?.ticket || "")
-                          }
-                          sx={{
-                            color: "#FFFFFF",
-                            borderColor: "rgba(255,255,255,0.4)",
-                            borderRadius: "8px",
-                            fontWeight: 700,
-                            fontSize: { xs: "0.75rem", sm: "0.85rem" },
-                            "&:hover": {
-                              borderColor: "#FFFFFF",
-                              bgcolor: "rgba(255,255,255,0.1)",
-                            },
-                          }}
-                        >
-                          Copy
-                        </Button>
-                      </Tooltip>
-                    )}
-                </Box>
               </Box>
 
               <Box
@@ -2067,16 +2065,12 @@ export default function DedicatedLotteryDateClient({
                   </Typography>
                   <Typography
                     variant="h4"
-                    onClick={() =>
-                      handleCopyTicket(drawResult.first?.ticket || "")
-                    }
                     sx={{
                       fontFamily: "monospace",
                       fontWeight: 900,
                       color: "#FFD54F",
                       fontSize: { xs: "1.4rem", sm: "1.9rem", md: "2.2rem" },
                       letterSpacing: "0.08em",
-                      cursor: "pointer",
                     }}
                   >
                     {drawResult.first?.ticket || "PENDING"}
@@ -2239,6 +2233,8 @@ export default function DedicatedLotteryDateClient({
                 const numbers = (drawResult.prizes as any)?.[tier.key] || [];
                 const amount = fixAmountSeparators(drawResult.prizes?.amounts?.[tier.key]);
                 if (!numbers || numbers.length === 0) return null;
+                // 4-digit tiers fit 5 per row on a 360px+ phone (4 on 320px): a much shorter page.
+                const isShortNumbers = numbers.every((num: string) => String(num).length <= 4);
 
                 return (
                   <Grid size={{ xs: 12, md: 6 }} key={tier.key}>
@@ -2302,7 +2298,7 @@ export default function DedicatedLotteryDateClient({
                         sx={{
                           display: "grid",
                           gridTemplateColumns: {
-                            xs: "repeat(auto-fill, minmax(72px, 1fr))",
+                            xs: `repeat(auto-fill, minmax(${isShortNumbers ? 54 : 72}px, 1fr))`,
                             sm: "repeat(auto-fill, minmax(80px, 1fr))",
                             md: "repeat(auto-fill, minmax(86px, 1fr))",
                           },
@@ -2312,7 +2308,6 @@ export default function DedicatedLotteryDateClient({
                         {numbers.map((num: string, idx: number) => (
                           <Box
                             key={idx}
-                            onClick={() => handleCopyTicket(num)}
                             sx={{
                               fontFamily: "monospace",
                               fontWeight: 800,
@@ -2324,18 +2319,6 @@ export default function DedicatedLotteryDateClient({
                               py: 0.8,
                               px: 0.5,
                               textAlign: "center",
-                              cursor: "pointer",
-                              transition: "all 0.15s ease",
-                              "&:hover": {
-                                bgcolor: "#EFF6FF",
-                                borderColor: "#3B82F6",
-                                color: "#1D4ED8",
-                                transform: "scale(1.03)",
-                              },
-                              "&:active": {
-                                bgcolor: "#DBEAFE",
-                                transform: "scale(0.97)",
-                              },
                             }}
                           >
                             {num}
@@ -2615,13 +2598,6 @@ export default function DedicatedLotteryDateClient({
         </Paper>
 
         <RelatedBlogGuides lotteryCode={lotteryCode} lotteryName={lotteryInfo.name} />
-
-        <Snackbar
-          open={snackbarOpen}
-          autoHideDuration={3000}
-          onClose={() => setSnackbarOpen(false)}
-          message={snackbarMessage}
-        />
 
         <LotteryImagePostModal
           open={postImageModalOpen}

@@ -11,6 +11,7 @@ import {
 } from "@/lib/supabase";
 import {
   getCachedDrawDates,
+  getCachedDrawStatus,
   getCachedDrawSummariesForLottery,
   getCachedLotteryByCode,
   getCachedPostponement,
@@ -229,13 +230,14 @@ export default async function DedicatedLotteryDateDetailsPage({
     permanentRedirect(`/${lotterySlug}/${encodeURIComponent(dateParam)}`);
   }
 
-  const [drawResult, { data: availableDates }, postponement, { data: recentOtherDraws }, lotteryDbMeta] =
+  const [drawResult, { data: availableDates }, postponement, { data: recentOtherDraws }, lotteryDbMeta, drawStatus] =
     await Promise.all([
       getDrawResultCached(lotteryCode, dateParam),
       getCachedDrawDates(lotteryCode),
       getPostponementCached(dateParam, lotteryCode),
       getCachedRecentDraws(10),
       getLotteryMeta(lotteryCode),
+      getCachedDrawStatus(dateParam, lotteryCode),
     ]);
 
   // Previous draw of the same lottery, for the server-rendered comparison summary
@@ -426,6 +428,7 @@ export default async function DedicatedLotteryDateDetailsPage({
         initialGeneratedAt={initialGeneratedAt}
         initialAvailableDates={availableDates}
         initialPostponement={postponement}
+        initialDrawStatus={drawStatus}
         recentOtherDraws={recentOtherDraws}
         serverTodayDate={todayISTDate}
         initialLotteryMeta={lotteryDbMeta}

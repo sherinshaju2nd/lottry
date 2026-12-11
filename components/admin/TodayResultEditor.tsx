@@ -29,6 +29,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { ALL_LOTTERIES, BUMPER_LOTTERIES, WEEKLY_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/supabase";
 import { DRAWS_SYNCED_EVENT } from "@/lib/adminSyncClient";
+import DrawStatusControl from "@/components/admin/DrawStatusControl";
 import {
   getExpectedKind,
   nextBumperDrawCode,
@@ -788,6 +789,7 @@ export default function TodayResultEditor() {
             </Grid>
           )}
         </Grid>
+        <DrawStatusControl key={`${date}-${lotteryCode}`} date={date} lotteryCode={lotteryCode} />
       </Paper>
 
       {status && (

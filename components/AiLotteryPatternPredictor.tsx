@@ -56,6 +56,7 @@ import {
   getLotteryLogoAlt,
 } from "@/lib/supabase";
 import { LotteryAiPatternAnalysis } from "@/lib/gemini";
+import AiAnalysisQuickAsk from "@/components/AiAnalysisQuickAsk";
 
 interface Props {
   allDraws: StructuredDrawResult[];
@@ -1494,6 +1495,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
 
           {/* Executive Summary Card */}
           <Paper
+            id="ai-report-summary"
             elevation={0}
             sx={{
               p: { xs: 2.5, md: 3.5 },
@@ -1644,8 +1646,16 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
             </Typography>
           </Paper>
 
+          {/* Default quick questions + feature navigator (answers stream in ~1s) */}
+          <AiAnalysisQuickAsk
+            key={`${analysis.lottery_code}-${analysis.sample_draws_count}-${cachedAt ?? "fresh"}`}
+            analysis={analysis}
+            lang={lang}
+          />
+
           {/* Section: Top AI Recommended Candidate Numbers */}
           <Paper
+            id="ai-report-candidates"
             elevation={0}
             sx={{
               p: { xs: 2.5, md: 3.5 },
@@ -1930,7 +1940,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
           </Paper>
 
           {/* Grid of Hot Digits & Double Patterns */}
-          <Grid container spacing={3}>
+          <Grid container spacing={3} id="ai-report-hot-digits">
             {/* Card 1: Hot Digits & Ticket Position Guide */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
@@ -2222,6 +2232,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
             {/* Card 2: Double Number Patterns (No copy button) */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Paper
+                id="ai-report-doubles"
                 elevation={0}
                 sx={{
                   p: 3,
@@ -2375,6 +2386,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
 
           {/* Section: High-Probability Strategy Patterns (2nd & 6th Prize Focus) */}
           <Paper
+            id="ai-report-strategy"
             elevation={0}
             sx={{
               p: { xs: 2.5, md: 3.5 },
@@ -2577,6 +2589,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
           {/* Section: High-Value Sum Range & Parity Balance */}
           {analysis.high_value_analysis && (
             <Paper
+              id="ai-report-sum-range"
               elevation={0}
               sx={{
                 p: 3,
@@ -2752,6 +2765,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
 
           {/* Section: Underlying Historical Records Feed Accordion */}
           <Accordion
+            id="ai-report-history"
             expanded={rawDatasetOpen}
             onChange={() => setRawDatasetOpen(!rawDatasetOpen)}
             sx={{

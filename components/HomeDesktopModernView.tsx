@@ -50,10 +50,14 @@ import {
   PostponedDraw,
 } from "@/lib/supabase";
 import { LotteryItem } from "@/app/HomeLiveClient";
+import DrawStatusBadge from "@/components/DrawStatusBadge";
+import type { DrawStatus } from "@/lib/drawStatus";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
 
 interface HomeDesktopModernViewProps {
   todayLottery: LotteryItem;
+  /** Admin-set status of today's draw (live / completed), or null when not set. */
+  todayDrawStatus?: DrawStatus | null;
   lotteriesList: LotteryItem[];
   bumperLotteriesList: LotteryItem[];
   todayDayName: string;
@@ -147,6 +151,7 @@ export default function HomeDesktopModernView({
   todayBumperInfo,
   todayDrawResult,
   todayPostponement,
+  todayDrawStatus = null,
   allDraws,
   recentDrawsMap,
   latestPreviousDraw,
@@ -1011,6 +1016,9 @@ export default function HomeDesktopModernView({
                   ({todayISTDate})
                 </Typography>
               </Box>
+            ) : isToday && todayDrawStatus ? (
+              // Manual status from the admin panel wins over the time-based guess.
+              <DrawStatusBadge status={todayDrawStatus} size="md" showMalayalam className="shadow-sm" />
             ) : isPreDraw ? (
               <Box
                 sx={{

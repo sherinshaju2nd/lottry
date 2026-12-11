@@ -8,6 +8,8 @@ import {
   getCachedDrawSummariesForMonth,
   getCachedDrawSummariesPage,
   getCachedDrawsForDate,
+  getCachedDrawStatus,
+  getCachedDrawStatuses,
   getCachedHomeDraws,
   getCachedLotteries,
   getCachedPostponedDraws,
@@ -70,13 +72,21 @@ export async function GET(req: NextRequest) {
   const rawCode = searchParams.get("code");
   const code = rawCode ? getLotteryCodeFromSlug(rawCode) : null;
   const date = searchParams.get("date");
-  const type = searchParams.get("type"); // "dates" | "single" | "all" | "history" | "postponed" | "lotteries"
+  const type = searchParams.get("type"); // "dates" | "single" | "all" | "history" | "postponed" | "lotteries" | "status"
 
   let responseData: Record<string, unknown> = {};
   // When the returned data was read from the database (set by each branch).
   let generatedAt = new Date(0).toISOString();
 
-  if (type === "postponed") {
+  if (type === "status") {
+    // Admin-set live / completed statuses for one date (homepage list badges).
+    const day = date ?? "";
+    const { data: list, readAt } = /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? await getCachedDrawStatuses(day)
+      : { data: [], readAt: generatedAt };
+    responseData = { success: true, list };
+    generatedAt = readAt;
+  } else if (type === "postponed") {
     const { data: list, readAt } = await getCachedPostponedDraws(date || undefined);
     responseData = { success: true, list };
     generatedAt = readAt;
@@ -137,11 +147,12 @@ export async function GET(req: NextRequest) {
     responseData = { success: true, results: newestFirst(data) };
     generatedAt = readAt;
   } else if (code) {
-    const [{ data: result, readAt }, postponement] = await Promise.all([
+    const [{ data: result, readAt }, postponement, drawStatus] = await Promise.all([
       getCachedSingleDraw(code, date || undefined),
       date ? getCachedPostponement(date, code) : Promise.resolve(null),
+      date ? getCachedDrawStatus(date, code) : Promise.resolve(null),
     ]);
-    responseData = { success: true, result, postponement };
+    responseData = { success: true, result, postponement, drawStatus };
     generatedAt = readAt;
   } else {
     const { data: results, readAt } = await getCachedAllDraws();

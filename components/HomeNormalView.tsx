@@ -20,6 +20,8 @@ import {
   getLotteryJackpot,
 } from "@/lib/supabase";
 import { LotteryItem } from "@/app/HomeLiveClient";
+import DrawStatusBadge from "@/components/DrawStatusBadge";
+import type { DrawStatus } from "@/lib/drawStatus";
 import HeroBannerImage from "@/components/HeroBannerImage";
 import { HERO_CARD_OVERLAY } from "@/lib/heroBanner";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
@@ -38,6 +40,8 @@ interface HomeNormalViewProps {
   isLoading: boolean;
   isTodayBumper: boolean;
   isAfter3PM: boolean;
+  /** Admin-set status of today's draw (live / completed), or null when not set. */
+  todayDrawStatus?: DrawStatus | null;
 }
 
 const PAGE_SIZE = 10;
@@ -97,6 +101,7 @@ export default function HomeNormalView({
   isLoading,
   isTodayBumper,
   isAfter3PM,
+  todayDrawStatus = null,
 }: HomeNormalViewProps) {
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -114,9 +119,11 @@ export default function HomeNormalView({
     };
   }, [todayDrawResult, todayISTDate, todayLottery]);
 
+  // The admin's manual status (set in the admin panel) wins over the guess from the prizes.
   const isTopCompleted = useMemo(() => {
+    if (todayDrawStatus) return todayDrawStatus === "completed";
     return isDrawCompletedWith9th(topFeaturedDraw);
-  }, [topFeaturedDraw]);
+  }, [topFeaturedDraw, todayDrawStatus]);
 
   const hasTopFirstPrize = useMemo(() => {
     return !!(
@@ -129,8 +136,9 @@ export default function HomeNormalView({
 
   const isTopLive = useMemo(() => {
     if (topFeaturedDraw?.draw_date !== todayISTDate || isTopCompleted) return false;
+    if (todayDrawStatus === "live") return true;
     return isAfter3PM || hasAnyDrawResult(topFeaturedDraw);
-  }, [topFeaturedDraw, todayISTDate, isTopCompleted, isAfter3PM]);
+  }, [topFeaturedDraw, todayISTDate, isTopCompleted, isAfter3PM, todayDrawStatus]);
 
   const isTopPreDraw = useMemo(() => {
     return topFeaturedDraw?.draw_date === todayISTDate && !isTopLive && !isTopCompleted;
@@ -356,6 +364,12 @@ export default function HomeNormalView({
                 {topFeaturedDraw.draw_name || todayLottery.name}
               </Typography>
 
+              {todayDrawStatus && (
+                <Box sx={{ mt: 1, display: "flex", justifyContent: "center", textShadow: "none" }}>
+                  <DrawStatusBadge status={todayDrawStatus} showMalayalam />
+                </Box>
+              )}
+
               {/* Status info pill under name */}
               {hasTopFirstPrize ? (
                 <Box
@@ -376,7 +390,8 @@ export default function HomeNormalView({
                     1st Prize ({topJackpot}): {topFeaturedDraw.first?.ticket}
                   </Typography>
                 </Box>
-              ) : isTopLive ? (
+              ) : isTopLive && todayDrawStatus !== "live" ? (
+                // Skipped when the admin set Live: the status badge above already says it.
                 <Box
                   sx={{
                     mt: 1,
