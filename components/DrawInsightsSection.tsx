@@ -163,7 +163,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug }: D
 
   const drawLabel = draw.draw_code ? `${lotteryName} (${draw.draw_code})` : lotteryName;
   const dateLong = formatDrawDateLong(draw.draw_date);
-  const deadlineDate = addDaysFormatted(draw.draw_date, 30);
+  const deadlineDate = addDaysFormatted(draw.draw_date, 90) // claim limit: 90 days since the 2024 rules amendment;
   const templateIndex = getDrawTemplateIndex(draw.draw_code, draw.draw_date);
 
   const grossRupees = parseRupees(firstAmount);
@@ -234,7 +234,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug }: D
           )}
           <p>
             All prize claims for the {dateLong} draw must be submitted in person or through an authorized bank on or
-            before <strong>{deadlineDate}</strong>, strictly within the 30-day statutory surrender period. Keep the
+            before <strong>{deadlineDate}</strong>, within the 90-day surrender period. Keep the
             physical paper ticket undamaged, sign the reverse with your full name and address, and cross-check your
             serial number against the printed Kerala Government Gazette before filing claim paperwork.
           </p>
@@ -275,7 +275,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug }: D
             nationalized, scheduled, or co-operative bank with an official forwarding letter. High-tier payouts are
             settled via NEFT/RTGS after the 10% agent share
             {tax ? ` (${formatINR(tax.agentCommission)})` : ""} and 30% statutory TDS u/s 194B
-            {tax ? ` (${formatINR(tax.tds30)})` : ""}. Remember that the 30-day surrender deadline expires on{" "}
+            {tax ? ` (${formatINR(tax.tds30)})` : ""}. Remember that the 90-day surrender deadline expires on{" "}
             <strong>{deadlineDate}</strong>—bring self-attested PAN and Aadhaar copies, two Gazetted-Officer-attested
             passport photos, a cancelled cheque, and a claim receipt bearing a ₹1 revenue stamp.
           </p>
@@ -366,7 +366,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug }: D
           )}
           <p>
             Winning ticket holders must verify their numbers against the official Kerala Government Gazette and
-            surrender original tickets within 30 days (on or before <strong>{deadlineDate}</strong>). High-tier wins
+            surrender original tickets within 90 days (on or before <strong>{deadlineDate}</strong>). High-tier wins
             above ₹10,000 are subject to 10% agent commission and 30% TDS under Section 194B / 115BB of the Income Tax
             Act, 1961.
           </p>
@@ -471,7 +471,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug }: D
         >
           statelottery.kerala.gov.in
         </a>
-        . Prizes must be claimed within 30 days ({deadlineDate}) — see our{" "}
+        . Prizes must be claimed within 90 days ({deadlineDate}) — see our{" "}
         <Link href="/claim" className="font-semibold text-sky-800 underline">
           prize claim &amp; TDS calculator
         </Link>

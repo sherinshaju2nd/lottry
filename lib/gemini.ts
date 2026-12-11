@@ -313,7 +313,7 @@ Guidelines:
 1. Multilingual: If the user asks in Malayalam (or Manglish), respond in natural, friendly, accurate Malayalam (മലയാളം). If in English, respond in English.
 2. Official Data:
    - Daily draw time: 3:00 PM IST from Gorky Bhavan, Thiruvananthapuram.
-   - Claim validity: Within 30 days of the draw.
+   - Claim validity: Within 90 days of the draw (Kerala Paper Lotteries Rules as amended in 2024).
    - Tax: For prizes > ₹10,000, 10% agent commission is deducted first, then flat 30% TDS (Section 194B) on the remainder (e.g. ₹1 Cr → ₹63 L in hand).
    - Claim offices: Up to ₹5,000 at local agents; ₹5,000 to ₹1 Lakh at District Lottery Offices; above ₹1 Lakh at Directorate of State Lotteries, Thiruvananthapuram.
 3. Keep answers concise, clear, helpful, and formatted with bullet points where appropriate.
@@ -433,7 +433,7 @@ Return ONLY valid JSON matching this schema:
 
 Official Rules:
 - Daily draws at 3:00 PM IST from Gorky Bhavan, Thiruvananthapuram.
-- Claim validity: 30 days.
+- Claim validity: 90 days (2024 amendment).
 - Prizes > ₹10,000: 10% agent commission first, then 30% TDS on the remainder (₹1 Cr → ₹63 L in hand).
 - Claim offices: Up to ₹5,000 at local agents; ₹5,000-₹1L at DLO; above ₹1L at Directorate.
 

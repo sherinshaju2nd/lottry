@@ -371,7 +371,7 @@ function UpcomingBumperCountdownSection({
     },
     {
       q: `How do I claim prize money won in Kerala State Lottery?`,
-      a: `Prizes up to ₹1,00,000 can be claimed at any District Lottery Office in Kerala. For prize amounts above ₹1,00,000, winners must surrender the original winning ticket along with PAN Card, Aadhaar Card, claim form, and passport-size photos to the Directorate of State Lotteries in Thiruvananthapuram or authorized Nationalized/State banks within 30 days of the draw.`,
+      a: `Prizes up to ₹1,00,000 can be claimed at any District Lottery Office in Kerala. For prize amounts above ₹1,00,000, winners must surrender the original winning ticket along with PAN Card, Aadhaar Card, claim form, and passport-size photos to the Directorate of State Lotteries in Thiruvananthapuram or authorized Nationalized/State banks within 90 days of the draw.`,
     },
   ];
 
@@ -952,7 +952,7 @@ function UpcomingBumperCountdownSection({
             </Box>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               {[
-                "Winning tickets must be presented intact without mutilation within 30 days of draw date.",
+                "Winning tickets must be presented intact without mutilation within 90 days of the draw date.",
                 "Prizes up to ₹1 Lakh can be claimed at any District Lottery Office in Kerala.",
                 "Prizes exceeding ₹1 Lakh must be surrendered to the Directorate of Kerala State Lotteries or Nationalized Banks.",
                 "A mandatory 30% TDS (Tax Deducted at Source) applies to all winnings above ₹10,000 under Section 194B of the Income Tax Act.",

@@ -16,6 +16,7 @@ const RESERVED_ROUTES = new Set([
   "api",
   "blog",
   "buy-me-a-coffee",
+  "chart",
   "claim",
   "contact",
   "disclaimer",
@@ -23,6 +24,7 @@ const RESERVED_ROUTES = new Set([
   "guide",
   "kerala-lottery-app",
   "kerala-lottery-result-yesterday",
+  "kerala-lottery-tax-calculator",
   "lotteries",
   "news",
   "privacy-policy",
@@ -56,6 +58,23 @@ const isValidDrawDate = (value: string): boolean => {
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return false;
   const maxDate = new Date(Date.now() + MAX_DAYS_AHEAD * 86_400_000).toISOString().slice(0, 10);
   return value >= MIN_DRAW_DATE && value <= maxDate;
+};
+
+const CHART_FIRST_YEAR = 2015; // keep in step with lib/chartData.ts
+
+/** Valid chart paths after "/chart": [], [YYYY], [YYYY, MM], [YYYY, MM, "csv"]; no future months. */
+const isValidChartPath = ([year, month, extra, ...rest]: string[]): boolean => {
+  if (year === undefined) return true;
+  const [currentYear, currentMonth] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" })
+    .format(new Date())
+    .split("-")
+    .map(Number);
+  if (!/^\d{4}$/.test(year) || Number(year) < CHART_FIRST_YEAR || Number(year) > currentYear) return false;
+  if (month === undefined) return true;
+  if (!/^(0[1-9]|1[0-2])$/.test(month)) return false;
+  if (Number(year) === currentYear && Number(month) > currentMonth) return false;
+  if (extra === undefined) return true;
+  return extra === "csv" && rest.length === 0;
 };
 
 /** Canonicalise /{lottery}[/{date}] URLs with real 308s / 404s before rendering starts. */
@@ -111,6 +130,11 @@ export function proxy(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = `/blog/${segments[0]}`;
     return NextResponse.rewrite(target);
+  }
+
+  // /chart/{year}[/{month}[/csv]]: real 404 for bad params (page-level notFound() streams a 200)
+  if (segments[0] === "chart" && !isValidChartPath(segments.slice(1))) {
+    return notFoundResponse();
   }
 
   if (segments.length === 0 || RESERVED_ROUTES.has(segments[0])) {

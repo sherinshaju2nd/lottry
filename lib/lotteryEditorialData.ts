@@ -785,6 +785,105 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
       },
     ],
   },
+  // Christmas New Year Bumper 2026-27. Facts checked on 11 Dec 2026 against The Hindu/PTI
+  // (26 Nov 2026) and the official BR-107 result. Only verified prize tiers carry amounts.
+  XN: {
+    code: "BR",
+    slug: "christmas-new-year-bumper",
+    name: "Christmas New Year Bumper",
+    nameMl: "ക്രിസ്മസ് ന്യൂ ഇയർ ബംപർ",
+    h1Pattern: "Christmas New Year Bumper 2026-27: Draw {date}, ₹25 Crore First Prize",
+    introParagraphs: [
+      "The Christmas New Year Bumper 2026-27 is a special draw run by the Kerala State Lotteries Department. The first prize is ₹25 crore, up from ₹20 crore last year. Tickets cost ₹450. Sales began on 28 November 2026, and the draw is set for 1 February 2027.",
+      "This page is run by an independent results website, not by the Government of Kerala. The official result is the one published by the Directorate of Kerala State Lotteries and in the Kerala Gazette.",
+    ],
+    keralaResultHeading: "Christmas New Year Bumper 2026-27 Result",
+    keralaResultParagraphs: [
+      "The result will be published here after the draw on 1 February 2027. Until then, this page lists the confirmed prizes, ticket price and dates.",
+      "Bumper draws are usually held at 2:00 PM. The Directorate announces the exact time and the official draw number (BR series) before the draw.",
+    ],
+    lotterySectionHeading: "Christmas New Year Bumper 2026-27 Ticket",
+    lotterySectionParagraphs: [
+      "Each ticket costs ₹450, including GST. Tickets are sold only as paper tickets through authorised agents and sellers in Kerala. There is no official online sale.",
+      "The bumper offers a total of 7,66,992 prizes. The top four tiers are confirmed: one ₹25 crore first prize, 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh and 24 fourth prizes of ₹5 lakh.",
+    ],
+    keralaStateLotteriesResultsHeading: "Key Dates",
+    keralaStateLotteriesResultsParagraphs: [
+      "Ticket launch: 26 November 2026, by the Chief Minister in Thiruvananthapuram.",
+      "Ticket sales from: 28 November 2026.",
+      "Draw date: 1 February 2027 (Monday).",
+      "Claim deadline: the original ticket must reach the lottery office within 90 days of the draw date (Kerala Paper Lotteries (Regulation) Rules, 2005, rule 9, as amended in 2024).",
+    ],
+    weeklyLotteryHeading: "Last Year's Result: Christmas New Year Bumper 2025-26 (BR-107)",
+    weeklyLotteryParagraphs: [
+      "The 2025-26 Christmas New Year Bumper (BR-107) was drawn on 24 January 2026. Its first prize was ₹20 crore.",
+      "The first prize went to ticket XC 138455, sold in Kottayam district.",
+    ],
+    aboutHeading: "About the Christmas New Year Bumper",
+    aboutParagraphs: [
+      "The Christmas New Year Bumper is one of the six bumper lotteries run each year by the Kerala State Lotteries Department. It is sold over the Christmas and New Year season and drawn in January or February.",
+      "Bumper draws use the same BR draw-number series. This site uses \"XN\" only as an internal label for this lottery.",
+    ],
+    drawVenueHeading: "Draw Venue and Time",
+    drawVenueParagraphs: [
+      "Kerala bumper draws are normally held at Gorky Bhavan, near Bakery Junction, Thiruvananthapuram. The Directorate confirms the venue and time before the draw.",
+    ],
+    venueDetails: {
+      name: "Gorky Bhavan",
+      location: "Near Bakery Junction, Palayam",
+      city: "Thiruvananthapuram",
+      state: "Kerala",
+      drawTime: "2:00 PM (to be confirmed)",
+      drawDay: "Monday, 1 February 2027",
+    },
+    ticketPriceHeading: "Ticket Price and Prize Structure",
+    ticketPriceParagraphs: [
+      "A Christmas New Year Bumper 2026-27 ticket costs ₹450.",
+      "The table lists the prizes confirmed so far. Lower tiers and the consolation prize will be filled in once the official prize structure is published.",
+    ],
+    ticketPriceDetails: {
+      total: "₹450",
+      basicPrice: "Not yet published",
+      gst: "Included",
+      seriesCount: 0,
+    },
+    prizes: [
+      { category: "1st Prize", amount: "₹25,00,00,000 (25 Crore)" },
+      { category: "2nd Prize (24 prizes)", amount: "₹1,00,00,000 (1 Crore) each" },
+      { category: "3rd Prize (24 prizes)", amount: "₹10,00,000 (10 Lakh) each" },
+      { category: "4th Prize (24 prizes)", amount: "₹5,00,000 (5 Lakh) each" },
+      { category: "5th Prize and below", amount: "To be confirmed in the official prize structure" },
+      { category: "Consolation Prize", amount: "To be confirmed in the official prize structure" },
+    ],
+    codesAndSeriesHeading: "Draw Number and Ticket Series",
+    codesAndSeriesParagraphs: [
+      "The official draw number and the list of ticket series will be printed in the official prize structure. Last year's draw was BR-107.",
+      "To win the first prize, both the series letters and all six digits on your ticket must match the result.",
+    ],
+    seriesList: [],
+    faqItems: [
+      {
+        question: "When is the Christmas New Year Bumper 2026-27 draw?",
+        answer: "The draw is scheduled for 1 February 2027. Bumper draws are usually held at 2:00 PM, and the Directorate confirms the time before the draw.",
+      },
+      {
+        question: "What is the first prize of the Christmas New Year Bumper 2026-27?",
+        answer: "The first prize is ₹25 crore. There are also 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh and 24 fourth prizes of ₹5 lakh.",
+      },
+      {
+        question: "What is the ticket price and when did sales start?",
+        answer: "A ticket costs ₹450. Sales began on 28 November 2026.",
+      },
+      {
+        question: "Who won last year's Christmas New Year Bumper?",
+        answer: "The 2025-26 bumper (BR-107) was drawn on 24 January 2026. The ₹20 crore first prize went to ticket XC 138455, sold in Kottayam district.",
+      },
+      {
+        question: "How long do I have to claim a Christmas New Year Bumper prize?",
+        answer: "Surrender the original signed ticket within 90 days of the draw date, at the Directorate of Kerala State Lotteries or through a bank. See our claim guide for documents and tax.",
+      },
+    ],
+  },
 };
 
 /**

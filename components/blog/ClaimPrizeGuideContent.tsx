@@ -341,7 +341,7 @@ const ClaimPrizeGuideContent = () => (
           </Typography>
         </Box>
         <Typography variant="body2" sx={{ color: "#78350F", lineHeight: 1.7 }}>
-          Winning tickets must normally be surrendered within <strong>30 days</strong> from the date of draw. Delaying past the deadline risks forfeiture or requires discretionary condonation petitions with medical or valid justification.
+          Winning tickets must normally be surrendered within <strong>90 days</strong> from the date of draw. (The limit was raised from 30 to 90 days by the 2024 amendment to the Kerala Paper Lotteries Rules; a late claim of ₹1 lakh or more within a further 60 days may still be paid at the Government's discretion.)
         </Typography>
       </Paper>
 
@@ -443,7 +443,7 @@ const ClaimPrizeGuideContent = () => (
           <li><strong>Required bank details</strong> (IFSC &amp; Account Number verification)</li>
           <li><strong>Completed claim form</strong> (duly signed)</li>
           <li><strong>Supporting documents</strong> requested by the authority</li>
-          <li><strong>Verified the current claim deadline</strong> (within 30 days)</li>
+          <li><strong>Verified the current claim deadline</strong> (within 90 days)</li>
           <li><strong>Confirmed the correct claim location</strong> for your prize amount</li>
         </Box>
       </Paper>

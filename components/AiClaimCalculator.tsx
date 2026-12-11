@@ -19,7 +19,7 @@ import { calculateClaim } from "@/lib/claimCalculator";
 
 const PRESET_AMOUNTS = [
   { label: "₹30 Crore (Onam Bumper)", value: 300000000 },
-  { label: "₹20 Crore (Xmas Bumper)", value: 200000000 },
+  { label: "₹25 Crore (Xmas Bumper)", value: 250000000 },
   { label: "₹1 Crore (All Weekly 1st Prize)", value: 10000000 },
   { label: "₹30 Lakhs (2nd Prize — BT/SS/DL/KN/SK)", value: 3000000 },
   { label: "₹25 Lakhs (2nd Prize — KR/SM)", value: 2500000 },

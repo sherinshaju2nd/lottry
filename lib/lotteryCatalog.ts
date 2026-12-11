@@ -83,14 +83,16 @@ export const WEEKLY_LOTTERIES: WeeklyLotteryItem[] = [
 
 export const BUMPER_LOTTERIES: WeeklyLotteryItem[] = [
   {
-    day: "Bumper (January)",
+    // 2026-27 edition: draw 1 Feb 2027, ₹25 crore, ₹450 (The Hindu/PTI, 26 Nov 2026).
+    // "XN" is this site's internal code; official bumper draw numbers are BR-nnn.
+    day: "Bumper (1 Feb 2027)",
     name: "Christmas New Year Bumper",
     nameMl: "ക്രിസ്മസ് ന്യൂ ഇയർ ബംപർ",
     code: "XN",
     is_bumper: true,
-    jackpot: "₹20 Crore",
-    ticket_price: "₹400",
-    draw_season: "January",
+    jackpot: "₹25 Crore",
+    ticket_price: "₹450",
+    draw_season: "February 2027",
   },
   {
     day: "Bumper (March)",

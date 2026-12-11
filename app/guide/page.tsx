@@ -10,14 +10,60 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
-import Chip from "@mui/material/Chip";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import InfoIcon from "@mui/icons-material/Info";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import Link from "next/link";
 import { WEEKLY_LOTTERIES, BUMPER_LOTTERIES } from "@/lib/supabase";
 import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
+import { PRIZE_TIERS, type PrizeTierKey } from "@/lib/drawTickets";
+
+/** Official sources, checked 11 Dec 2026. */
+const SOURCES = {
+  rulesPdf: "https://statelottery.kerala.gov.in/images/pdf/kerala_lottaries_rule.pdf",
+  actsAndRules: "https://statelottery.kerala.gov.in/index.php/act-rules",
+  prizeStructure: "https://statelottery.kerala.gov.in/index.php/prize-structure",
+  act1998: "https://meghalaya.gov.in/sites/default/files/acts/Regulation_Act_1998.pdf",
+} as const;
+
+/** "1,00,00,000/-" → "₹1,00,00,000" */
+const formatTierAmount = (raw: string): string => `₹${raw.replace(/\/-$/, "")}`;
+
+/**
+ * 2nd and 3rd prizes differ by lottery in the Government notifications of Nov 2025
+ * (G.O.(P) Nos. 186–192/2025/TAXES). Every other tier is the same for all seven weekly draws.
+ */
+const TIER_AMOUNT_OVERRIDES: Partial<Record<PrizeTierKey, string>> = {
+  "2nd": "₹30,00,000 (Bhagyathara, Sthree Sakthi, Dhanalekshmi, Karunya Plus, Suvarna Keralam); ₹25,00,000 (Samrudhi, Karunya)",
+  "3rd": "₹5,00,000 (six weekly draws); ₹10,00,000 (Karunya only)",
+};
+
+const TIER_MATCH_RULE: Record<PrizeTierKey, string> = {
+  "1st": "Series letters and all six digits",
+  "2nd": "Series letters and all six digits",
+  "3rd": "Series letters and all six digits",
+  "4th": "Last four digits",
+  "5th": "Last four digits",
+  "6th": "Last four digits",
+  "7th": "Last four digits",
+  "8th": "Last four digits",
+  "9th": "Last four digits",
+  consolation: "Same six digits as the 1st prize, in any other series",
+};
+
+/** 1st to 9th in order, consolation last. */
+const WEEKLY_PRIZE_ROWS = [
+  ...PRIZE_TIERS.filter(({ key }) => key !== "consolation"),
+  ...PRIZE_TIERS.filter(({ key }) => key === "consolation"),
+].map(({ key, label, defaultAmount }) => ({
+  key,
+  label,
+  amount: TIER_AMOUNT_OVERRIDES[key] ?? formatTierAmount(defaultAmount),
+  match: TIER_MATCH_RULE[key],
+}));
+
+const cellSx = { padding: "10px 12px", borderBottom: "1px solid #F1F5F9", verticalAlign: "top" } as const;
 
 const DAY_ORDER: Record<string, number> = {
   monday: 1,
@@ -38,23 +84,23 @@ export default function GuidePage() {
         const data = await fetchLotteriesFromApi();
         if (data.length > 0) {
           const mapped = data
-            .filter((d: any) => !d.is_bumper && !d.day?.toLowerCase().startsWith("bumper"))
-            .map((d: any) => ({
+            .filter((d) => !d.is_bumper && !d.day?.toLowerCase().startsWith("bumper"))
+            .map((d) => ({
               day: d.day,
               name: d.name,
-              nameMl: d.name_ml || d.name,
+              nameMl: d.name_ml ?? d.name,
               code: d.code,
               is_bumper: d.is_bumper ?? false,
             }))
-            .sort((a: any, b: any) => {
-              const orderA = DAY_ORDER[a.day.toLowerCase()] || 99;
-              const orderB = DAY_ORDER[b.day.toLowerCase()] || 99;
+            .sort((a, b) => {
+              const orderA = DAY_ORDER[a.day.toLowerCase()] ?? 99;
+              const orderB = DAY_ORDER[b.day.toLowerCase()] ?? 99;
               return orderA - orderB;
             });
           setLotteriesList(mapped);
         }
-      } catch (e) {
-        console.warn("Guide page loading error:", e);
+      } catch (err: unknown) {
+        console.warn("Guide page loading error:", err instanceof Error ? err.message : String(err));
       }
     }
     loadGuideLotteries();
@@ -86,8 +132,8 @@ export default function GuidePage() {
             lineHeight: 1.6,
           }}
         >
-          Your comprehensive guide to rules, schedule, prizes, verification
-          tips, and strategies for Kerala State Lotteries.
+          The weekly prize structure from 1st to 9th prize, the draw schedule,
+          the main rules and where to read them in full.
         </Typography>
       </Box>
 
@@ -122,10 +168,9 @@ export default function GuidePage() {
               variant="body1"
               sx={{ color: "#4B5563", mb: 3, lineHeight: 1.7 }}
             >
-              Established in 1967 by the Finance Department of Kerala, it is
-              India's first and most trusted government-run lottery system.
-              Designed to generate non-tax revenue for state development
-              projects and provide employment to thousands of lottery agents.
+              Kerala State Lotteries began in 1967 and is one of the oldest
+              state-run lotteries in India. It raises revenue for the state and
+              provides work for thousands of lottery agents and sellers.
             </Typography>
 
             <Typography
@@ -140,7 +185,7 @@ export default function GuidePage() {
                 "Physical Tickets: Sales are strictly physical within the state of Kerala.",
                 "No Online Sales: Any online sale or digital representation is illegal and unauthorized.",
                 "Non-transferable: Tickets cannot be transferred, and the original physical ticket must be produced to claim a prize.",
-                "Result Gazette: The official government Gazette published by the State Lotteries Department is the final authority.",
+                "Result Gazette: The result published in the Kerala Gazette is the final authority, not this website.",
               ].map((item, index) => (
                 <ListItem
                   key={index}
@@ -284,7 +329,7 @@ export default function GuidePage() {
                       variant="body2"
                       sx={{ fontWeight: 800, color: "#111827" }}
                     >
-                      {bumper.name} ({bumper.code})
+                      {bumper.name}
                     </Typography>
                   </Box>
                 </Grid>
@@ -293,6 +338,113 @@ export default function GuidePage() {
           </Paper>
         </Grid>
       </Grid>
+
+      {/* Weekly prize structure (1st to 9th + consolation) */}
+      <Paper
+        component="section"
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 4,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#FFFFFF",
+        }}
+      >
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 1.5 }}>
+          Kerala Lottery Prize Structure (1st to 9th Prize)
+        </Typography>
+        <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 2 }}>
+          All seven weekly lotteries cost <strong>₹50</strong> (₹35.714 plus 40% GST) and pay a{" "}
+          <strong>₹1 crore</strong> first prize. Tickets are issued in 12 series. The 2nd and 3rd prizes
+          differ between lotteries, as shown below. Bumper lotteries have their own, larger prize lists.
+        </Typography>
+        <Box sx={{ overflowX: "auto", mb: 2 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem", textAlign: "left" }}>
+            <caption style={{ captionSide: "bottom", textAlign: "left", paddingTop: 8, color: "#6B7280", fontSize: "0.8rem" }}>
+              Weekly prize structure as notified by the Government of Kerala in November 2025 (G.O.(P) Nos.
+              186–192/2025/TAXES). Source:{" "}
+              <a href={SOURCES.prizeStructure} target="_blank" rel="noopener noreferrer">
+                Directorate of Kerala State Lotteries, prize structure
+              </a>
+              . Always check the result sheet for your draw.
+            </caption>
+            <thead>
+              <tr style={{ borderBottom: "2px solid #E5E7EB", color: "#0B3C5D" }}>
+                <th scope="col" style={{ padding: "10px 12px" }}>Prize</th>
+                <th scope="col" style={{ padding: "10px 12px" }}>Amount</th>
+                <th scope="col" style={{ padding: "10px 12px" }}>What must match</th>
+              </tr>
+            </thead>
+            <tbody>
+              {WEEKLY_PRIZE_ROWS.map(({ key, label, amount, match }) => (
+                <tr key={key}>
+                  <th scope="row" style={{ ...cellSx, fontWeight: 700, color: "#111827" }}>{label}</th>
+                  <td style={{ ...cellSx, fontWeight: 600, color: "#0B3C5D" }}>{amount}</td>
+                  <td style={{ ...cellSx, color: "#374151" }}>{match}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Box>
+        <Typography variant="body2" sx={{ color: "#4B5563", lineHeight: 1.75 }}>
+          Prizes above ₹10,000 have 30% TDS and the agent&apos;s 10% commission taken off before payment.
+          See the <Link href="/claim">claim guide</Link> for where to claim and a worked tax example.
+        </Typography>
+      </Paper>
+
+      {/* Rules */}
+      <Paper
+        component="section"
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 4,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#F9FAFB",
+        }}
+      >
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 1.5 }}>
+          Rules
+        </Typography>
+        <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 1.5 }}>
+          Kerala&apos;s paper lotteries are run under the{" "}
+          <a href={SOURCES.act1998} target="_blank" rel="noopener noreferrer">
+            Lotteries (Regulation) Act, 1998
+          </a>{" "}
+          (Central Act 17 of 1998) and the{" "}
+          <a href={SOURCES.rulesPdf} target="_blank" rel="noopener noreferrer">
+            Kerala Paper Lotteries (Regulation) Rules, 2005
+          </a>{" "}
+          (S.R.O. No. 372/2005), last amended by S.R.O. No. 1197/2024. The main points for ticket holders:
+        </Typography>
+        <List dense>
+          {[
+            "Prize-winning tickets must be surrendered, in original, within 90 days of the draw date (rule 9).",
+            "Write your name and address on the back of a winning ticket. Joint claims need a notarised affidavit.",
+            "Results are published in the Kerala Gazette and on the Directorate's website. The Gazette is final.",
+            "Prize money is paid after the ticket's security features are checked. Doubtful tickets may be sent for a lab report.",
+          ].map((item) => (
+            <ListItem key={item} disableGutters sx={{ alignItems: "flex-start", py: 0.5 }}>
+              <ListItemIcon sx={{ minWidth: 28, mt: 0.25 }}>
+                <CheckCircleIcon sx={{ color: "#0B3C5D", fontSize: 16 }} />
+              </ListItemIcon>
+              <ListItemText
+                primary={item}
+                slotProps={{ primary: { sx: { fontWeight: 500, color: "#374151", fontSize: "0.9rem" } } }}
+              />
+            </ListItem>
+          ))}
+        </List>
+        <Typography variant="body2" sx={{ color: "#6B7280", lineHeight: 1.7, mt: 1 }}>
+          Full text: the Directorate&apos;s{" "}
+          <a href={SOURCES.actsAndRules} target="_blank" rel="noopener noreferrer">
+            Acts and Rules page
+          </a>{" "}
+          (statelottery.kerala.gov.in).
+        </Typography>
+      </Paper>
 
       {/* Statutory Rules, Series Matching & Damaged Ticket Rules */}
       <Paper
@@ -306,7 +458,7 @@ export default function GuidePage() {
         }}
       >
         <Typography variant="h5" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 2 }}>
-          Kerala Paper Lotteries (Regulation) Rules, 2005: Series Matching &amp; Ticket Safety
+          Series Matching &amp; Ticket Safety
         </Typography>
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 6 }}>
@@ -322,13 +474,13 @@ export default function GuidePage() {
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#111827", mb: 1 }}>
-              Damaged, Soiled, or Lost Tickets &amp; 30-Day Surrender Window
+              Damaged, Soiled, or Lost Tickets
             </Typography>
             <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 1.5 }}>
-              Under the <strong>Kerala Paper Lotteries (Regulation) Rules, 2005</strong> and notification <strong>S.R.O. No. 34/2005</strong>, valid tickets exist strictly as physical paper tickets sold offline within Kerala. Photocopies, WhatsApp screenshots, or laminated/altered tickets are invalid. If a winning ticket is accidentally torn or soiled, the barcode and security imprint must remain intact; severely damaged tickets require formal forensic verification by the Directorate before any payout is approved.
+              Kerala lottery tickets are paper tickets sold within Kerala. Photocopies, WhatsApp screenshots, and laminated or altered tickets are not accepted. If a winning ticket is torn or soiled, its security features must still be readable. Under rule 9 of the Kerala Paper Lotteries (Regulation) Rules, 2005, a doubtful ticket may be sent for a security lab report, and the winner pays any fee for that check.
             </Typography>
             <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
-              Always sign your full name and address on the reverse of a winning ticket immediately and surrender it within <strong>30 days</strong> of the draw date—after cross-checking your number against the official printed <strong>Kerala Government Gazette</strong>.
+              Write your full name and address on the back of a winning ticket straight away. Surrender it within <strong>90 days</strong> of the draw date, after checking your number against the result in the <strong>Kerala Gazette</strong>.
             </Typography>
           </Grid>
         </Grid>

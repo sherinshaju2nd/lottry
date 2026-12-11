@@ -53,7 +53,7 @@ const LOTTERY_PRIZES: Record<string, string> = {
   KR: "₹1,00,00,000 (₹1 Crore)",
   SM: "₹1,00,00,000 (₹1 Crore)",
   BR: "₹30,00,00,000 (₹30 Crore)",
-  XN: "₹20,00,00,000 (₹20 Crore)",
+  XN: "₹25,00,00,000 (₹25 Crore)",
   SB: "₹10,00,00,000 (₹10 Crore)",
   VB: "₹12,00,00,000 (₹12 Crore)",
   MB: "₹10,00,00,000 (₹10 Crore)",

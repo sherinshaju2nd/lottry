@@ -9,6 +9,7 @@ import {
   getLotteryUrl,
 } from "@/lib/supabase";
 import { getIndexCutoffDate, getTodayIST } from "@/lib/drawIndexing";
+import { getChartSitemapPaths } from "@/lib/chartData";
 
 /**
  * XML sitemap as a plain Route Handler (same pattern as /feed.xml).
@@ -33,6 +34,7 @@ interface SitemapEntry {
 
 const STATIC_PATHS = [
   "/lotteries",
+  "/kerala-lottery-tax-calculator",
   "/kerala-lottery-app",
   "/claim",
   "/guide",
@@ -80,11 +82,15 @@ const buildEntries = async (): Promise<SitemapEntry[]> => {
   const todayMidnightIST = new Date(`${today}T00:00:00+05:30`);
 
   // Weekly draws inside the index window + every bumper draw (bumpers never leave the index).
-  const [recentDraws, bumperDraws, upcomingBumpers, articles] = await Promise.all([
+  const [recentDraws, bumperDraws, upcomingBumpers, articles, chartPaths] = await Promise.all([
     fetchDrawResultsForSitemap(undefined, getIndexCutoffDate(today)),
     fetchDrawResultsForSitemap(undefined, undefined, BUMPER_CODES),
     getAnnouncedBumperDraws(today),
     fetchArticlesForSitemap(),
+    getChartSitemapPaths().catch((err: unknown) => {
+      console.error("[sitemap] chart paths failed:", err instanceof Error ? err.message : String(err));
+      return [];
+    }),
   ]);
   const draws = [...recentDraws, ...bumperDraws];
 
@@ -136,6 +142,7 @@ const buildEntries = async (): Promise<SitemapEntry[]> => {
     ...ALL_LOTTERIES.map(({ code }) => ({ url: `${BASE_URL}${getLotteryUrl(code)}`, lastModified: newestByCode[code] })),
     ...upcomingEntries,
     ...drawEntries,
+    ...chartPaths.map(({ path, lastModified }) => ({ url: `${BASE_URL}${path}`, lastModified: toDate(lastModified ? `${lastModified}T16:00:00+05:30` : undefined) })),
     ...STATIC_PATHS.map((path) => ({ url: `${BASE_URL}${path}` })),
     { url: `${BASE_URL}/blog`, lastModified: listingLastModified },
     ...articleEntries,

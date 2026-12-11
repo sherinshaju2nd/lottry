@@ -7,6 +7,7 @@ import {
   getCachedPostponedDraws,
 } from "@/lib/drawCache";
 import { formatDrawDateDotted, formatDrawDateLong, getExpectedDrawCode } from "@/lib/drawIndexing";
+import { getPrizeTierStatus } from "@/lib/liveStatus";
 
 /**
  * Today's homepage SEO package (title, description, JSON-LD inputs), shared by the root layout's
@@ -193,10 +194,28 @@ const PUBLISHER = {
  * Only types Google can use are kept: BroadcastEvent without a VideoObject and a
  * MobileApplication without ratings were dropped (both report as invalid items).
  */
-export const buildHomeJsonLd = (seo: TodaySEOData, now: Date = new Date()): Record<string, unknown>[] => {
+export const buildHomeJsonLd = (
+  seo: TodaySEOData,
+  now: Date = new Date(),
+  /** When the draw data was last refreshed (result sync); defaults to now. */
+  updatedAt: string = now.toISOString(),
+): Record<string, unknown>[] => {
   const drawTime = seo.isBumper ? "14:00:00" : "15:00:00";
   const firstTicket = seo.drawResult?.first?.ticket?.trim();
   const dayStart = `${seo.isoDate}T00:00:00+05:30`;
+  const published = seo.drawResult?.created_at ?? dayStart;
+  // One update per prize tier published so far, newest (lowest) tier first.
+  const tierUpdates = getPrizeTierStatus(seo.drawResult)
+    .filter(({ announced }) => announced)
+    .map(({ key, label, tickets }) => ({
+      "@type": "BlogPosting",
+      headline: `${seo.lotteryName} ${seo.lotteryCode} ${label}: ${key === "1st" || tickets.length <= 3 ? tickets.join(", ") : `${tickets.length} winning numbers`}`,
+      articleBody: `${label} winning numbers for ${seo.lotteryName} ${seo.lotteryCode} (${seo.formattedDate}): ${tickets.slice(0, 40).join(", ")}`,
+      datePublished: published,
+      dateModified: updatedAt,
+      author: { "@id": `${SITE_URL}/#organization` },
+    }))
+    .reverse();
 
   return [
     {
@@ -223,23 +242,28 @@ export const buildHomeJsonLd = (seo: TodaySEOData, now: Date = new Date()): Reco
       description: seo.description,
       url: SITE_URL,
       inLanguage: "en-IN",
-      about: { "@type": "Event", name: `Kerala State Lottery ${seo.lotteryName} draw`, startDate: `${seo.isoDate}T${drawTime}+05:30` },
+      about: {
+        "@type": "Event",
+        name: `Kerala State Lottery ${seo.lotteryName} draw`,
+        startDate: `${seo.isoDate}T${drawTime}+05:30`,
+        location: { "@type": "Place", name: "Gorky Bhavan", address: "Near Bakery Junction, Thiruvananthapuram, Kerala" },
+      },
       coverageStartTime: dayStart,
       coverageEndTime: `${seo.isoDate}T23:59:59+05:30`,
       datePublished: dayStart,
-      dateModified: now.toISOString(),
+      dateModified: updatedAt,
       author: { "@id": `${SITE_URL}/#organization` },
       publisher: PUBLISHER,
       image: [`${SITE_URL}/og-image.png`],
-      liveBlogUpdate: [
+      liveBlogUpdate: tierUpdates.length > 0 ? tierUpdates : [
         {
           "@type": "BlogPosting",
           headline: firstTicket
             ? `${seo.lotteryName} ${seo.lotteryCode} result ${seo.formattedDate}: 1st prize ${firstTicket}`
             : `${seo.lotteryName} ${seo.lotteryCode} draw ${seo.formattedDate} — live from ${seo.isBumper ? "2" : "3"} PM`,
           articleBody: seo.description,
-          datePublished: seo.drawResult?.created_at ?? dayStart,
-          dateModified: now.toISOString(),
+          datePublished: published,
+          dateModified: updatedAt,
           author: { "@id": `${SITE_URL}/#organization` },
         },
       ],
@@ -279,7 +303,7 @@ export const buildHomeJsonLd = (seo: TodaySEOData, now: Date = new Date()): Reco
           name: "How long do I have to claim a Kerala Lottery prize?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Winning tickets must be surrendered within 30 days of the draw at a District Lottery Office or the Directorate of State Lotteries, with ID proof.",
+            text: "Winning tickets must be surrendered within 90 days of the draw (Kerala Paper Lotteries Rules as amended in 2024) at a District Lottery Office or the Directorate of State Lotteries, with ID proof.",
           },
         },
       ],

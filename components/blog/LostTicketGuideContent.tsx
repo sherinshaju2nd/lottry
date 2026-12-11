@@ -54,7 +54,7 @@ const CLAIM_RULES = [
   { label: "Photocopy", text: "A copy of both sides of the ticket may be required as a supporting document." },
   {
     label: "Claim deadline",
-    text: "Prize claims are generally required within 30 days of the draw. Certain delayed claims may be considered under the applicable rules with the approval of authorised officials.",
+    text: "Prize claims are required within 90 days of the draw (since the 2024 rules amendment). Certain delayed claims may be considered under the applicable rules with the approval of authorised officials.",
   },
 ];
 

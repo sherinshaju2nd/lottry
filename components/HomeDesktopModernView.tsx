@@ -904,10 +904,11 @@ export default function HomeDesktopModernView({
               </Button>
             </Box>
 
-            {/* Main Heading */}
+            {/* Main Heading. An <h2> on purpose: both homepage views are in the HTML (CSS shows one),
+                and the mobile view (what Google indexes) carries the page's single <h1>. */}
             <Typography
               variant="h2"
-              component="h1"
+              component="h2"
               suppressHydrationWarning
               sx={{
                 fontWeight: 900,

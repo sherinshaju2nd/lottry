@@ -55,6 +55,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
   const paths = [
     "/",
     "/kerala-lottery-result-yesterday",
+    "/chart",
     "/sitemap.xml",
     "/feed.xml",
     "/lotteries",

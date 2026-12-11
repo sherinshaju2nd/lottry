@@ -30,7 +30,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "How long is the statutory prize claim window?",
-    a: "Under the Kerala Paper Lotteries (Regulation) Rules, 2005, original winning tickets must be surrendered within 30 days of the draw date. Late claims up to 90 days require formal justification and are accepted strictly at the discretion of the Director of State Lotteries.",
+    a: "Under the Kerala Paper Lotteries (Regulation) Rules, 2005, as amended in December 2024, original winning tickets must be surrendered within 90 days of the draw date. A late claim of ₹1 lakh or more made within a further 60 days may still be paid at the Government's discretion.",
   },
   {
     q: "Where do I claim my winning ticket based on the prize amount?",
@@ -50,7 +50,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "Can residents of other Indian states or NRIs claim a Kerala lottery prize?",
-    a: "Yes, provided the physical paper ticket was legally purchased in person within Kerala and is surrendered in original within the 30-day deadline with valid PAN, passport/ID, and Indian bank account details (or NRO/bank routing as permitted by RBI and Income Tax rules).",
+    a: "Yes, provided the physical paper ticket was legally purchased in person within Kerala and is surrendered in original within the 90-day deadline with valid PAN, passport/ID, and Indian bank account details (or NRO/bank routing as permitted by RBI and Income Tax rules).",
   },
   {
     q: "Is Kerala Lottery Results Today affiliated with the Government of Kerala?",

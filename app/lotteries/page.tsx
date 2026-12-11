@@ -37,7 +37,7 @@ const LOTTERY_PRIZE_DEFAULTS: Record<string, { prize: string; price: string }> =
   SK: { prize: "₹1 Crore", price: "₹50" },
   KR: { prize: "₹1 Crore", price: "₹50" },
   SM: { prize: "₹1 Crore", price: "₹50" },
-  XN: { prize: "₹20 Crore", price: "₹400" },
+  XN: { prize: "₹25 Crore", price: "₹450" },
   SB: { prize: "₹10 Crore", price: "₹250" },
   VB: { prize: "₹12 Crore", price: "₹300" },
   MB: { prize: "₹10 Crore", price: "₹250" },
@@ -570,7 +570,7 @@ export default function LotteriesPage() {
               Six Annual Bumper Draws &amp; Statutory Verification
             </Typography>
             <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75 }}>
-              Kerala&apos;s six seasonal bumpers—<strong>Christmas–New Year Bumper</strong>, <strong>Summer Bumper</strong>, <strong>Vishu Bumper</strong>, <strong>Monsoon Bumper</strong>, <strong>Thiruvonam Bumper</strong> (₹30 Crore top prize), and <strong>Pooja Bumper</strong>—feature ticket prices from ₹250 to ₹500. Under <strong>S.R.O. No. 34/2005</strong>, tickets are sold strictly as physical paper tickets offline within Kerala, and winning tickets must be verified in the Kerala Government Gazette and claimed within <strong>30 days</strong>.
+              Kerala&apos;s six seasonal bumpers—<strong>Christmas–New Year Bumper</strong>, <strong>Summer Bumper</strong>, <strong>Vishu Bumper</strong>, <strong>Monsoon Bumper</strong>, <strong>Thiruvonam Bumper</strong> (₹30 Crore top prize), and <strong>Pooja Bumper</strong>—feature ticket prices from ₹250 to ₹500. Under <strong>S.R.O. No. 34/2005</strong>, tickets are sold strictly as physical paper tickets offline within Kerala, and winning tickets must be verified in the Kerala Government Gazette and claimed within <strong>90 days</strong>.
             </Typography>
           </Grid>
         </Grid>

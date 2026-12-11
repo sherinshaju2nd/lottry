@@ -21,6 +21,18 @@ import GavelIcon from "@mui/icons-material/Gavel";
 import SecurityIcon from "@mui/icons-material/Security";
 import AiClaimCalculator from "@/components/AiClaimCalculator";
 
+/** Official sources, checked 11 Dec 2026. */
+const SOURCES = {
+  rulesPdf: "https://statelottery.kerala.gov.in/images/pdf/kerala_lottaries_rule.pdf",
+  actsAndRules: "https://statelottery.kerala.gov.in/index.php/act-rules",
+  prizeClaim: "https://statelottery.kerala.gov.in/index.php/prize-claim",
+  act1998: "https://meghalaya.gov.in/sites/default/files/acts/Regulation_Act_1998.pdf",
+} as const;
+
+/** The claim deadline, stated once and reused (rule 9(3)(a) and 9(10), as amended by S.R.O. No. 1197/2024). */
+const CLAIM_DEADLINE_TEXT =
+  "Surrender the original winning ticket within 90 days of the draw date. For a late claim of ₹1 lakh or more, made within 60 days after that period, the Government may still pay the prize at its discretion after examining the reason for the delay.";
+
 export default function ClaimPage() {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 4, sm: 6 } }}>
@@ -49,7 +61,7 @@ export default function ClaimPage() {
             fontSize: { xs: "0.95rem", sm: "1.1rem" },
           }}
         >
-          Official step-by-step procedure for verifying tickets, calculating TDS taxes, and claiming weekly and bumper prize winnings from the Directorate of Kerala State Lotteries.
+          A step-by-step guide to checking your ticket, working out TDS, and claiming weekly and bumper prizes from the Directorate of Kerala State Lotteries. This is an independent website; the rules linked below are the authority.
         </Typography>
       </Box>
 
@@ -100,7 +112,7 @@ export default function ClaimPage() {
                 🎟️ Buy Offline Only
               </Typography>
               <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.6 }}>
-                Always purchase physical paper tickets from government-authorized offline retail agents. The official ticket price is ₹50 per weekly draw ticket.
+                Buy paper tickets only from authorised lottery agents and sellers. A weekly draw ticket costs ₹50.
               </Typography>
             </Paper>
           </Grid>
@@ -141,7 +153,7 @@ export default function ClaimPage() {
                 <GavelIcon sx={{ color: "#0B3C5D" }} /> How to Claim Your Prize Money
               </Typography>
               <Typography variant="body2" sx={{ color: "#4B5563", lineHeight: 1.65 }}>
-                Winnings must be officially claimed within <strong>30 days</strong> from the draw date. Late claims (up to 90 days) are accepted only with a valid reason, at the Director&apos;s discretion. Sign the reverse of your winning physical ticket immediately upon checking results.
+                {CLAIM_DEADLINE_TEXT} Write your name and address on the back of the winning ticket as soon as you have checked the result.
               </Typography>
             </Box>
 
@@ -235,7 +247,7 @@ export default function ClaimPage() {
               <List>
                 {[
                   "Original Winning Ticket (signed on the back).",
-                  "Kerala Lottery Prize Claim Form and official declaration form.",
+                  "Prize claim form (FORM V under the Rules; not needed for prizes below ₹10,000).",
                   "Valid Photo Identity Proof (Aadhaar Card, PAN Card, Voter ID, or Passport).",
                   "Bank Account Passbook Copy with IFSC / cancelled cheque for direct electronic fund transfer.",
                   "Two passport size photos of the winner attested by a Gazetted Officer or Notary.",
@@ -321,9 +333,9 @@ export default function ClaimPage() {
               </Typography>
               <List>
                 {[
-                  "Cross-verify your numbers against the official Kerala Government Gazette publication before presenting your claim.",
+                  "Check your numbers against the result published in the Kerala Gazette before presenting your claim.",
                   "Keep your original winning ticket safe, dry, and undamaged. Torn or altered tickets are disqualified.",
-                  "Claims must be presented within 30 days from the draw date. Late claims (up to 90 days) are accepted only with a valid reason, at the Director's discretion.",
+                  CLAIM_DEADLINE_TEXT,
                 ].map((item, index) => (
                   <ListItem key={index} disableGutters sx={{ alignItems: "flex-start", py: 0.5 }}>
                     <ListItemIcon sx={{ minWidth: 28, mt: 0.25 }}>
@@ -388,12 +400,12 @@ export default function ClaimPage() {
                 <td style={{ padding: "10px 12px" }}>₹6,18,36,480 (37% Surcharge)</td>
               </tr>
               <tr style={{ borderBottom: "1px solid #F1F5F9" }}>
-                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹20 Crore (Xmas-NY)</td>
-                <td style={{ padding: "10px 12px" }}>₹2,00,00,000</td>
-                <td style={{ padding: "10px 12px" }}>₹18,00,00,000</td>
-                <td style={{ padding: "10px 12px" }}>₹5,40,00,000</td>
-                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹10,98,00,000 (25% Cap)</td>
-                <td style={{ padding: "10px 12px" }}>₹10,30,60,800 (37% Surcharge)</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹25 Crore (Xmas-NY 2026-27)</td>
+                <td style={{ padding: "10px 12px" }}>₹2,50,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹22,50,00,000</td>
+                <td style={{ padding: "10px 12px" }}>₹6,75,00,000</td>
+                <td style={{ padding: "10px 12px", fontWeight: 700, color: "#047857" }}>₹13,72,50,000 (25% Cap)</td>
+                <td style={{ padding: "10px 12px" }}>₹12,88,26,000 (37% Surcharge)</td>
               </tr>
               <tr>
                 <td style={{ padding: "10px 12px", fontWeight: 700 }}>₹30 Crore (Thiruvonam)</td>
@@ -407,7 +419,52 @@ export default function ClaimPage() {
           </table>
         </Box>
         <Typography variant="body2" sx={{ color: "#4B5563", lineHeight: 1.75 }}>
-          <strong>Bank Routing &amp; Joint Claims:</strong> Winners of prizes above ₹1,00,000 may surrender their signed original ticket either directly at the Directorate of State Lotteries (Vikas Bhavan, Thiruvananthapuram) or through any nationalized, scheduled, state, or district co-operative bank with an authorization letter. For group or syndicate tickets, all co-owners must nominate one representative on stamped legal authorization paper before submission, and payouts are credited electronically via NEFT/RTGS after TDS verification.
+          <strong>Bank Routing &amp; Joint Claims:</strong> Winners of prizes above ₹1,00,000 may surrender their signed original ticket at the Directorate of State Lotteries (Vikas Bhavan, Thiruvananthapuram) or through a nationalised bank, scheduled commercial bank, Kerala Bank or urban co-operative bank, with the winner&apos;s authorisation. For a ticket bought jointly, each winner is paid into their own bank account after a joint affidavit (FORM VI) attested by a notary is submitted. Winners from outside Kerala also need a notarised affidavit in FORM VII.
+        </Typography>
+      </Paper>
+
+      {/* Sources */}
+      <Paper
+        component="section"
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          mt: 4,
+          borderRadius: "16px",
+          border: "1px solid #E5E7EB",
+          bgcolor: "#F9FAFB",
+        }}
+      >
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 1.5 }}>
+          Sources
+        </Typography>
+        <Typography variant="body2" sx={{ color: "#374151", lineHeight: 1.75, mb: 1 }}>
+          The claim rules on this page come from rule 9 of the Kerala Paper Lotteries (Regulation) Rules, 2005,
+          as amended by the Kerala Paper Lotteries (Regulation) Amendment Rules, 2024 (S.R.O. No. 1197/2024,
+          Kerala Gazette, 30 December 2024). That amendment replaced the old 30-day limit with 90 days.
+        </Typography>
+        <List dense>
+          {[
+            { href: SOURCES.rulesPdf, label: "Kerala Paper Lotteries (Regulation) Rules, 2005, with amendments (PDF, Directorate of Kerala State Lotteries)" },
+            { href: SOURCES.actsAndRules, label: "Acts and Rules page, Directorate of Kerala State Lotteries" },
+            { href: SOURCES.prizeClaim, label: "Prize claim page, Directorate of Kerala State Lotteries" },
+            { href: SOURCES.act1998, label: "Lotteries (Regulation) Act, 1998 (Central Act 17 of 1998), full text (PDF)" },
+          ].map(({ href, label }) => (
+            <ListItem key={href} disableGutters sx={{ py: 0.25 }}>
+              <ListItemText
+                primary={
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {label}
+                  </a>
+                }
+                slotProps={{ primary: { sx: { fontSize: "0.875rem" } } }}
+              />
+            </ListItem>
+          ))}
+        </List>
+        <Typography variant="body2" sx={{ color: "#6B7280", lineHeight: 1.7, mt: 1 }}>
+          Tax figures use the 30% rate on lottery winnings plus surcharge and 4% cess. Check the current
+          income-tax provisions or ask a tax adviser before filing.
         </Typography>
       </Paper>
     </Container>

@@ -7,6 +7,7 @@ import {
   getLotteryLogo,
   getLotteryLogoAlt,
   resolveLotteryDisplayMeta,
+  type StructuredDrawResult,
 } from "@/lib/supabase";
 import {
   getCachedDrawDates,
@@ -33,6 +34,43 @@ const getLotteryMeta = cache(getCachedLotteryByCode);
 export const revalidate = 86400;
 export const dynamicParams = true;
 export const generateStaticParams = async (): Promise<{ code: string; date: string }[]> => [];
+
+const OFFICIAL_RESULTS_URL = "https://statelottery.kerala.gov.in/index.php/lottery-result-view";
+
+const isKnown = (value?: string | null): value is string =>
+  Boolean(value?.trim()) && !/^(n\/a|nan|na|-|null|pending)$/i.test(value?.trim() ?? "");
+
+/**
+ * Server-rendered winner facts and the official source for this draw: the details that make a
+ * dated result page more than a copy of the prize list (and that crawlers see without JS).
+ */
+const WinnerDetails = ({ draw, lotteryName }: { draw: StructuredDrawResult; lotteryName: string }) => {
+  const { ticket, location, agent, agency_no: agencyNo } = draw.first ?? {};
+  const hasTicket = isKnown(ticket);
+  return (
+    <section
+      aria-labelledby="winner-details-heading"
+      style={{ maxWidth: 896, margin: "0 auto 32px", padding: "0 16px", color: "#1E293B", lineHeight: 1.6 }}
+    >
+      <h2 id="winner-details-heading" style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0F172A", margin: "0 0 8px" }}>
+        {lotteryName} {draw.draw_code} 1st prize winner details
+      </h2>
+      <ul style={{ margin: "0 0 8px", paddingLeft: 20 }}>
+        <li>1st prize ticket: {hasTicket ? ticket : "not published yet"}</li>
+        {isKnown(location) && <li>Sold at: {location}</li>}
+        {isKnown(agent) && <li>Selling agent: {agent}{isKnown(agencyNo) ? ` (agency no. ${agencyNo})` : ""}</li>}
+      </ul>
+      <p style={{ margin: 0 }}>
+        Verify this result against the official list on the{" "}
+        <a href={OFFICIAL_RESULTS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "#0B3C5D", fontWeight: 700 }}>
+          Directorate of Kerala State Lotteries results page
+        </a>{" "}
+        and the Kerala Government Gazette before claiming. This site is independent and not affiliated with the
+        Government of Kerala.
+      </p>
+    </section>
+  );
+};
 
 interface PageProps {
   params: Promise<{ code: string; date: string }>;
@@ -361,7 +399,7 @@ export default async function DedicatedLotteryDateDetailsPage({
         name: `How to claim Kerala lottery prize money?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `Winning tickets up to ₹1,00,000 can be claimed from District Lottery Offices. Prizes above ₹1,00,000 must be submitted to the Directorate of State Lotteries or Nationalized Banks with original ticket, valid ID proofs (Aadhaar, PAN), and passport-size photos within 30 days of the draw.`,
+          text: `Winning tickets up to ₹1,00,000 can be claimed from District Lottery Offices. Prizes above ₹1,00,000 must be submitted to the Directorate of State Lotteries or Nationalized Banks with original ticket, valid ID proofs (Aadhaar, PAN), and passport-size photos within 90 days of the draw.`,
         },
       },
     ],
@@ -400,6 +438,7 @@ export default async function DedicatedLotteryDateDetailsPage({
           lotterySlug={lotterySlug}
         />
       )}
+      {drawResult && <WinnerDetails draw={drawResult} lotteryName={lotteryInfo.name} />}
     </>
   );
 }

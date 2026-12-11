@@ -98,7 +98,7 @@ export default function SearchLayout({
         name: "What is the deadline to claim a winning Kerala lottery ticket after checking results?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Under the Kerala Paper Lotteries (Regulation) Rules, 2005, original winning tickets must be surrendered within 30 days of the draw date at an authorized shop (up to ₹5,000), District Lottery Office (₹5,001 to ₹1,00,000), or the Directorate of State Lotteries in Thiruvananthapuram (above ₹1,00,000).",
+          text: "Under the Kerala Paper Lotteries (Regulation) Rules, 2005, original winning tickets must be surrendered within 90 days of the draw date at an authorized shop (up to ₹5,000), District Lottery Office (₹5,001 to ₹1,00,000), or the Directorate of State Lotteries in Thiruvananthapuram (above ₹1,00,000).",
         },
       },
     ],
