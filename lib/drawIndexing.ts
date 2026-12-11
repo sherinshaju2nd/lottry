@@ -5,8 +5,14 @@
  */
 
 const WEEKLY_LOOKAHEAD_DAYS = 7;
-/** Result pages older than this many days get `noindex, follow` and drop out of the sitemap. */
-export const INDEX_WINDOW_DAYS = 60;
+/**
+ * Weekly result pages older than this many days get `noindex, follow` and drop out of the sitemap.
+ * Was 60: that de-indexed pages still earning clicks (people check old tickets for months).
+ * Bumper results are never put out of the index (see isIndexableDrawPage): "thiruvonam bumper
+ * 2026 result" is searched long after the draw, and /thiruvonam-bumper/2026-09-26 was the site's
+ * #2 page by clicks when the 60-day rule switched it to noindex.
+ */
+export const INDEX_WINDOW_DAYS = 180;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export const getTodayIST = (): string =>
@@ -31,6 +37,8 @@ interface IndexableDrawInput {
   announcedDrawDate?: string | null;
   hasResult: boolean;
   isPostponed: boolean;
+  /** Bumper draws: a published result stays indexable forever (evergreen search demand). */
+  isBumper?: boolean;
   today?: string;
 }
 
@@ -40,9 +48,11 @@ export const isIndexableDrawPage = ({
   announcedDrawDate,
   hasResult,
   isPostponed,
+  isBumper = false,
   today = getTodayIST(),
 }: IndexableDrawInput): boolean => {
-  // Old results: keep links followable but out of the index, even when a result exists
+  if (isBumper && hasResult) return true;
+  // Old weekly results: keep links followable but out of the index, even when a result exists
   if (isBeyondIndexWindow(date, today)) return false;
   if (hasResult || isPostponed || date === today) return true;
   if (date < today) return false; // past date with no published result
@@ -62,6 +72,31 @@ export const formatDrawDateLong = (isoDate: string): string =>
     year: "numeric",
     timeZone: "UTC",
   });
+
+/**
+ * Draw number of a weekly draw that has no result yet: the lottery's previous draw code + 1
+ * (KR-778 on 05.12 → KR-779 on 12.12). Only trusted when the previous draw is a plain
+ * "{CODE}-{n}" of the same lottery within the last 8 days; otherwise returns null and callers
+ * fall back to the bare code (KR).
+ */
+export const getExpectedDrawCode = (
+  lotteryCode: string,
+  date: string,
+  previousDraws: ReadonlyArray<{ draw_code?: string | null; draw_date: string }>,
+): string | null => {
+  const previous = previousDraws.find(({ draw_date }) => draw_date < date);
+  const match = previous?.draw_code?.trim().toUpperCase().match(/^([A-Z]{2})-(\d{1,4})$/);
+  if (!previous || !match || match[1] !== lotteryCode.toUpperCase()) return null;
+  const gap = daysBetween(previous.draw_date, date);
+  if (gap < 1 || gap > 8) return null;
+  return `${match[1]}-${Number(match[2]) + 1}`;
+};
+
+/** "2026-12-11" → "11.12.2026" — the date format people type in "kerala lottery result 11.12.2026". */
+export const formatDrawDateDotted = (isoDate: string): string => {
+  const [year = "", month = "", day = ""] = isoDate.split("-");
+  return `${day}.${month}.${year}`;
+};
 
 /** "2026-11-28" → "28 Nov" */
 export const formatDrawDateShort = (isoDate: string): string =>

@@ -15,12 +15,12 @@ import { formatDrawDateLong } from "@/lib/drawIndexing";
 export const revalidate = 3600;
 
 const PAGE_URL = "https://www.keralalotteryresultstoday.in/lotteries";
-const TITLE = "All Kerala Lotteries: Weekly & Bumper Draw Schedule, Ticket Prices and Prizes";
+const TITLE = "Kerala Lottery Schedule 2026: Day-Wise Draws, Prizes & Ticket Price";
 const DESCRIPTION =
   "Every Kerala State lottery in one place: the 7 weekly draws (day, 3 PM draw, ₹50 ticket, first prize) and the 6 bumper lotteries (season, ticket price, jackpot), with links to each lottery's latest result.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
   openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: "Kerala Lottery Result Today", type: "website" },

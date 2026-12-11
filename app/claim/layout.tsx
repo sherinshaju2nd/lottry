@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "How to Claim Prize Money Guide",
+  title: { absolute: "How to Claim Kerala Lottery Prize: Documents, Time Limit & Tax" },
   description:
-    "Step-by-step guide on how to claim Kerala State Lottery prizes. Learn the claim process, required documents, bank procedures, and office locations.",
+    "How to claim a Kerala lottery prize step by step: where to submit the ticket, documents and ID needed, claim time limit, bank process and tax (TDS) deducted.",
   alternates: {
     canonical: "https://www.keralalotteryresultstoday.in/claim",
   },
   openGraph: {
-    title: "How to Claim Kerala Lottery Prize Money Guide",
+    title: "How to Claim Kerala Lottery Prize: Documents, Time Limit & Tax",
     description:
       "Step-by-step guide on how to claim Kerala State Lottery prizes. Learn the claim process, required documents, and office locations.",
     url: "https://www.keralalotteryresultstoday.in/claim",

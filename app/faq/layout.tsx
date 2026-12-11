@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { FAQ_ITEMS } from "./faqData";
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions (FAQ)",
+  title: { absolute: "Kerala Lottery FAQ: Result Time, Ticket Check, Claim & Tax" },
   description:
     "Find answers to frequently asked questions about Kerala Lottery draws, timings, ticket purchase rules, tax rates, prize claims, and result timings.",
   alternates: {
     canonical: "https://www.keralalotteryresultstoday.in/faq",
   },
   openGraph: {
-    title: "Kerala Lottery Frequently Asked Questions FAQ",
+    title: "Kerala Lottery FAQ: Result Time, Ticket Check, Claim & Tax",
     description:
       "Find answers to frequently asked questions about Kerala Lottery draws, timings, ticket purchase rules, tax rates, and prize claims.",
     url: "https://www.keralalotteryresultstoday.in/faq",

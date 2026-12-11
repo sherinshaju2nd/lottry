@@ -12,6 +12,7 @@ import { getCachedDrawHistory, getCachedLotteryByCode } from "@/lib/drawCache";
 import { getLotteryEditorialContent } from "@/lib/lotteryEditorialData";
 import LotteryDetailsClient from "./LotteryDetailsClient";
 import { cache } from "react";
+import { formatDrawDateDotted } from "@/lib/drawIndexing";
 
 // ISR: each lottery page is rendered on its first visit and then served from the cache.
 // It is re-rendered only when a result changes (revalidatePath in lib/drawRevalidation.ts)
@@ -96,17 +97,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const absoluteLogoUrl = `${baseUrl}${logoUrl}`;
   const ogImageUrl = `${baseUrl}/og-image.png`;
 
-  // Dynamic Title matching the user's specification:
-  // H1: Bhagyathara Lottery Result Today: (Date) ഭാഗ്യധാര (BT)
-  const title = formattedDate
-    ? `${lotteryInfo.name} Lottery Result Today: ${formattedDate} ${editorial.nameMl} (${lotteryInfo.code})`
-    : `${lotteryInfo.name} Lottery Result Today ${editorial.nameMl} (${lotteryInfo.code}) - Official Draw`;
+  // Title: name + "Result Today" + draw code + dotted date ("Bhagyathara Lottery Result Today BT-83
+  // (07.12.2026)"), which is how people search ("BT-83 result", "result 07.12.2026"). Before a
+  // bumper draw the title announces the draw date instead of claiming a result "today".
+  const latestDraw = drawHistory?.[0];
+  const isUpcomingBumper = Boolean(lotteryInfo.is_bumper && isConfirmedUpcoming && latestDraw?.draw_date !== dbMeta?.draw_date);
+  const drawCode = isUpcomingBumper ? "" : latestDraw?.draw_code?.trim() || lotteryInfo.code;
+  const dottedDate = latestDrawDate ? formatDrawDateDotted(latestDrawDate) : "";
+  const latestTicket = isUpcomingBumper ? "" : latestDraw?.first?.ticket?.trim() ?? "";
+  const drawTime = dbMeta?.draw_time || (lotteryInfo.is_bumper ? "2:00 PM" : "3:00 PM");
 
-  const description = `Check official Kerala State ${lotteryInfo.name} (${editorial.nameMl}) lottery results today${
-    formattedDate ? ` (${formattedDate})` : ""
-  }. 1st prize ${jackpot}, ticket price ${ticketPrice}, live winning series, previous draw archive, and Result PDF download. Drawn every ${
-    lotteryInfo.day
-  } at ${dbMeta?.draw_time || (lotteryInfo.is_bumper ? "2:00 PM" : "3:00 PM")} at Gorky Bhavan, Thiruvananthapuram.`;
+  const title = isUpcomingBumper
+    ? `${lotteryInfo.name} Result: Draw ${dottedDate}, 1st Prize ${jackpot}, Ticket ${ticketPrice}`
+    : dottedDate
+      ? `${lotteryInfo.name} Lottery Result Today ${drawCode} (${dottedDate})${latestTicket ? `: 1st Prize ${latestTicket}` : ""}`
+      : `${lotteryInfo.name} Lottery Result Today (${lotteryInfo.code}) - Official Draw`;
+
+  const schedule = lotteryInfo.is_bumper
+    ? `Draw${isConfirmedUpcoming && formattedDate ? ` on ${formattedDate}` : ""} at ${drawTime}`
+    : `Drawn every ${lotteryInfo.day} at ${drawTime}`;
+  const description = isUpcomingBumper
+    ? `${lotteryInfo.name} (${editorial.nameMl}) draw on ${formattedDate} at ${drawTime}: 1st prize ${jackpot}, ticket price ${ticketPrice}. Prize structure, previous winners and the live result here on draw day.`
+    : `${lotteryInfo.name} (${editorial.nameMl}) lottery result today${dottedDate ? ` ${drawCode} (${dottedDate})` : ""}: 1st prize ${jackpot}, ticket ${ticketPrice}. Winning numbers, previous results and Result PDF. ${schedule} at Gorky Bhavan.`;
 
   const keywords = [
     `${lotteryInfo.name} Lottery Result Today`,
@@ -128,7 +140,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   ];
 
   return {
-    title,
+    title: { absolute: title }, // already contains "Kerala"; the "| Kerala Lottery" suffix pushed it past 85 chars
     description,
     keywords,
     alternates: {

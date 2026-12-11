@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Ticket Search & Number Checker",
+  title: { absolute: "Kerala Lottery Ticket Checker – Check Result by Ticket Number" },
   description:
-    "Search Kerala State Lottery ticket numbers instantly. Check today's winning numbers, 1st prize jackpot, and match prize series numbers quickly.",
+    "Check your Kerala lottery ticket number online: enter the full number or last 4 digits to match today's and past results, 1st prize jackpot to 9th prize.",
   alternates: {
     canonical: "https://www.keralalotteryresultstoday.in/search",
   },
   openGraph: {
-    title: "Kerala Lottery Ticket Search & Checker Engine",
+    title: "Kerala Lottery Ticket Checker – Check Result by Ticket Number",
     description:
       "Search Kerala State Lottery ticket numbers instantly. Check today's winning numbers, jackpot prizes, and match series numbers quickly.",
     url: "https://www.keralalotteryresultstoday.in/search",

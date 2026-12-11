@@ -50,6 +50,7 @@ import {
   PostponedDraw,
 } from "@/lib/supabase";
 import { LotteryItem } from "@/app/HomeLiveClient";
+import { formatDrawDateDotted } from "@/lib/drawIndexing";
 
 interface HomeDesktopModernViewProps {
   todayLottery: LotteryItem;
@@ -907,6 +908,7 @@ export default function HomeDesktopModernView({
             <Typography
               variant="h2"
               component="h1"
+              suppressHydrationWarning
               sx={{
                 fontWeight: 900,
                 color: "#062238",
@@ -923,8 +925,11 @@ export default function HomeDesktopModernView({
               }}
             >
               {isToday
-                ? "Kerala Lottery Result Today"
-                : "Kerala Lottery Result Yesterday"}
+                ? "Kerala Lottery Result Today Live"
+                : "Kerala Lottery Result Yesterday"}{" "}
+              {formatDrawDateDotted(
+                (isToday ? todayISTDate : activeDraw?.draw_date) || todayISTDate,
+              ).replace(/\./g, "-")}
             </Typography>
 
             {/* Subtitle with dynamic name, code, date & draw time in Frosted Pill */}

@@ -22,6 +22,7 @@ import {
 import { LotteryItem } from "@/app/HomeLiveClient";
 import HeroBannerImage from "@/components/HeroBannerImage";
 import { HERO_CARD_OVERLAY } from "@/lib/heroBanner";
+import { formatDrawDateDotted } from "@/lib/drawIndexing";
 
 interface HomeNormalViewProps {
   todayLottery: LotteryItem;
@@ -337,6 +338,7 @@ export default function HomeNormalView({
               {/* Centered Large Lottery Name as Primary H1 */}
               <Typography
                 component="h1"
+                suppressHydrationWarning
                 sx={{
                   fontSize: { xs: "1.15rem", sm: "1.35rem" },
                   fontWeight: 900,
@@ -349,7 +351,9 @@ export default function HomeNormalView({
                   px: 4,
                 }}
               >
-                {topFeaturedDraw.draw_name || todayLottery.name} Kerala Lottery Result Today
+                {/* Keyword + date first: matches "kerala lottery result 11-12-2026" searches */}
+                Kerala Lottery Result Today Live {formatDrawDateDotted(todayISTDate).replace(/\./g, "-")} –{" "}
+                {topFeaturedDraw.draw_name || todayLottery.name}
               </Typography>
 
               {/* Status info pill under name */}

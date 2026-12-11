@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Complete Lottery Guide & Tax Rules",
+  title: { absolute: "Kerala Lottery Prize Structure: 1st to 9th Prizes, Rules & Tax" },
   description:
-    "Comprehensive guide to Kerala State Lotteries. Learn about daily draw schedules, bumper lotteries, prize structures, rules, and tax deductions.",
+    "Kerala lottery prize structure explained: 1st prize jackpot to 9th prize and consolation for weekly and bumper draws, plus draw rules and tax deductions.",
   alternates: {
     canonical: "https://www.keralalotteryresultstoday.in/guide",
   },
   openGraph: {
-    title: "Kerala Lottery Guide, Rules, Schedule & Tax Info",
+    title: "Kerala Lottery Prize Structure: 1st to 9th Prizes, Rules & Tax",
     description:
       "Comprehensive guide to Kerala State Lotteries. Learn about daily draw schedules, bumper lotteries, prize structures, and rules.",
     url: "https://www.keralalotteryresultstoday.in/guide",

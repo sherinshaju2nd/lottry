@@ -10,6 +10,7 @@ import {
 } from "@/lib/supabase";
 import {
   getCachedDrawDates,
+  getCachedDrawSummariesForLottery,
   getCachedLotteryByCode,
   getCachedPostponement,
   getCachedRecentDraws,
@@ -18,7 +19,7 @@ import {
 import DedicatedLotteryDateClient from "./DedicatedLotteryDateClient";
 import DrawInsightsSection from "@/components/DrawInsightsSection";
 import { cache } from "react";
-import { isIndexableDrawPage } from "@/lib/drawIndexing";
+import { formatDrawDateDotted, getExpectedDrawCode, isIndexableDrawPage } from "@/lib/drawIndexing";
 
 // Shared between generateMetadata and the page; all reads go through the change-driven cache.
 const getDrawResultCached = cache(async (code: string, date: string) => (await getCachedSingleDraw(code, date)).data);
@@ -63,6 +64,7 @@ export async function generateMetadata({
     weeklyDay: lotteryInfo.is_bumper ? undefined : lotteryInfo.day,
     hasResult: drawResult !== null,
     isPostponed: postponement !== null,
+    isBumper: Boolean(lotteryInfo.is_bumper),
   });
 
   const jackpot =
@@ -72,8 +74,18 @@ export async function generateMetadata({
     dbMeta?.ticket_price?.trim() ||
     resolveLotteryDisplayMeta(lotteryCode).ticketPrice;
   const logoUrl = getLotteryLogo(lotteryCode) || "/logo-round-512.png";
-  const title = `${lotteryInfo.name} (${lotteryInfo.code}) Result ${dateParam} - 1st Prize ${jackpot} Kerala ${lotteryInfo.is_bumper ? "Bumper " : ""}Live Draw`;
-  const description = `Check Kerala State ${lotteryInfo.name} (${lotteryInfo.nameMl}) lottery result for ${dateParam}. Live 1st prize ${jackpot} winning numbers, ticket price ${ticketPrice}, full prize chart, search ticket tool, and Result PDF download.`;
+  // Dotted date + draw code, as searched: "kerala lottery result 05.12.2026", "KR-778 result".
+  const dottedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? formatDrawDateDotted(dateParam) : dateParam;
+  // No result yet (today / upcoming weekly draw): last draw code + 1, e.g. KR-779.
+  const previousDraws =
+    drawResult || lotteryInfo.is_bumper ? [] : (await getCachedDrawSummariesForLottery(lotteryCode, 3)).data;
+  const drawCode =
+    drawResult?.draw_code?.trim() || getExpectedDrawCode(lotteryCode, dateParam, previousDraws) || lotteryInfo.code;
+  const firstTicket = drawResult?.first?.ticket?.trim();
+  const title = lotteryInfo.is_bumper
+    ? `${lotteryInfo.name} ${drawCode} Result ${dottedDate}: 1st Prize ${jackpot}`
+    : `Kerala Lottery Result ${dottedDate}: ${lotteryInfo.name} ${drawCode}${firstTicket ? ` – 1st Prize ${firstTicket}` : " Result"}`;
+  const description = `${lotteryInfo.name} ${drawCode} (${lotteryInfo.nameMl}) Kerala lottery result ${dottedDate}${firstTicket ? `: 1st prize ${jackpot} won by ${firstTicket}` : `, 1st prize ${jackpot}`}. Full prize list, winning numbers, ticket checker and Result PDF. Ticket price ${ticketPrice}.`;
 
   const isBumper = Boolean(lotteryInfo.is_bumper || lotteryCode.startsWith("Bumper"));
   const drawTimeLabel = isBumper ? "2pm" : "3pm";
