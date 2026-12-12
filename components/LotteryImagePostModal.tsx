@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -26,19 +26,49 @@ import {
   downloadLotteryPostSlide,
   downloadAllLotteryPostSlides,
   shareLotteryPostImage,
-  InstagramPostPage,
-  LotteryPostImageOptions,
-  LotteryImageFormat,
+  type InstagramPostPage,
+  type LotteryPostImageOptions,
+  type LotteryImageFormat,
 } from "@/lib/lotteryImageGenerator";
 import SocialPostMetadataBox from "@/components/SocialPostMetadataBox";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { formatIsoDate } from "@/lib/i18n/format";
+import { getLotteryName } from "@/lib/i18n/lotteryNames";
 
 interface LotteryImagePostModalProps {
   open: boolean;
   onClose: () => void;
-  drawResult?: any;
-  lotteryInfo?: any;
+  drawResult?: LotteryPostImageOptions["drawResult"];
+  lotteryInfo?: LotteryPostImageOptions["lotteryInfo"];
   siteUrl?: string;
 }
+
+/** The text drawn on the image stays English (lib/lotteryImageGenerator); only the modal UI is translated. */
+const FORMAT: LotteryImageFormat = "story";
+
+const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+interface RenderResult {
+  options: LotteryPostImageOptions;
+  pages: InstagramPostPage[];
+}
+
+const navButtonSx = {
+  color: "#38BDF8",
+  borderColor: "rgba(56, 189, 248, 0.4)",
+  fontWeight: 700,
+  textTransform: "none",
+  lineHeight: 1.2,
+  "&.Mui-disabled": { color: "#475569", borderColor: "rgba(255,255,255,0.08)" },
+} as const;
+
+const actionButtonSx = {
+  borderRadius: "10px",
+  px: 2,
+  py: 1,
+  textTransform: "none",
+  lineHeight: 1.25,
+} as const;
 
 export default function LotteryImagePostModal({
   open,
@@ -47,147 +77,114 @@ export default function LotteryImagePostModal({
   lotteryInfo,
   siteUrl,
 }: LotteryImagePostModalProps) {
-  const [format, setFormat] = useState<LotteryImageFormat>("story");
-  const [pages, setPages] = useState<InstagramPostPage[]>([]);
+  const locale = useLocale();
+  const t = useT("widgets");
+  const tc = useT("common");
+  const [result, setResult] = useState<RenderResult | null>(null);
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Generate Instagram Post pages whenever modal opens or format changes
-  useEffect(() => {
-    if (!open) return;
-
-    let isMounted = true;
-    setIsLoading(true);
-
-    const options: LotteryPostImageOptions = {
+  const options = useMemo<LotteryPostImageOptions>(
+    () => ({
       drawResult,
       lotteryInfo,
-      format,
-      siteUrl: siteUrl || (typeof window !== "undefined" ? window.location.origin : undefined),
+      format: FORMAT,
+      siteUrl: siteUrl ?? (typeof window !== "undefined" ? window.location.origin : undefined),
+    }),
+    [drawResult, lotteryInfo, siteUrl],
+  );
+
+  // Render the slides whenever the modal opens or its input changes.
+  useEffect(() => {
+    if (!open) return;
+    let isMounted = true;
+    const render = async () => {
+      try {
+        const generatedPages = await generateLotteryPostPages(options);
+        if (!isMounted) return;
+        setResult({ options, pages: generatedPages });
+        setActivePageIndex(0);
+      } catch (err: unknown) {
+        console.error("[LotteryImagePostModal] failed to render slides:", errorMessage(err));
+        if (isMounted) setResult({ options, pages: [] });
+      }
     };
-
-    generateLotteryPostPages(options)
-      .then((generatedPages) => {
-        if (isMounted) {
-          setPages(generatedPages);
-          setActivePageIndex(0);
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to render Instagram post pages:", err);
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      });
-
+    void render();
     return () => {
       isMounted = false;
     };
-  }, [open, format, drawResult, lotteryInfo, siteUrl]);
+  }, [open, options]);
 
-  const activePage = pages[activePageIndex] || pages[0];
+  const isLoading = open && result?.options !== options;
+  const pages = isLoading ? [] : (result?.pages ?? []);
+  const activePage = pages[activePageIndex] ?? pages[0];
 
-  const handleNextPage = () => {
-    if (activePageIndex < pages.length - 1) {
-      setActivePageIndex((prev) => prev + 1);
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (activePageIndex > 0) {
-      setActivePageIndex((prev) => prev - 1);
-    }
-  };
+  const handleNextPage = () => setActivePageIndex((prev) => Math.min(prev + 1, pages.length - 1));
+  const handlePrevPage = () => setActivePageIndex((prev) => Math.max(prev - 1, 0));
 
   const handleDownloadCurrentSlide = async () => {
     if (!activePage) return;
     try {
-      await downloadLotteryPostSlide(activePage, {
-        drawResult,
-        lotteryInfo,
-        format,
-        siteUrl,
-      });
-      setToastMsg(`Slide ${activePage.pageNumber} downloaded successfully!`);
-    } catch (err) {
-      console.error("Download error:", err);
-      setToastMsg("Failed to download image.");
+      await downloadLotteryPostSlide(activePage, options);
+      setToastMsg(t("toastSlideDownloaded", { number: activePage.pageNumber }));
+    } catch (err: unknown) {
+      console.error("[LotteryImagePostModal] download failed:", errorMessage(err));
+      setToastMsg(t("toastDownloadFailed"));
     }
   };
 
   const handleDownloadAllSlides = async () => {
     if (pages.length === 0) return;
     try {
-      setToastMsg(`Downloading all ${pages.length} Instagram carousel slides...`);
-      await downloadAllLotteryPostSlides(pages, {
-        drawResult,
-        lotteryInfo,
-        format,
-        siteUrl,
-      });
-      setToastMsg(`All ${pages.length} slides downloaded successfully!`);
-    } catch (err) {
-      console.error("Download all error:", err);
-      setToastMsg("Failed to download all slides.");
+      setToastMsg(t("toastDownloadingAll", { count: pages.length }));
+      await downloadAllLotteryPostSlides(pages, options);
+      setToastMsg(t("toastAllDownloaded", { count: pages.length }));
+    } catch (err: unknown) {
+      console.error("[LotteryImagePostModal] download all failed:", errorMessage(err));
+      setToastMsg(t("toastDownloadAllFailed"));
     }
   };
 
   const handleShare = async () => {
     try {
-      const shared = await shareLotteryPostImage(
-        {
-          drawResult,
-          lotteryInfo,
-          format,
-          siteUrl,
-        },
-        activePageIndex,
-      );
-      if (shared) {
-        setToastMsg("Result image shared successfully!");
-      } else {
-        setToastMsg("Slide downloaded! You can now upload it to Instagram or Facebook.");
-      }
-    } catch (err) {
-      console.error("Share error:", err);
-      setToastMsg("Could not trigger native share; downloading image.");
+      const shared = await shareLotteryPostImage(options, activePageIndex);
+      setToastMsg(shared ? t("toastImageShared") : t("toastSlideSaved"));
+    } catch (err: unknown) {
+      console.error("[LotteryImagePostModal] share failed:", errorMessage(err));
+      setToastMsg(t("toastShareFallback"));
       await handleDownloadCurrentSlide();
     }
   };
 
   const handleCopyImage = async () => {
     if (!activePage) return;
+    if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
+      await handleDownloadCurrentSlide();
+      return;
+    }
     try {
-      if (typeof window !== "undefined" && navigator.clipboard && (window as any).ClipboardItem) {
-        const blob = await new Promise<Blob>((resolve, reject) => {
-          activePage.canvas.toBlob(
-            (b) => (b ? resolve(b) : reject(new Error("Blob error"))),
-            "image/jpeg",
-            0.96,
-          );
-        });
-        await navigator.clipboard.write([
-          new (window as any).ClipboardItem({ [blob.type]: blob }),
-        ]);
-        setCopied(true);
-        setToastMsg(`Slide ${activePage.pageNumber} copied to clipboard! (Ctrl+V anywhere)`);
-        setTimeout(() => setCopied(false), 3000);
-      } else {
-        await handleDownloadCurrentSlide();
-      }
-    } catch (err) {
-      console.warn("Clipboard write failed, downloading instead:", err);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        activePage.canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Blob error"))), "image/jpeg", 0.96);
+      });
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      setCopied(true);
+      setToastMsg(t("toastSlideCopied", { number: activePage.pageNumber }));
+      setTimeout(() => setCopied(false), 3000);
+    } catch (err: unknown) {
+      console.warn("[LotteryImagePostModal] clipboard write failed, downloading instead:", errorMessage(err));
       await handleDownloadCurrentSlide();
     }
   };
 
-  const drawTitle =
-    drawResult?.draw_name || lotteryInfo?.name || "Kerala Lottery";
-  const drawDate =
-    drawResult?.draw_date || "Today";
+  const drawTitle = getLotteryName(
+    locale,
+    drawResult?.draw_code ?? drawResult?.lottery_code ?? lotteryInfo?.code,
+    drawResult?.draw_name ?? lotteryInfo?.name ?? tc("keralaLottery"),
+  );
+  const drawDate = drawResult?.draw_date ? formatIsoDate(locale, drawResult.draw_date) : tc("today");
+  const drawCode = drawResult?.draw_code ? ` (${drawResult.draw_code})` : "";
+  const slideCount = pages.length === 1 ? t("slideCountOne") : t("slideCountMany", { count: pages.length });
 
   return (
     <>
@@ -209,22 +206,24 @@ export default function LotteryImagePostModal({
           },
         }}
       >
-        {/* Modal Header */}
+        {/* Modal header */}
         <DialogTitle
           sx={{
             p: { xs: 2, sm: 2.5 },
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 1,
             borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
             background: "linear-gradient(135deg, #0B3C5D 0%, #1E293B 100%)",
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
             <Box
               sx={{
                 width: 40,
                 height: 40,
+                flexShrink: 0,
                 borderRadius: "10px",
                 display: "flex",
                 alignItems: "center",
@@ -235,23 +234,22 @@ export default function LotteryImagePostModal({
             >
               <InstagramIcon sx={{ fontSize: 24 }} />
             </Box>
-            <Box>
-              <Typography
-                variant="subtitle1"
-                sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "1.1rem" }}
-              >
-                Post Image (900 × 900 Pixels)
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "1.1rem", lineHeight: 1.3 }}>
+                {t("imagePostTitle")}
               </Typography>
               <Typography variant="caption" sx={{ color: "#94A3B8", display: "block" }}>
-                {drawTitle} ({drawResult?.draw_code || ""}) • {drawDate} • {pages.length} Slide{pages.length > 1 ? "s" : ""}
+                {`${drawTitle}${drawCode} • ${drawDate} • ${slideCount}`}
               </Typography>
             </Box>
           </Box>
 
           <IconButton
             onClick={onClose}
+            aria-label={tc("close")}
             sx={{
               color: "#94A3B8",
+              flexShrink: 0,
               "&:hover": { color: "#FFFFFF", bgcolor: "rgba(255,255,255,0.1)" },
             }}
           >
@@ -259,15 +257,17 @@ export default function LotteryImagePostModal({
           </IconButton>
         </DialogTitle>
 
-        {/* Modal Content */}
+        {/* Modal content */}
         <DialogContent sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-          {/* Slide Navigation Bar (if multiple slides) */}
+          {/* Slide navigation bar (when there are several slides) */}
           {pages.length > 1 && (
             <Box
               sx={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1,
                 bgcolor: "#0A182F",
                 border: "1px solid rgba(56, 189, 248, 0.2)",
                 borderRadius: "12px",
@@ -281,21 +281,15 @@ export default function LotteryImagePostModal({
                 disabled={activePageIndex === 0}
                 onClick={handlePrevPage}
                 startIcon={<ArrowBackIosNewIcon sx={{ fontSize: "13px !important" }} />}
-                sx={{
-                  color: "#38BDF8",
-                  borderColor: "rgba(56, 189, 248, 0.4)",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  "&.Mui-disabled": { color: "#475569", borderColor: "rgba(255,255,255,0.08)" },
-                }}
+                sx={navButtonSx}
               >
-                Prev Slide
+                {t("prevSlide")}
               </Button>
 
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <CollectionsIcon sx={{ color: "#F59E0B", fontSize: 20 }} />
                 <Typography sx={{ fontWeight: 800, color: "#FEF08A", fontSize: "0.95rem" }}>
-                  Slide {activePageIndex + 1} of {pages.length}
+                  {t("slideOf", { current: activePageIndex + 1, total: pages.length })}
                 </Typography>
               </Box>
 
@@ -305,20 +299,14 @@ export default function LotteryImagePostModal({
                 disabled={activePageIndex === pages.length - 1}
                 onClick={handleNextPage}
                 endIcon={<ArrowForwardIosIcon sx={{ fontSize: "13px !important" }} />}
-                sx={{
-                  color: "#38BDF8",
-                  borderColor: "rgba(56, 189, 248, 0.4)",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  "&.Mui-disabled": { color: "#475569", borderColor: "rgba(255,255,255,0.08)" },
-                }}
+                sx={navButtonSx}
               >
-                Next Slide
+                {t("nextSlide")}
               </Button>
             </Box>
           )}
 
-          {/* Image Preview Area */}
+          {/* Image preview */}
           <Box
             sx={{
               position: "relative",
@@ -337,14 +325,14 @@ export default function LotteryImagePostModal({
               <Box sx={{ textAlign: "center", py: 8 }}>
                 <CircularProgress sx={{ color: "#F59E0B", mb: 2 }} />
                 <Typography variant="body2" sx={{ color: "#94A3B8", fontWeight: 600 }}>
-                  Generating official 1080x1350 Instagram slides...
+                  {t("generatingSlides")}
                 </Typography>
               </Box>
             ) : activePage ? (
               <Box
                 component="img"
                 src={activePage.dataUrl}
-                alt={`Kerala Lottery Result Instagram Post Slide ${activePage.pageNumber}`}
+                alt={t("slideAlt", { number: activePage.pageNumber })}
                 sx={{
                   maxWidth: "100%",
                   maxHeight: { xs: 480, sm: 600 },
@@ -356,29 +344,26 @@ export default function LotteryImagePostModal({
                 }}
               />
             ) : (
-              <Typography variant="body2" sx={{ color: "#EF4444" }}>
-                Could not generate image preview. Please try again.
+              <Typography variant="body2" role="alert" sx={{ color: "#EF4444" }}>
+                {t("previewFailed")}
               </Typography>
             )}
           </Box>
 
-          {/* Thumbnail Strip for Carousel Slides */}
+          {/* Thumbnail strip */}
           {pages.length > 1 && (
-            <Box
-              sx={{
-                display: "flex",
-                gap: 1.5,
-                justifyContent: "center",
-                mt: 2,
-                overflowX: "auto",
-                py: 0.5,
-              }}
-            >
+            <Box sx={{ display: "flex", gap: 1.5, justifyContent: "center", mt: 2, overflowX: "auto", py: 0.5 }}>
               {pages.map((p, idx) => (
                 <Box
-                  key={idx}
+                  key={p.pageNumber}
+                  component="button"
+                  type="button"
                   onClick={() => setActivePageIndex(idx)}
+                  aria-label={t("slideThumbAlt", { number: idx + 1 })}
+                  aria-pressed={idx === activePageIndex}
                   sx={{
+                    p: 0,
+                    bgcolor: "transparent",
                     cursor: "pointer",
                     border: idx === activePageIndex ? "2px solid #F59E0B" : "1px solid rgba(255,255,255,0.2)",
                     borderRadius: "8px",
@@ -391,7 +376,7 @@ export default function LotteryImagePostModal({
                   <Box
                     component="img"
                     src={p.dataUrl}
-                    alt={`Slide ${idx + 1}`}
+                    alt=""
                     sx={{ width: 60, height: 75, objectFit: "cover", display: "block" }}
                   />
                 </Box>
@@ -399,16 +384,11 @@ export default function LotteryImagePostModal({
             </Box>
           )}
 
-          {/* Social Media Upload Metadata Box (Title, Description, Tags) */}
-          <SocialPostMetadataBox
-            drawResult={drawResult}
-            lotteryInfo={lotteryInfo}
-            siteUrl={siteUrl}
-            mediaType="image"
-          />
+          {/* Social media upload metadata (title, description, tags) */}
+          <SocialPostMetadataBox drawResult={drawResult} lotteryInfo={lotteryInfo} siteUrl={siteUrl} mediaType="image" />
         </DialogContent>
 
-        {/* Modal Actions */}
+        {/* Modal actions */}
         <DialogActions
           sx={{
             p: { xs: 2, sm: 2.5 },
@@ -417,23 +397,21 @@ export default function LotteryImagePostModal({
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 1.5,
+            "& > :not(style) ~ :not(style)": { ml: 0 },
           }}
         >
           <Button
             onClick={handleCopyImage}
             startIcon={copied ? <CheckIcon /> : <ContentCopyIcon />}
             sx={{
+              ...actionButtonSx,
               color: "#E2E8F0",
               bgcolor: "rgba(255, 255, 255, 0.08)",
-              borderRadius: "10px",
-              px: 2,
-              py: 1,
               fontWeight: 700,
-              textTransform: "none",
               "&:hover": { bgcolor: "rgba(255, 255, 255, 0.15)" },
             }}
           >
-            {copied ? "Copied!" : "Copy Slide"}
+            {copied ? tc("copied") : t("copySlide")}
           </Button>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
@@ -442,20 +420,14 @@ export default function LotteryImagePostModal({
               variant="outlined"
               startIcon={<ShareIcon />}
               sx={{
+                ...actionButtonSx,
                 color: "#38BDF8",
                 borderColor: "#38BDF8",
-                borderRadius: "10px",
-                px: 2,
-                py: 1,
                 fontWeight: 800,
-                textTransform: "none",
-                "&:hover": {
-                  bgcolor: "rgba(56, 189, 248, 0.1)",
-                  borderColor: "#7DD3FC",
-                },
+                "&:hover": { bgcolor: "rgba(56, 189, 248, 0.1)", borderColor: "#7DD3FC" },
               }}
             >
-              Share Slide
+              {t("shareSlide")}
             </Button>
 
             {pages.length > 1 && (
@@ -464,20 +436,14 @@ export default function LotteryImagePostModal({
                 variant="outlined"
                 startIcon={<CollectionsIcon />}
                 sx={{
+                  ...actionButtonSx,
                   color: "#FDE047",
                   borderColor: "rgba(253, 224, 71, 0.6)",
-                  borderRadius: "10px",
-                  px: 2,
-                  py: 1,
                   fontWeight: 800,
-                  textTransform: "none",
-                  "&:hover": {
-                    bgcolor: "rgba(253, 224, 71, 0.1)",
-                    borderColor: "#FDE047",
-                  },
+                  "&:hover": { bgcolor: "rgba(253, 224, 71, 0.1)", borderColor: "#FDE047" },
                 }}
               >
-                Download All ({pages.length} Slides)
+                {t("downloadAllSlides", { count: pages.length })}
               </Button>
             )}
 
@@ -485,19 +451,18 @@ export default function LotteryImagePostModal({
               onClick={handleDownloadCurrentSlide}
               variant="contained"
               startIcon={<DownloadIcon />}
+              disabled={!activePage}
               sx={{
+                ...actionButtonSx,
+                px: 2.5,
                 bgcolor: "#10B981",
                 color: "#FFFFFF",
-                borderRadius: "10px",
-                px: 2.5,
-                py: 1,
                 fontWeight: 900,
-                textTransform: "none",
                 boxShadow: "0 4px 14px rgba(16, 185, 129, 0.4)",
                 "&:hover": { bgcolor: "#059669" },
               }}
             >
-              Download Slide {activePage ? activePage.pageNumber : ""}
+              {t("downloadSlide", { number: activePage?.pageNumber ?? "" })}
             </Button>
           </Box>
         </DialogActions>

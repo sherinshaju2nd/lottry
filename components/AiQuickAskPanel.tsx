@@ -17,38 +17,40 @@ import StopCircleRoundedIcon from "@mui/icons-material/StopCircleRounded";
 import QuestionAnswerRoundedIcon from "@mui/icons-material/QuestionAnswerRounded";
 
 import { streamAiChat, formatAiLatency } from "@/lib/aiChatClient";
+import { LOCALE_META } from "@/lib/i18n/config";
+import { useLocale, useT } from "@/lib/i18n/client";
 import FormattedMessageText from "@/components/AiFormattedText";
-
-export type Bilingual = { en: string; ml: string };
 
 export interface QuickAskQuery {
   id: string;
   emoji: string;
-  label: Bilingual;
-  /** Sent to Gemini when there is no instant answer. */
-  prompt: Bilingual;
+  /** Translated chip label; also shown as the question above the answer. */
+  label: string;
+  /** English instruction sent to Gemini when there is no instant answer. */
+  prompt: string;
+  /** English name of the answer language; defaults to the page language. */
+  answerIn?: string;
   /** Answers straight from data already on screen: no network, no wait. */
-  instant?: (isMl: boolean) => string;
+  instant?: () => string;
 }
 
 export interface QuickAskSection {
   /** DOM id of the section to scroll to. */
   id: string;
   emoji: string;
-  label: Bilingual;
+  label: string;
   /** Runs before scrolling, e.g. to switch to the tab that holds the section. */
   beforeJump?: () => void;
 }
 
 interface Props {
-  lang: "en" | "ml";
-  title: Bilingual;
-  subtitle: Bilingual;
+  title: string;
+  subtitle: string;
   /** Compact text of the on-screen data the AI answers from. */
   context: string;
   queries: QuickAskQuery[];
   sections?: QuickAskSection[];
-  sectionsTitle?: Bilingual;
+  sectionsTitle?: string;
   /** Extra instruction appended to every AI question (e.g. "statistics only, no picks"). */
   promptSuffix?: string;
   id?: string;
@@ -67,19 +69,24 @@ const SCROLL_OFFSET_PX = 90;
 /**
  * Default-question panel: one tap answers either instantly from the page's own data or by
  * streaming a short Gemini answer grounded on `context`. Remount it (via `key`) when the data changes.
+ * UI strings and the answer language follow the page locale.
  */
 export default function AiQuickAskPanel({
-  lang,
   title,
   subtitle,
   context,
   queries,
   sections = [],
-  sectionsTitle = { en: "On this page", ml: "ഈ പേജിൽ" },
+  sectionsTitle,
   promptSuffix = "",
   id,
 }: Props) {
-  const isMl = lang === "ml";
+  const locale = useLocale();
+  const t = useT("ai");
+  const tc = useT("common");
+  const pageLanguage = LOCALE_META[locale].englishName;
+  const navTitle = sectionsTitle ?? t("onThisPage");
+
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [customQuestion, setCustomQuestion] = useState("");
@@ -91,16 +98,15 @@ export default function AiQuickAskPanel({
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const askAi = useCallback(
-    async (question: string, prompt: string) => {
+    async (question: string, prompt: string, answerIn: string = pageLanguage) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       setAnswer({ question, text: "", status: "streaming", source: "ai" });
 
       try {
-        const languageHint = isMl ? "Answer in Malayalam." : "Answer in English.";
         const { text, cached, firstTokenMs } = await streamAiChat({
-          message: `${prompt}\n(${languageHint} Keep it short: max 5 bullet points. ${promptSuffix})`.trim(),
+          message: `${prompt}\n(Answer in ${answerIn}. Keep it short: max 5 bullet points. ${promptSuffix})`.trim(),
           analysisContext: context,
           signal: controller.signal,
           onText: (textSoFar) =>
@@ -109,31 +115,24 @@ export default function AiQuickAskPanel({
         setAnswer({ question, text, status: "done", source: cached ? "cache" : "ai", latencyMs: firstTokenMs });
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
-        const message = err instanceof Error ? err.message : String(err);
-        console.error("Quick-ask failed:", message);
-        setAnswer({
-          question,
-          text: isMl ? `AI ഇപ്പോൾ തിരക്കിലാണ്. അല്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.\n(${message})` : message,
-          status: "error",
-          source: "ai",
-        });
+        console.error("Quick-ask failed:", err instanceof Error ? err.message : String(err));
+        setAnswer({ question, text: t("aiBusy"), status: "error", source: "ai" });
       }
     },
-    [context, isMl, promptSuffix],
+    [context, pageLanguage, promptSuffix, t],
   );
 
   const runQuickQuery = useCallback(
     (q: QuickAskQuery) => {
       setActiveId(q.id);
-      const question = isMl ? q.label.ml : q.label.en;
       if (q.instant) {
         abortRef.current?.abort();
-        setAnswer({ question, text: q.instant(isMl), status: "done", source: "instant", latencyMs: 0 });
+        setAnswer({ question: q.label, text: q.instant(), status: "done", source: "instant", latencyMs: 0 });
         return;
       }
-      void askAi(question, isMl ? q.prompt.ml : q.prompt.en);
+      void askAi(q.label, q.prompt, q.answerIn);
     },
-    [askAi, isMl],
+    [askAi],
   );
 
   const submitCustom = (e: React.FormEvent) => {
@@ -178,7 +177,7 @@ export default function AiQuickAskPanel({
 
   const badge =
     answer?.status === "done" && answer.source !== "ai"
-      ? { text: isMl ? "തൽക്ഷണം" : "Instant", bg: "#ECFDF5", fg: "#047857" }
+      ? { text: t("instant"), bg: "#ECFDF5", fg: "#047857" }
       : answer?.status === "done" && answer.latencyMs !== undefined
         ? { text: formatAiLatency(answer.latencyMs), bg: "#EFF6FF", fg: "#1D4ED8" }
         : null;
@@ -188,7 +187,7 @@ export default function AiQuickAskPanel({
       id={id}
       elevation={0}
       component="section"
-      aria-label={isMl ? title.ml : title.en}
+      aria-label={title}
       sx={{
         p: { xs: 2.5, md: 3.5 },
         bgcolor: "#FFFFFF",
@@ -215,16 +214,16 @@ export default function AiQuickAskPanel({
           <QuestionAnswerRoundedIcon sx={{ fontSize: 24 }} />
         </Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 900, color: "#0F172A", fontSize: "1.15rem", lineHeight: 1.2 }}>
-            {isMl ? title.ml : title.en}
+          <Typography variant="h6" component="h2" sx={{ fontWeight: 900, color: "#0F172A", fontSize: "1.15rem", lineHeight: 1.3 }}>
+            {title}
           </Typography>
           <Typography variant="body2" sx={{ color: "#64748B", fontSize: "0.83rem", mt: 0.3 }}>
-            {isMl ? subtitle.ml : subtitle.en}
+            {subtitle}
           </Typography>
         </Box>
       </Box>
 
-      {/* Default quick queries */}
+      {/* Default quick queries (labels wrap inside the chip on narrow phones) */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
         {queries.map((q) => {
           const active = activeId === q.id;
@@ -237,12 +236,14 @@ export default function AiQuickAskPanel({
               label={
                 <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
                   <span aria-hidden>{q.emoji}</span>
-                  {isMl ? q.label.ml : q.label.en}
+                  {q.label}
                   {q.instant && <BoltRoundedIcon sx={{ fontSize: 13, color: active ? "#FDE68A" : "#D97706" }} />}
                 </Box>
               }
               sx={{
-                height: 34,
+                height: "auto",
+                minHeight: 34,
+                maxWidth: "100%",
                 borderRadius: "17px",
                 fontWeight: 700,
                 fontSize: "0.8rem",
@@ -250,6 +251,7 @@ export default function AiQuickAskPanel({
                 color: active ? "#FFFFFF" : "#334155",
                 border: `1px solid ${active ? "#0B3C5D" : "#E2E8F0"}`,
                 transition: "all 0.18s ease",
+                "& .MuiChip-label": { whiteSpace: "normal", py: 0.6, lineHeight: 1.3 },
                 "&:hover": { bgcolor: active ? "#0B3C5D" : "#E0F2FE", borderColor: "#38BDF8" },
               }}
             />
@@ -264,19 +266,20 @@ export default function AiQuickAskPanel({
           size="small"
           value={customQuestion}
           onChange={(e) => setCustomQuestion(e.target.value)}
-          placeholder={isMl ? "നിങ്ങളുടെ ചോദ്യം ടൈപ്പ് ചെയ്യൂ…" : "Type your own question about these numbers…"}
-          slotProps={{ htmlInput: { maxLength: 300, "aria-label": isMl ? "ചോദ്യം" : "Question" } }}
+          placeholder={t("askPlaceholder")}
+          slotProps={{ htmlInput: { maxLength: 300, "aria-label": t("question") } }}
           sx={{ "& .MuiOutlinedInput-root": { borderRadius: "14px", bgcolor: "#F8FAFC" } }}
         />
         <IconButton
           type="submit"
           disabled={!customQuestion.trim() || isStreaming}
-          aria-label={isMl ? "ചോദിക്കൂ" : "Ask"}
+          aria-label={t("ask")}
           sx={{
             bgcolor: "#0B3C5D",
             color: "#FFFFFF",
             width: 40,
             height: 40,
+            flexShrink: 0,
             "&:hover": { bgcolor: "#07263b" },
             "&.Mui-disabled": { bgcolor: "#CBD5E1", color: "#FFFFFF" },
           }}
@@ -298,7 +301,7 @@ export default function AiQuickAskPanel({
           }}
         >
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", color: "#0B3C5D" }}>{answer.question}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", color: "#0B3C5D", minWidth: 0 }}>{answer.question}</Typography>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
               {badge && (
                 <Box
@@ -321,14 +324,14 @@ export default function AiQuickAskPanel({
                 </Box>
               )}
               {isStreaming ? (
-                <Tooltip title={isMl ? "നിർത്തുക" : "Stop"}>
-                  <IconButton size="small" onClick={stop} aria-label={isMl ? "നിർത്തുക" : "Stop"} sx={{ color: "#DC2626" }}>
+                <Tooltip title={t("stop")}>
+                  <IconButton size="small" onClick={stop} aria-label={t("stop")} sx={{ color: "#DC2626" }}>
                     <StopCircleRoundedIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 </Tooltip>
               ) : (
-                <Tooltip title={copied ? (isMl ? "പകർത്തി!" : "Copied!") : isMl ? "പകർത്തുക" : "Copy"}>
-                  <IconButton size="small" onClick={copyAnswer} aria-label={isMl ? "പകർത്തുക" : "Copy answer"} sx={{ color: copied ? "#10B981" : "#64748B" }}>
+                <Tooltip title={copied ? tc("copied") : tc("copy")}>
+                  <IconButton size="small" onClick={copyAnswer} aria-label={t("copyAnswer")} sx={{ color: copied ? "#10B981" : "#64748B" }}>
                     {copied ? <CheckRoundedIcon sx={{ fontSize: 17 }} /> : <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />}
                   </IconButton>
                 </Tooltip>
@@ -341,9 +344,7 @@ export default function AiQuickAskPanel({
           ) : (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "#0B3C5D" }}>
               <CircularProgress size={14} sx={{ color: "#0B3C5D" }} />
-              <Typography sx={{ fontSize: "0.8rem", fontWeight: 700 }}>
-                {isMl ? "Gemini ചിന്തിക്കുന്നു…" : "Gemini is thinking…"}
-              </Typography>
+              <Typography sx={{ fontSize: "0.8rem", fontWeight: 700 }}>{t("thinking")}</Typography>
             </Box>
           )}
         </Box>
@@ -353,17 +354,17 @@ export default function AiQuickAskPanel({
       {sections.length > 0 && (
         <>
           <Typography sx={{ fontWeight: 800, fontSize: "0.74rem", color: "#64748B", letterSpacing: "0.04em", textTransform: "uppercase", mb: 1 }}>
-            {isMl ? sectionsTitle.ml : sectionsTitle.en}
+            {navTitle}
           </Typography>
           <Box
             component="nav"
-            aria-label={isMl ? sectionsTitle.ml : sectionsTitle.en}
+            aria-label={navTitle}
             sx={{
               display: "grid",
               gridTemplateColumns: {
-                xs: "repeat(2, 1fr)",
-                sm: `repeat(${Math.min(sections.length, 4)}, 1fr)`,
-                md: `repeat(${Math.min(sections.length, 7)}, 1fr)`,
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: `repeat(${Math.min(sections.length, 4)}, minmax(0, 1fr))`,
+                md: `repeat(${Math.min(sections.length, 7)}, minmax(0, 1fr))`,
               },
               gap: 1,
             }}
@@ -387,6 +388,7 @@ export default function AiQuickAskPanel({
                   cursor: "pointer",
                   font: "inherit",
                   color: "#334155",
+                  minWidth: 0,
                   transition: "all 0.18s ease",
                   "&:hover": { bgcolor: "#F0F9FF", borderColor: "#7DD3FC", transform: "translateY(-1px)" },
                   "&:focus-visible": { outline: "2px solid #0284C7", outlineOffset: 2 },
@@ -395,8 +397,8 @@ export default function AiQuickAskPanel({
                 <Box component="span" aria-hidden sx={{ fontSize: "1.15rem", lineHeight: 1 }}>
                   {section.emoji}
                 </Box>
-                <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, textAlign: "center", lineHeight: 1.2 }}>
-                  {isMl ? section.label.ml : section.label.en}
+                <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, textAlign: "center", lineHeight: 1.3, overflowWrap: "break-word" }}>
+                  {section.label}
                 </Box>
               </Box>
             ))}

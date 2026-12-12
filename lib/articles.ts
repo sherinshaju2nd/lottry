@@ -1,4 +1,6 @@
 import { supabase } from "./supabase";
+import type { Locale } from "./i18n/config";
+import { intlLocale } from "./i18n/format";
 
 /**
  * Articles feed (table `public.articles`, see
@@ -138,17 +140,21 @@ export const isSafeHttpUrl = (url: string): boolean => {
   }
 };
 
-export const formatArticleDate = (iso: string | null | undefined): string => {
+/** "12 Dec 2026" in a page language (IST, Western digits); "" for a missing or invalid date. */
+export const formatArticleDateIn = (locale: Locale, iso: string | null | undefined): string => {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "Asia/Kolkata",
   }).format(date);
 };
+
+/** English "12 Dec 2026" (admin, feeds). */
+export const formatArticleDate = (iso: string | null | undefined): string => formatArticleDateIn("en", iso);
 
 export const isArticleLive = (article: Pick<Article, "status" | "published_at">): boolean =>
   article.status === "published" &&

@@ -6,6 +6,8 @@ import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * Shared skeleton building blocks. Every route/page skeleton is composed from these so the
@@ -16,14 +18,20 @@ import type { SxProps, Theme } from "@mui/material/styles";
 export const ON_DARK = { bgcolor: "rgba(255, 255, 255, 0.16)", "&::after": { background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)" } } as const;
 
 /** Wraps a skeleton so screen readers announce "Loading…" once instead of reading placeholders. */
-export const LoadingRegion = ({ label = "Loading…", children, sx }: { label?: string; children: React.ReactNode; sx?: SxProps<Theme> }) => (
+export const LoadingRegion = ({ label, children, sx }: { label?: string; children: React.ReactNode; sx?: SxProps<Theme> }) => {
+  const locale = useLocale();
+  const t = useT("common");
+  // Specific labels ("Loading lotteries…") are English; other languages announce the common "Loading…".
+  const text = locale === DEFAULT_LOCALE ? (label ?? t("loading")) : t("loading");
+  return (
   <Box role="status" aria-live="polite" aria-busy="true" sx={sx}>
-    <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
-      {label}
+    <Box component="span" sx={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, m: "-1px", p: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+      {text}
     </Box>
     <Box aria-hidden="true">{children}</Box>
   </Box>
-);
+  );
+};
 
 /** Paragraph placeholder: n lines, last one shorter, like real text. */
 export const TextLines = ({ lines = 3, height = 18, lastWidth = "62%", sx }: { lines?: number; height?: number; lastWidth?: string; sx?: SxProps<Theme> }) => (

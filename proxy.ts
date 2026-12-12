@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionToken } from "@/lib/admin-auth";
 import { LOTTERY_SLUGS, SLUG_TO_LOTTERY_CODE } from "@/lib/lotterySlugs";
 import { getBlogBySlug, getBlogPath } from "@/data/blogs";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { localizePath, splitLocale } from "@/lib/i18n/paths";
 
 /**
  * Top-level app routes that are NOT lottery slugs. Anything else with 1–2 path
@@ -77,71 +79,94 @@ const isValidChartPath = ([year, month, extra, ...rest]: string[]): boolean => {
   return extra === "csv" && rest.length === 0;
 };
 
-/** Canonicalise /{lottery}[/{date}] URLs with real 308s / 404s before rendering starts. */
-const handleLotteryRoute = (request: NextRequest, segments: string[]): NextResponse => {
+/** Where a request ends up: rewritten into app/[lang] (English) or passed through (/ml/...). */
+type Outcome =
+  | { kind: "serve"; path: string }
+  | { kind: "redirect"; path: string }
+  | { kind: "response"; response: NextResponse };
+
+const serve = (path: string): Outcome => ({ kind: "serve", path });
+const redirectTo = (path: string): Outcome => ({ kind: "redirect", path });
+const respond = (response: NextResponse): Outcome => ({ kind: "response", response });
+
+/** Canonicalise /{lottery}[/{date}] paths (locale prefix already removed) with real 308s / 404s. */
+const handleLotteryRoute = (segments: string[]): Outcome => {
   const isLegacyPrefix = segments[0] === "lottery";
   const [slugSegment, dateSegment, ...rest] = isLegacyPrefix ? segments.slice(1) : segments;
 
-  if (isLegacyPrefix && !slugSegment) {
-    return NextResponse.redirect(new URL("/lotteries", request.url), 308);
-  }
-  if (rest.length > 0 || !slugSegment) return notFoundResponse();
+  if (isLegacyPrefix && !slugSegment) return redirectTo("/lotteries");
+  if (rest.length > 0 || !slugSegment) return respond(notFoundResponse());
 
   const code = resolveLotteryCode(slugSegment);
-  if (!code) return notFoundResponse();
+  if (!code) return respond(notFoundResponse());
 
   const date = dateSegment ? decodeURIComponent(dateSegment) : undefined;
-  if (date !== undefined && !isValidDrawDate(date)) return notFoundResponse();
+  if (date !== undefined && !isValidDrawDate(date)) return respond(notFoundResponse());
 
   const canonicalSlug = LOTTERY_SLUGS[code];
   if (isLegacyPrefix || slugSegment !== canonicalSlug) {
-    const target = new URL(date ? `/${canonicalSlug}/${date}` : `/${canonicalSlug}`, request.url);
-    target.search = request.nextUrl.search;
-    return NextResponse.redirect(target, 308);
+    return redirectTo(date ? `/${canonicalSlug}/${date}` : `/${canonicalSlug}`);
+  }
+  return serve(`/${segments.join("/")}`);
+};
+
+/** Routing for a public path without its locale prefix ("/karunya", "/faq", "/"). */
+const routePublicPath = (path: string): Outcome => {
+  const segments = path.split("/").filter(Boolean);
+
+  // Legacy /blog/{slug}: 308 to the root-level post URL, real 404 for unknown posts
+  if (segments[0] === "blog" && segments.length > 1) {
+    if (segments.length !== 2 || !getBlogBySlug(segments[1])) return respond(notFoundResponse());
+    return redirectTo(getBlogPath(segments[1]));
   }
 
-  return NextResponse.next();
+  // Root-level /{post-slug}: served by app/[lang]/blog/[slug] (app/[lang]/[code] would otherwise claim it)
+  if (segments.length === 1 && getBlogBySlug(segments[0])) return serve(`/blog/${segments[0]}`);
+
+  // /chart/{year}[/{month}[/csv]]: real 404 for bad params (page-level notFound() streams a 200)
+  if (segments[0] === "chart" && !isValidChartPath(segments.slice(1))) return respond(notFoundResponse());
+
+  if (segments.length === 0 || RESERVED_ROUTES.has(segments[0])) return serve(path);
+
+  return handleLotteryRoute(segments);
 };
 
 // Proxy runs on the Node.js runtime in Next 16, so node:crypto (used by admin-auth) is available.
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
-  // Protect /admin routes (except /admin/login)
-  if (pathname.startsWith("/admin")) {
+  // Protect /admin routes (except /admin/login). Admin is English only, outside app/[lang].
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     if (pathname !== "/admin/login" && !isValidAdminSessionToken(request.cookies.get(ADMIN_SESSION_COOKIE)?.value)) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
     return NextResponse.next();
   }
 
-  const segments = pathname.split("/").filter(Boolean);
-
-  // Legacy /blog/{slug}: 308 to the root-level post URL, real 404 for unknown posts
-  if (segments[0] === "blog" && segments.length > 1) {
-    if (segments.length !== 2 || !getBlogBySlug(segments[1])) return notFoundResponse();
-    const target = new URL(getBlogPath(segments[1]), request.url);
-    target.search = request.nextUrl.search;
+  // English lives at the root: /en/... would duplicate it, so 308 to the unprefixed URL.
+  if (pathname === `/${DEFAULT_LOCALE}` || pathname.startsWith(`/${DEFAULT_LOCALE}/`)) {
+    const target = new URL(pathname.slice(DEFAULT_LOCALE.length + 1) || "/", request.url);
+    target.search = search;
     return NextResponse.redirect(target, 308);
   }
 
-  // Root-level /{post-slug}: served by app/blog/[slug] (app/[code] would otherwise claim it)
-  if (segments.length === 1 && getBlogBySlug(segments[0])) {
-    const target = request.nextUrl.clone();
-    target.pathname = `/blog/${segments[0]}`;
-    return NextResponse.rewrite(target);
+  const { locale, path } = splitLocale(pathname);
+  const outcome = routePublicPath(path);
+
+  if (outcome.kind === "response") return outcome.response;
+
+  if (outcome.kind === "redirect") {
+    const target = new URL(localizePath(locale, outcome.path), request.url);
+    target.search = search;
+    return NextResponse.redirect(target, 308);
   }
 
-  // /chart/{year}[/{month}[/csv]]: real 404 for bad params (page-level notFound() streams a 200)
-  if (segments[0] === "chart" && !isValidChartPath(segments.slice(1))) {
-    return notFoundResponse();
-  }
-
-  if (segments.length === 0 || RESERVED_ROUTES.has(segments[0])) {
-    return NextResponse.next();
-  }
-
-  return handleLotteryRoute(request, segments);
+  // Every public page is rendered by app/[lang]/...; English URLs carry no prefix.
+  const internalPath = outcome.path === "/" ? `/${locale}` : `/${locale}${outcome.path}`;
+  if (internalPath === pathname) return NextResponse.next();
+  const target = request.nextUrl.clone();
+  target.pathname = internalPath;
+  return NextResponse.rewrite(target);
 }
 
 export const config = {

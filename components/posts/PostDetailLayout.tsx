@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
@@ -23,8 +23,9 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import PrintIcon from "@mui/icons-material/Print";
-import AuthorBio from "@/components/AuthorBio";
-import { POSTS_PATH, POSTS_TITLE } from "@/lib/posts";
+import AuthorBio, { type AuthorBioLabel } from "@/components/AuthorBio";
+import { POSTS_PATH, type PostKind } from "@/lib/posts";
+import { useT } from "@/lib/i18n/client";
 
 export interface PostTocItem {
   id: string;
@@ -48,20 +49,22 @@ export interface PostCta {
 export interface PostDetailLayoutProps {
   title: string;
   description: string;
+  /** Already translated category name. */
   categoryLabel: string;
   readMinutes: number;
-  /** Already-formatted publish date, e.g. "5 Nov 2026". */
+  /** Already-formatted publish date in the page language, e.g. "5 Nov 2026". */
   publishedLabel: string;
   publishedIso?: string;
   author: { name: string; role: string; avatar?: string };
   toc: PostTocItem[];
   faqs: PostFaq[];
+  /** Sidebar call to action; defaults to the translated ticket-checker card. */
   cta?: PostCta;
-  /** "Written by" for the founder's posts, "Reviewed by" for other contributors. */
-  authorBioLabel?: "Written by" | "Reviewed by";
+  /** "writtenBy" for the founder's posts, "reviewedBy" for other contributors. */
+  authorBioLabel?: AuthorBioLabel;
   reviewedDate?: string;
-  /** "Guide" or "Article" — used in the print button and share text. */
-  kindLabel?: "Guide" | "Article";
+  /** Used in the print button and share text. */
+  kind?: PostKind;
   /** Optional hero image shown at the top of the content card (admin uploads). */
   coverImage?: { src: string; alt: string };
   /** id on the content card, e.g. for a reading-progress bar. */
@@ -73,12 +76,10 @@ export interface PostDetailLayoutProps {
   children: React.ReactNode;
 }
 
-export const DEFAULT_POST_CTA: PostCta = {
-  href: "/search",
-  label: "Ticket Price Checker",
-  heading: "Check Today's Winning Numbers",
-  description: "Verify your ticket with the live 3:00 PM Kerala Lottery Results.",
-};
+const DEFAULT_CTA_HREF = "/search";
+
+/** Chip whose label may wrap (long translated category names). */
+const WRAPPING_CHIP_SX = { height: "auto", maxWidth: "100%", "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 } } as const;
 
 const headerButtonSx = {
   color: "#FFFFFF",
@@ -104,17 +105,29 @@ export default function PostDetailLayout({
   author,
   toc,
   faqs,
-  cta = DEFAULT_POST_CTA,
-  authorBioLabel = "Written by",
+  cta: ctaProp,
+  authorBioLabel = "writtenBy",
   reviewedDate,
-  kindLabel = "Guide",
+  kind = "guide",
   coverImage,
   bodyId,
   afterBody,
   footer,
   children,
 }: PostDetailLayoutProps) {
+  const t = useT("blog");
+  const tc = useT("common");
+  const tn = useT("nav");
   const [copied, setCopied] = useState(false);
+  const cta: PostCta = ctaProp ?? {
+    href: DEFAULT_CTA_HREF,
+    label: t("ctaLabel"),
+    heading: t("ctaHeading"),
+    description: t("ctaDescription"),
+  };
+  const isGuide = kind === "guide";
+  // "Published: {date}" with the date in a <time> element.
+  const [publishedBefore, publishedAfter = ""] = t("publishedOn").split("{date}");
 
   const handleCopyLink = async () => {
     try {
@@ -127,7 +140,7 @@ export default function PostDetailLayout({
   };
 
   const handleShareWhatsApp = () => {
-    const text = `${title} - Kerala Lottery ${kindLabel}:\n${window.location.href}`;
+    const text = `${t(isGuide ? "shareTextGuide" : "shareTextArticle", { title })}:\n${window.location.href}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   };
 
@@ -144,13 +157,13 @@ export default function PostDetailLayout({
       >
         <Container maxWidth="lg">
           {/* Breadcrumbs */}
-          <Box component="nav" aria-label="Breadcrumb" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 3, fontSize: "0.85rem" }}>
+          <Box component="nav" aria-label={t("breadcrumbLabel")} sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 3, fontSize: "0.85rem", overflowWrap: "anywhere" }}>
             <Link href="/" style={{ color: "#93C5FD", textDecoration: "none", fontWeight: 600 }}>
-              Home
+              {tc("home")}
             </Link>
             <span style={{ color: "#64748B" }}>/</span>
             <Link href={POSTS_PATH} style={{ color: "#93C5FD", textDecoration: "none", fontWeight: 600 }}>
-              {POSTS_TITLE}
+              {tn("articlesLabel")}
             </Link>
             <span style={{ color: "#64748B" }}>/</span>
             <span aria-current="page" style={{ color: "#E2E8F0" }}>
@@ -159,21 +172,24 @@ export default function PostDetailLayout({
           </Box>
 
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 2 }}>
-            <Chip label={categoryLabel} sx={{ bgcolor: "#FDE68A", color: "#92400E", fontWeight: 800, fontSize: "0.75rem" }} />
+            <Chip label={categoryLabel} sx={{ ...WRAPPING_CHIP_SX, bgcolor: "#FDE68A", color: "#92400E", fontWeight: 800, fontSize: "0.75rem" }} />
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "#BFDBFE", fontSize: "0.85rem" }}>
               <AccessTimeIcon sx={{ fontSize: 16 }} />
-              <span>{readMinutes} min read</span>
+              <span>{t("minRead", { count: readMinutes })}</span>
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "#BFDBFE", fontSize: "0.85rem" }}>
               <CalendarTodayIcon sx={{ fontSize: 16 }} />
               <span>
-                Published: <time dateTime={publishedIso}>{publishedLabel}</time>
+                {publishedBefore}
+                <time dateTime={publishedIso}>{publishedLabel}</time>
+                {publishedAfter}
               </span>
             </Box>
             <Chip
               icon={<VerifiedIcon sx={{ "&&": { color: "#34D399", fontSize: 16 } }} />}
-              label="Editor Reviewed"
+              label={t("editorReviewed")}
               sx={{
+                ...WRAPPING_CHIP_SX,
                 bgcolor: "rgba(52, 211, 153, 0.15)",
                 color: "#A7F3D0",
                 fontWeight: 700,
@@ -236,7 +252,7 @@ export default function PostDetailLayout({
               </Box>
             </Box>
 
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -244,10 +260,10 @@ export default function PostDetailLayout({
                 onClick={handleShareWhatsApp}
                 sx={{ ...headerButtonSx, bgcolor: "rgba(37, 211, 102, 0.2)", "&:hover": { bgcolor: "rgba(37, 211, 102, 0.35)", borderColor: "#25D366" } }}
               >
-                Share
+                {tc("share")}
               </Button>
               <Button variant="outlined" size="small" startIcon={copied ? <CheckCircleIcon /> : <ContentCopyIcon />} onClick={handleCopyLink} sx={headerButtonSx}>
-                {copied ? "Copied!" : "Copy Link"}
+                <span aria-live="polite">{copied ? tc("copied") : t("copyLink")}</span>
               </Button>
               <Button
                 variant="outlined"
@@ -256,7 +272,7 @@ export default function PostDetailLayout({
                 onClick={() => window.print()}
                 sx={{ ...headerButtonSx, display: { xs: "none", sm: "inline-flex" } }}
               >
-                Print {kindLabel}
+                {t(isGuide ? "printGuide" : "printArticle")}
               </Button>
             </Box>
           </Box>
@@ -285,9 +301,9 @@ export default function PostDetailLayout({
                 >
                   <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
                     <AssignmentIcon sx={{ fontSize: 20 }} />
-                    Table of Contents
+                    {t("tocHeading")}
                   </Typography>
-                  <Box component="nav" aria-label="Table of contents" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                  <Box component="nav" aria-label={t("tocHeading")} sx={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
                     {toc.map((item, idx) => (
                       <Box
                         key={item.id}
@@ -295,8 +311,10 @@ export default function PostDetailLayout({
                         href={`#${item.id}`}
                         sx={{
                           display: "flex",
-                          alignItems: "center",
+                          alignItems: "baseline",
                           gap: 1,
+                          minWidth: 0,
+                          overflowWrap: "anywhere",
                           color: "#475569",
                           textDecoration: "none",
                           fontSize: "0.85rem",
@@ -309,7 +327,7 @@ export default function PostDetailLayout({
                           "&:hover": { color: "#0B3C5D", bgcolor: "#EFF6FF" },
                         }}
                       >
-                        <span style={{ color: "#94A3B8", fontSize: "0.75rem", minWidth: 16 }}>{idx + 1}.</span>
+                        <span style={{ color: "#94A3B8", fontSize: "0.75rem", minWidth: 16, flexShrink: 0 }}>{idx + 1}.</span>
                         <span>{item.title}</span>
                       </Box>
                     ))}
@@ -370,8 +388,8 @@ export default function PostDetailLayout({
                 <Box id="faqs" sx={{ scrollMarginTop: 100, mt: 5 }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
                     <HelpOutlineIcon sx={{ color: "#0B3C5D", fontSize: 28 }} />
-                    <Typography variant="h4" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D" }}>
-                      Frequently Asked Questions
+                    <Typography variant="h4" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D", fontSize: { xs: "1.6rem", sm: "2.125rem" }, overflowWrap: "break-word", minWidth: 0 }}>
+                      {t("faqHeading")}
                     </Typography>
                   </Box>
 
@@ -402,7 +420,7 @@ export default function PostDetailLayout({
               {/* Back to listing */}
               <Box sx={{ mt: 6, pt: 3, borderTop: "1px solid #F1F5F9" }}>
                 <Button component={Link} href={POSTS_PATH} startIcon={<ArrowBackIcon />} sx={{ color: "#0B3C5D", fontWeight: 800, textTransform: "none", borderRadius: "8px" }}>
-                  Back to {POSTS_TITLE}
+                  {t("backToPosts")}
                 </Button>
               </Box>
             </Paper>

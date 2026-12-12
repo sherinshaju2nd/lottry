@@ -145,3 +145,72 @@ export const BUMPER_LOTTERIES: WeeklyLotteryItem[] = [
     draw_season: "November (Pooja/Diwali)",
   },
 ];
+
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Code of the weekly lottery drawn on a YYYY-MM-DD date (e.g. a Saturday → "KR"). */
+export const weeklyCodeForDate = (date: string): string => {
+  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  return WEEKLY_LOTTERIES.find(({ day }) => day === weekday)?.code ?? WEEKLY_LOTTERIES[0].code;
+};
+
+const cleanLotteryName = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// Draw-name keywords → bumper lottery code. Order matters only for overlapping keywords.
+const BUMPER_NAME_ALIASES: ReadonlyArray<{ keywords: string[]; code: string }> = [
+  { keywords: ["thiruvonam", "onam"], code: "TH" },
+  { keywords: ["christmas", "xmas", "new year"], code: "XN" },
+  { keywords: ["vishu"], code: "VB" },
+  { keywords: ["pooja", "puja"], code: "PB" },
+  { keywords: ["monsoon"], code: "MB" },
+  { keywords: ["summer"], code: "SB" },
+];
+
+/** Maps a bumper draw name (e.g. "Thiruvonam Bumper BR-105", "Onam Bumper") to its lottery code. */
+export const getBumperCodeFromDrawName = (drawName: string | null | undefined): string | null => {
+  const name = drawName?.toLowerCase() ?? "";
+  return BUMPER_NAME_ALIASES.find(({ keywords }) => keywords.some((k) => name.includes(k)))?.code ?? null;
+};
+
+/**
+ * Maps an API draw (code like "KR-779", name, date) to a lottery in the catalog.
+ * Order: known code prefix → exact name → bumper keyword ("Onam Bumper BR-105" → Thiruvonam)
+ * → partial name. A partial name can fit several lotteries
+ * ("Karunya" is inside "Karunya Plus"), so among those the weekly lottery drawn on that date wins,
+ * then the closest name. This keeps a mistyped code ("KY-779" / "Karunya") on the right draw.
+ */
+export const matchLotteryFromApi = ({
+  drawCode,
+  drawName,
+  drawDate,
+}: {
+  drawCode: string;
+  drawName: string;
+  drawDate?: string;
+}): WeeklyLotteryItem | undefined => {
+  const all = [...WEEKLY_LOTTERIES, ...BUMPER_LOTTERIES];
+  const prefix = drawCode.trim().toUpperCase().match(/^([A-Z]{2,3})/)?.[1] ?? "";
+  const byCode = all.find(({ code }) => code === prefix);
+  if (byCode) return byCode;
+
+  const apiName = cleanLotteryName(drawName);
+  if (!apiName) return undefined;
+  const exact = all.find(({ name }) => cleanLotteryName(name) === apiName);
+  if (exact) return exact;
+
+  const bumperCode = getBumperCodeFromDrawName(drawName);
+  const bumper = bumperCode ? BUMPER_LOTTERIES.find(({ code }) => code === bumperCode) : undefined;
+  if (bumper) return bumper;
+
+  const partial = all.filter(({ name }) => {
+    const clean = cleanLotteryName(name);
+    return clean.includes(apiName) || apiName.includes(clean);
+  });
+  const scheduledCode = drawDate ? weeklyCodeForDate(drawDate) : "";
+  return (
+    partial.find(({ code, is_bumper }) => !is_bumper && code === scheduledCode) ??
+    [...partial].sort(
+      (a, b) => Math.abs(cleanLotteryName(a.name).length - apiName.length) - Math.abs(cleanLotteryName(b.name).length - apiName.length),
+    )[0]
+  );
+};

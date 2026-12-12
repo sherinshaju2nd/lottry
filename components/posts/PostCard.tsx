@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -14,8 +14,9 @@ import SecurityIcon from "@mui/icons-material/Security";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import type { ArticleCategory } from "@/lib/articles";
-import { formatArticleDate } from "@/lib/articles";
 import type { PostCardItem } from "@/lib/posts";
+import { formatArticleDateIn } from "@/lib/articles";
+import { useLocale } from "@/lib/i18n/client";
 
 interface CardVisual {
   Icon: typeof MenuBookIcon;
@@ -79,119 +80,134 @@ export const PostCover = ({ post, priority = false }: { post: PostCardItem; prio
   );
 };
 
+/** English button text (pages without the "blog" namespace pass a translated ctaLabel instead). */
 export const getPostCtaLabel = ({ kind }: PostCardItem): string => (kind === "guide" ? "Read Guide" : "Read Article");
 
+/** "blog" namespace key of the card button text. */
+export const getPostCtaKey = ({ kind }: PostCardItem): "readGuide" | "readArticle" =>
+  kind === "guide" ? "readGuide" : "readArticle";
+
+interface PostCardProps {
+  post: PostCardItem;
+  headingLevel?: "h2" | "h3";
+  /** Translated button text; defaults to the English "Read Guide" / "Read Article". */
+  ctaLabel?: string;
+}
+
 /** Grid card used on /blog, the home page "Latest" row and "More articles" on post pages. */
-const PostCard = ({ post, headingLevel = "h3" }: { post: PostCardItem; headingLevel?: "h2" | "h3" }) => (
-  <Paper
-    elevation={0}
-    component={Link}
-    href={post.href}
-    sx={{
-      display: "flex",
-      flexDirection: "column",
-      height: "100%",
-      width: "100%",
-      textDecoration: "none",
-      color: "inherit",
-      borderRadius: "18px",
-      bgcolor: "#FFFFFF",
-      border: "1px solid #E2E8F0",
-      overflow: "hidden",
-      boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
-      transition: "transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease",
-      "&:hover": {
-        transform: "translateY(-6px)",
-        borderColor: "#BFDBFE",
-        boxShadow: "0 18px 36px -12px rgba(11, 60, 93, 0.22)",
-      },
-      "&:hover .card-cover-art": { transform: "scale(1.05)" },
-      "&:hover .card-cta": { bgcolor: "#0B3C5D", color: "#FFFFFF" },
-      "&:hover .card-cta-arrow": { transform: "translateX(3px)" },
-      "&:focus-visible": { outline: "3px solid #93C5FD", outlineOffset: 2 },
-    }}
-  >
-    <PostCover post={post} />
+const PostCard = ({ post, headingLevel = "h3", ctaLabel }: PostCardProps) => {
+  const locale = useLocale();
+  return (
+    <Paper
+      elevation={0}
+      component={Link}
+      href={post.href}
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        width: "100%",
+        textDecoration: "none",
+        color: "inherit",
+        borderRadius: "18px",
+        bgcolor: "#FFFFFF",
+        border: "1px solid #E2E8F0",
+        overflow: "hidden",
+        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        transition: "transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease",
+        "&:hover": {
+          transform: "translateY(-6px)",
+          borderColor: "#BFDBFE",
+          boxShadow: "0 18px 36px -12px rgba(11, 60, 93, 0.22)",
+        },
+        "&:hover .card-cover-art": { transform: "scale(1.05)" },
+        "&:hover .card-cta": { bgcolor: "#0B3C5D", color: "#FFFFFF" },
+        "&:hover .card-cta-arrow": { transform: "translateX(3px)" },
+        "&:focus-visible": { outline: "3px solid #93C5FD", outlineOffset: 2 },
+      }}
+    >
+      <PostCover post={post} />
 
-    <Box sx={{ display: "flex", flexDirection: "column", flexGrow: 1, p: { xs: 2.5, sm: 3 } }}>
-      <Typography
-        component={headingLevel}
-        sx={{
-          fontWeight: 800,
-          color: "#0F172A",
-          fontSize: { xs: "1.08rem", sm: "1.15rem" },
-          lineHeight: 1.4,
-          mb: 1.25,
-          display: "-webkit-box",
-          WebkitLineClamp: 3,
-          WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}
-      >
-        {post.title}
-      </Typography>
-
-      <Typography
-        variant="body2"
-        sx={{
-          color: "#64748B",
-          lineHeight: 1.65,
-          mb: 2.5,
-          flexGrow: 1,
-          display: "-webkit-box",
-          WebkitLineClamp: 3,
-          WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}
-      >
-        {post.description}
-      </Typography>
-
-      <Box
-        sx={{
-          pt: 2,
-          borderTop: "1px solid #F1F5F9",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          columnGap: 1,
-          rowGap: 1.25,
-        }}
-      >
-        <Box
-          component="time"
-          dateTime={post.publishedAt}
-          sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "#64748B", fontSize: "0.8rem", fontWeight: 600, whiteSpace: "nowrap" }}
-        >
-          <CalendarTodayIcon sx={{ fontSize: 14 }} />
-          {formatArticleDate(post.publishedAt)}
-        </Box>
-        <Box
-          className="card-cta"
+      <Box sx={{ display: "flex", flexDirection: "column", flexGrow: 1, p: { xs: 2.5, sm: 3 } }}>
+        <Typography
+          component={headingLevel}
           sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 0.5,
-            px: 1.5,
-            py: 0.75,
-            borderRadius: "999px",
-            bgcolor: "#EFF6FF",
-            color: "#0B3C5D",
             fontWeight: 800,
-            fontSize: "0.8rem",
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-            ml: "auto",
-            transition: "background-color 0.2s ease, color 0.2s ease",
+            color: "#0F172A",
+            fontSize: { xs: "1.08rem", sm: "1.15rem" },
+            lineHeight: 1.4,
+            mb: 1.25,
+            display: "-webkit-box",
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
           }}
         >
-          <span>{getPostCtaLabel(post)}</span>
-          <ArrowForwardIcon className="card-cta-arrow" sx={{ fontSize: 15, transition: "transform 0.2s ease" }} />
+          {post.title}
+        </Typography>
+
+        <Typography
+          variant="body2"
+          sx={{
+            color: "#64748B",
+            lineHeight: 1.65,
+            mb: 2.5,
+            flexGrow: 1,
+            display: "-webkit-box",
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
+          {post.description}
+        </Typography>
+
+        <Box
+          sx={{
+            pt: 2,
+            borderTop: "1px solid #F1F5F9",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            columnGap: 1,
+            rowGap: 1.25,
+          }}
+        >
+          <Box
+            component="time"
+            dateTime={post.publishedAt}
+            sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "#64748B", fontSize: "0.8rem", fontWeight: 600, whiteSpace: "nowrap" }}
+          >
+            <CalendarTodayIcon sx={{ fontSize: 14 }} />
+            {formatArticleDateIn(locale, post.publishedAt)}
+          </Box>
+          <Box
+            className="card-cta"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 0.5,
+              px: 1.5,
+              py: 0.75,
+              borderRadius: "999px",
+              bgcolor: "#EFF6FF",
+              color: "#0B3C5D",
+              fontWeight: 800,
+              fontSize: "0.8rem",
+              lineHeight: 1.3,
+              minWidth: 0,
+              ml: "auto",
+              transition: "background-color 0.2s ease, color 0.2s ease",
+            }}
+          >
+            <span>{ctaLabel ?? getPostCtaLabel(post)}</span>
+            <ArrowForwardIcon className="card-cta-arrow" sx={{ fontSize: 15, flexShrink: 0, transition: "transform 0.2s ease" }} />
+          </Box>
         </Box>
       </Box>
-    </Box>
-  </Paper>
-);
+    </Paper>
+  );
+};
 
 export default PostCard;
