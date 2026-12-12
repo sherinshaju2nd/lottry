@@ -11,11 +11,13 @@ import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import CloseIcon from "@mui/icons-material/Close";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import LaptopWindowsIcon from "@mui/icons-material/LaptopWindows";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import BoltIcon from "@mui/icons-material/Bolt";
+
+import { useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { renderInlineBold } from "./AiFormattedText";
 import { WindowsIcon } from "./DownloadAppModal";
 
 interface WindowsInstallGuideModalProps {
@@ -23,16 +25,61 @@ interface WindowsInstallGuideModalProps {
   onClose?: () => void;
 }
 
+interface DeferredPwaPrompt {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+type PwaWindow = Window & { deferredPwaPrompt?: DeferredPwaPrompt };
+
+interface GuideStep {
+  title: MessageKey<"ai">;
+  text: MessageKey<"ai">;
+  badge: string;
+  hover: string;
+  icon?: React.ReactElement;
+}
+
+const STEPS: GuideStep[] = [
+  {
+    title: "winStep1Title",
+    text: "winStep1Text",
+    badge: "#0284C7",
+    hover: "#38BDF8",
+    icon: (
+      <Box sx={{ bgcolor: "rgba(56, 189, 248, 0.2)", color: "#38BDF8", p: 0.4, borderRadius: "6px", display: "inline-flex" }}>
+        <DesktopWindowsIcon sx={{ fontSize: 18 }} />
+      </Box>
+    ),
+  },
+  {
+    title: "winStep2Title",
+    text: "winStep2Text",
+    badge: "#10B981",
+    hover: "#10B981",
+    icon: (
+      <Box sx={{ bgcolor: "rgba(16, 185, 129, 0.2)", color: "#34D399", p: 0.4, borderRadius: "6px", display: "inline-flex" }}>
+        <MoreVertIcon sx={{ fontSize: 18 }} />
+      </Box>
+    ),
+  },
+  { title: "winStep3Title", text: "winStep3Text", badge: "#D97706", hover: "#F59E0B" },
+];
+
+const BENEFITS: MessageKey<"ai">[] = ["installLiveSync", "winStandalone", "installNoStorage", "winPin"];
+
 export default function WindowsInstallGuideModal({
   open: controlledOpen,
   onClose: controlledOnClose,
 }: WindowsInstallGuideModalProps) {
+  const t = useT("ai");
+  const tc = useT("common");
   const [internalOpen, setInternalOpen] = useState(false);
   const [canPromptDirectly, setCanPromptDirectly] = useState(false);
   const [installSuccess, setInstallSuccess] = useState(false);
 
   // Allow both controlled prop and global event bus
-  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const isOpen = controlledOpen ?? internalOpen;
 
   const handleClose = () => {
     if (controlledOnClose) {
@@ -43,57 +90,38 @@ export default function WindowsInstallGuideModal({
   };
 
   useEffect(() => {
-    const checkPrompt = () => {
-      if (typeof window !== "undefined") {
-        const hasPrompt = Boolean(
-          (window as unknown as { deferredPwaPrompt?: { prompt: () => Promise<void> } }).deferredPwaPrompt
-        );
-        setCanPromptDirectly(hasPrompt);
-      }
-    };
-
-    checkPrompt();
+    const hasPrompt = () => Boolean((window as PwaWindow).deferredPwaPrompt);
 
     const handleOpenEvent = () => {
       setInternalOpen(true);
-      checkPrompt();
+      setCanPromptDirectly(hasPrompt());
     };
+    const handlePwaReady = () => setCanPromptDirectly(true);
 
-    const handlePwaReady = () => {
-      setCanPromptDirectly(true);
-    };
-
+    // The prompt may already have been captured before this lazily loaded widget mounted.
+    const initialCheck = window.setTimeout(() => setCanPromptDirectly(hasPrompt()), 0);
     window.addEventListener("open-windows-install-guide", handleOpenEvent);
     window.addEventListener("pwa-install-ready", handlePwaReady);
     return () => {
+      window.clearTimeout(initialCheck);
       window.removeEventListener("open-windows-install-guide", handleOpenEvent);
       window.removeEventListener("pwa-install-ready", handlePwaReady);
     };
   }, []);
 
   const handleDirectInstall = async () => {
-    if (typeof window === "undefined") return;
-    const win = window as unknown as {
-      deferredPwaPrompt?: {
-        prompt: () => Promise<void>;
-        userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-      };
-    };
-
-    if (win.deferredPwaPrompt) {
-      try {
-        await win.deferredPwaPrompt.prompt();
-        const choice = await win.deferredPwaPrompt.userChoice;
-        if (choice.outcome === "accepted") {
-          setInstallSuccess(true);
-          win.deferredPwaPrompt = undefined;
-          setTimeout(() => {
-            handleClose();
-          }, 1500);
-        }
-      } catch (err) {
-        console.warn("PWA prompt error:", err);
+    const win = window as PwaWindow;
+    if (!win.deferredPwaPrompt) return;
+    try {
+      await win.deferredPwaPrompt.prompt();
+      const choice = await win.deferredPwaPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallSuccess(true);
+        win.deferredPwaPrompt = undefined;
+        setTimeout(handleClose, 1500);
       }
+    } catch (err: unknown) {
+      console.warn("[WindowsInstallGuideModal] PWA prompt error:", err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -108,6 +136,8 @@ export default function WindowsInstallGuideModal({
           sx: {
             borderRadius: { xs: "20px", sm: "24px" },
             p: { xs: 2, sm: 3 },
+            m: { xs: 1.5, sm: 4 },
+            width: { xs: "calc(100% - 24px)", sm: "calc(100% - 64px)" },
             background: "linear-gradient(160deg, #0A2540 0%, #0F172A 100%)",
             color: "#FFFFFF",
             border: "1px solid rgba(255, 255, 255, 0.12)",
@@ -148,6 +178,7 @@ export default function WindowsInstallGuideModal({
       <IconButton
         onClick={handleClose}
         size="small"
+        aria-label={tc("close")}
         sx={{
           position: "absolute",
           right: 14,
@@ -178,12 +209,12 @@ export default function WindowsInstallGuideModal({
             <Box
               component="img"
               src="/logo-round-192.png"
-              alt="Kerala Lottery Logo"
+              alt={t("logoAlt")}
               sx={{ width: 64, height: 64, borderRadius: "18px" }}
             />
           </Box>
 
-          <Box sx={{ display: "flex", justifyContent: "center", gap: 1, mb: 1 }}>
+          <Box sx={{ display: "flex", justifyContent: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
             <Chip
               icon={<WindowsIcon size={16} />}
               label="Windows 10 / 11 PC"
@@ -197,27 +228,33 @@ export default function WindowsInstallGuideModal({
               }}
             />
             <Chip
-              label="Standalone Desktop App"
+              label={t("winBadge")}
               size="small"
               sx={{
+                height: "auto",
+                minHeight: 24,
+                maxWidth: "100%",
                 bgcolor: "#10B981",
                 color: "#FFFFFF",
                 fontWeight: 800,
                 fontSize: "0.75rem",
+                "& .MuiChip-label": { whiteSpace: "normal", py: 0.3 },
               }}
             />
           </Box>
 
           <Typography
             variant="h5"
+            component="h2"
             sx={{
               fontWeight: 900,
-              fontSize: { xs: "1.25rem", sm: "1.5rem" },
+              fontSize: { xs: "1.2rem", sm: "1.5rem" },
               letterSpacing: "-0.02em",
+              lineHeight: 1.3,
               color: "#FFFFFF",
             }}
           >
-            Install on Windows PC
+            {t("winTitle")}
           </Typography>
 
           <Typography
@@ -229,7 +266,7 @@ export default function WindowsInstallGuideModal({
               fontSize: "0.875rem",
             }}
           >
-            വിൻഡോസ് കമ്പ്യൂട്ടറിൽ ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യാനുള്ള വഴികൾ
+            {t("winSubtitle")}
           </Typography>
         </Box>
 
@@ -247,13 +284,13 @@ export default function WindowsInstallGuideModal({
             }}
           >
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", mb: 0.5 }}>
-              ⚡ 1-Click Direct Installation Available!
+              {t("winDirectTitle")}
             </Typography>
             <Typography variant="caption" sx={{ color: "#E0F2FE", display: "block", mb: 1.5 }}>
-              Click below to install the official desktop app directly to your Windows PC taskbar and desktop.
+              {t("winDirectText")}
             </Typography>
             <Button
-              onClick={handleDirectInstall}
+              onClick={() => void handleDirectInstall()}
               variant="contained"
               fullWidth
               startIcon={<GetAppIcon />}
@@ -262,19 +299,21 @@ export default function WindowsInstallGuideModal({
                 color: "#FFFFFF",
                 fontWeight: 900,
                 fontSize: "0.95rem",
+                lineHeight: 1.35,
                 py: 1.2,
                 borderRadius: "12px",
                 textTransform: "none",
                 "&:hover": { bgcolor: "#059669" },
               }}
             >
-              Install App on Windows Now
+              {t("winInstallNow")}
             </Button>
           </Box>
         )}
 
         {installSuccess && (
           <Box
+            role="status"
             sx={{
               mb: 2.5,
               p: 2,
@@ -285,173 +324,66 @@ export default function WindowsInstallGuideModal({
             }}
           >
             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#FFFFFF" }}>
-              🎉 App Installed Successfully!
+              {t("winSuccessTitle")}
             </Typography>
             <Typography variant="caption" sx={{ color: "#D1FAE5" }}>
-              You can now launch Kerala Lottery Results Today directly from your Windows Desktop or Start Menu.
+              {t("winSuccessText")}
             </Typography>
           </Box>
         )}
 
         {/* 3 Step Cards for Chrome / Edge on Windows */}
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 2.5 }}>
-          {/* Step 1 */}
-          <Box
-            sx={{
-              bgcolor: "rgba(255, 255, 255, 0.05)",
-              borderRadius: "16px",
-              p: 2,
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 2,
-              transition: "all 0.2s ease",
-              "&:hover": {
-                bgcolor: "rgba(255, 255, 255, 0.08)",
-                borderColor: "#38BDF8",
-              },
-            }}
-          >
+        <Box component="ol" sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 2.5, mt: 0, p: 0, listStyle: "none" }}>
+          {STEPS.map((step, idx) => (
             <Box
+              component="li"
+              key={step.title}
               sx={{
-                bgcolor: "#0284C7",
-                color: "#FFFFFF",
-                width: 36,
-                height: 36,
-                borderRadius: "10px",
+                bgcolor: "rgba(255, 255, 255, 0.05)",
+                borderRadius: "16px",
+                p: 2,
+                border: "1px solid rgba(255, 255, 255, 0.1)",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 900,
-                fontSize: "1rem",
-                flexShrink: 0,
+                alignItems: "flex-start",
+                gap: 2,
+                transition: "all 0.2s ease",
+                "&:hover": {
+                  bgcolor: "rgba(255, 255, 255, 0.08)",
+                  borderColor: step.hover,
+                },
               }}
             >
-              1
-            </Box>
-            <Box sx={{ flex: 1 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.95rem" }}>
-                  Click Install Icon in Address Bar
-                </Typography>
-                <Box
-                  sx={{
-                    bgcolor: "rgba(56, 189, 248, 0.2)",
-                    color: "#38BDF8",
-                    p: 0.4,
-                    borderRadius: "6px",
-                    display: "inline-flex",
-                  }}
-                >
-                  <DesktopWindowsIcon sx={{ fontSize: 18 }} />
-                </Box>
+              <Box
+                aria-hidden
+                sx={{
+                  bgcolor: step.badge,
+                  color: "#FFFFFF",
+                  width: 36,
+                  height: 36,
+                  borderRadius: "10px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: 900,
+                  fontSize: "1rem",
+                  flexShrink: 0,
+                }}
+              >
+                {idx + 1}
               </Box>
-              <Typography variant="body2" sx={{ color: "#CBD5E1", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                Google Chrome അല്ലെങ്കിൽ Microsoft Edge അഡ്രസ് ബാറിന്റെ വലതുവശത്തുള്ള <strong>Install App icon (🖥️ ➕)</strong> ക്ലിക്ക് ചെയ്യുക.
-              </Typography>
-            </Box>
-          </Box>
-
-          {/* Step 2 */}
-          <Box
-            sx={{
-              bgcolor: "rgba(255, 255, 255, 0.05)",
-              borderRadius: "16px",
-              p: 2,
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 2,
-              transition: "all 0.2s ease",
-              "&:hover": {
-                bgcolor: "rgba(255, 255, 255, 0.08)",
-                borderColor: "#10B981",
-              },
-            }}
-          >
-            <Box
-              sx={{
-                bgcolor: "#10B981",
-                color: "#FFFFFF",
-                width: 36,
-                height: 36,
-                borderRadius: "10px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 900,
-                fontSize: "1rem",
-                flexShrink: 0,
-              }}
-            >
-              2
-            </Box>
-            <Box sx={{ flex: 1 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.95rem" }}>
-                  Or Click Browser Menu (⋮ or ...)
-                </Typography>
-                <Box
-                  sx={{
-                    bgcolor: "rgba(16, 185, 129, 0.2)",
-                    color: "#34D399",
-                    p: 0.4,
-                    borderRadius: "6px",
-                    display: "inline-flex",
-                  }}
-                >
-                  <MoreVertIcon sx={{ fontSize: 18 }} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+                  <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.95rem", lineHeight: 1.35 }}>
+                    {t(step.title)}
+                  </Typography>
+                  {step.icon && <Box sx={{ display: "inline-flex", flexShrink: 0 }}>{step.icon}</Box>}
                 </Box>
+                <Typography variant="body2" sx={{ color: "#CBD5E1", fontSize: "0.825rem", lineHeight: 1.5 }}>
+                  {renderInlineBold(t(step.text), "#FFFFFF")}
+                </Typography>
               </Box>
-              <Typography variant="body2" sx={{ color: "#CBD5E1", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                ബ്രൗസർ മെനുവിൽ നിന്ന് <strong>&quot;Install Kerala Lottery Results&quot;</strong> അല്ലെങ്കിൽ <strong>&quot;Apps &gt; Install this site as an app&quot;</strong> തിരഞ്ഞെടുക്കുക.
-              </Typography>
             </Box>
-          </Box>
-
-          {/* Step 3 */}
-          <Box
-            sx={{
-              bgcolor: "rgba(255, 255, 255, 0.05)",
-              borderRadius: "16px",
-              p: 2,
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 2,
-              transition: "all 0.2s ease",
-              "&:hover": {
-                bgcolor: "rgba(255, 255, 255, 0.08)",
-                borderColor: "#F59E0B",
-              },
-            }}
-          >
-            <Box
-              sx={{
-                bgcolor: "#D97706",
-                color: "#FFFFFF",
-                width: 36,
-                height: 36,
-                borderRadius: "10px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 900,
-                fontSize: "1rem",
-                flexShrink: 0,
-              }}
-            >
-              3
-            </Box>
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.95rem", mb: 0.5 }}>
-                Click &quot;Install&quot; &amp; Pin to Taskbar
-              </Typography>
-              <Typography variant="body2" sx={{ color: "#CBD5E1", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                <strong>&quot;Install&quot;</strong> അമർത്തുക. ആപ്പ് നിങ്ങളുടെ Windows Desktop &amp; Taskbar-ലേക്ക് ചേർക്കപ്പെടും.
-              </Typography>
-            </Box>
-          </Box>
+          ))}
         </Box>
 
         {/* Benefits Grid */}
@@ -465,38 +397,16 @@ export default function WindowsInstallGuideModal({
           }}
         >
           <Grid container spacing={1}>
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <CheckCircleIcon sx={{ color: "#10B981", fontSize: 16 }} />
-                <Typography variant="caption" sx={{ color: "#E2E8F0", fontWeight: 700, fontSize: "0.75rem" }}>
-                  Instant 3 PM Live Sync
-                </Typography>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <CheckCircleIcon sx={{ color: "#10B981", fontSize: 16 }} />
-                <Typography variant="caption" sx={{ color: "#E2E8F0", fontWeight: 700, fontSize: "0.75rem" }}>
-                  Standalone Windows Window
-                </Typography>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <CheckCircleIcon sx={{ color: "#10B981", fontSize: 16 }} />
-                <Typography variant="caption" sx={{ color: "#E2E8F0", fontWeight: 700, fontSize: "0.75rem" }}>
-                  Zero Disk Storage
-                </Typography>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <CheckCircleIcon sx={{ color: "#10B981", fontSize: 16 }} />
-                <Typography variant="caption" sx={{ color: "#E2E8F0", fontWeight: 700, fontSize: "0.75rem" }}>
-                  Taskbar &amp; Start Menu Pin
-                </Typography>
-              </Box>
-            </Grid>
+            {BENEFITS.map((key) => (
+              <Grid key={key} size={{ xs: 12, sm: 6 }}>
+                <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.75 }}>
+                  <CheckCircleIcon sx={{ color: "#10B981", fontSize: 16, mt: "1px", flexShrink: 0 }} />
+                  <Typography variant="caption" sx={{ color: "#E2E8F0", fontWeight: 700, fontSize: "0.75rem", lineHeight: 1.4 }}>
+                    {t(key)}
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
           </Grid>
         </Box>
 
@@ -510,6 +420,7 @@ export default function WindowsInstallGuideModal({
             color: "#FFFFFF",
             fontWeight: 800,
             fontSize: "0.95rem",
+            lineHeight: 1.35,
             py: 1.2,
             borderRadius: "12px",
             textTransform: "none",
@@ -517,7 +428,7 @@ export default function WindowsInstallGuideModal({
             "&:hover": { bgcolor: "#005A9E" },
           }}
         >
-          Got It! I&apos;ll Install on Windows
+          {t("winDone")}
         </Button>
       </DialogContent>
     </Dialog>

@@ -27,8 +27,9 @@ import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import { ALL_LOTTERIES, BUMPER_LOTTERIES, WEEKLY_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/supabase";
+import { ALL_LOTTERIES, BUMPER_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/supabase";
 import { DRAWS_SYNCED_EVENT } from "@/lib/adminSyncClient";
+import { weeklyCodeForDate } from "@/lib/lotteryCatalog";
 import DrawStatusControl from "@/components/admin/DrawStatusControl";
 import {
   getExpectedKind,
@@ -44,7 +45,6 @@ import {
 
 type ListTierKey = Exclude<PrizeTierKey, "1st">;
 const LIST_TIERS = PRIZE_TIERS.filter((t): t is (typeof PRIZE_TIERS)[number] & { key: ListTierKey } => t.key !== "1st");
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const C = {
   ink: "#0F172A",
@@ -64,11 +64,6 @@ const C = {
 const MONO = "'JetBrains Mono', 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const todayIST = (): string => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-
-const weeklyCodeForDate = (date: string): string => {
-  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
-  return WEEKLY_LOTTERIES.find((l) => l.day === weekday)?.code ?? WEEKLY_LOTTERIES[0].code;
-};
 
 const formatLongDate = (iso: string): string =>
   iso

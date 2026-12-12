@@ -109,6 +109,24 @@ export const mergeKeepingStored = <T,>(stored: unknown, incoming: T): T => {
   return isEmptyValue(incoming) && !isEmptyValue(stored) ? (stored as T) : incoming;
 };
 
+/** Ticket-list tiers stored in `prizes` (consolation, 2nd – 9th). The 1st prize lives in `first_prize`. */
+export const PRIZE_LIST_TIER_KEYS = PRIZE_TIERS.map(({ key }) => key).filter((key) => key !== "1st");
+
+/**
+ * Manual "Sync" of one API source: the source's ticket list replaces the stored list for every
+ * prize tier (consolation, 2nd – 9th), whatever their lengths. Everything else in `prizes`
+ * (amounts, guess, mc …) stays as stored. A tier the source sends empty or not at all keeps the
+ * stored tickets, so a half-published source never wipes a tier.
+ */
+export const replacePrizeTickets = <T extends object>(stored: unknown, incoming: T): T => {
+  const base = (isPlainObject(stored) ? stored : {}) as Record<string, unknown>;
+  const replaced = PRIZE_LIST_TIER_KEYS.reduce<Record<string, unknown>>((acc, key) => {
+    const tickets = (incoming as Record<string, unknown>)[key];
+    return Array.isArray(tickets) && tickets.length > 0 ? { ...acc, [key]: tickets } : acc;
+  }, {});
+  return { ...base, ...replaced } as T;
+};
+
 /**
  * Bumpers print full tickets for more tiers than weekly draws (checked against stored results):
  * big bumpers (Thiruvonam, Pooja, Christmas) up to the 5th prize, smaller ones up to the 4th.

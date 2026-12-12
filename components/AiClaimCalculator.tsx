@@ -1,67 +1,96 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
-import MenuItem from "@mui/material/MenuItem";
 import Grid from "@mui/material/Grid";
 import Chip from "@mui/material/Chip";
-import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import CalculateIcon from "@mui/icons-material/Calculate";
-import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
-import { calculateClaim } from "@/lib/claimCalculator";
+import { calculateClaim, type ClaimOffice } from "@/lib/claimCalculator";
+import { useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-const PRESET_AMOUNTS = [
-  { label: "₹30 Crore (Onam Bumper)", value: 300000000 },
-  { label: "₹25 Crore (Xmas Bumper)", value: 250000000 },
-  { label: "₹1 Crore (All Weekly 1st Prize)", value: 10000000 },
-  { label: "₹30 Lakhs (2nd Prize — BT/SS/DL/KN/SK)", value: 3000000 },
-  { label: "₹25 Lakhs (2nd Prize — KR/SM)", value: 2500000 },
-  { label: "₹5 Lakhs (3rd Prize)", value: 500000 },
-  { label: "₹5,000 (4th Prize / Consolation)", value: 5000 },
+/**
+ * Prize claim calculator on /claim. Strings come from the "claim" namespace (keys "calc*"),
+ * which the page passes in through an <I18nProvider>.
+ */
+type ClaimKey = MessageKey<"claim">;
+
+const PRESET_AMOUNTS: readonly { labelKey: ClaimKey; value: number }[] = [
+  { labelKey: "calcPresetOnam", value: 300000000 },
+  { labelKey: "calcPresetXmas", value: 250000000 },
+  { labelKey: "calcPresetWeekly", value: 10000000 },
+  { labelKey: "calcPreset2ndA", value: 3000000 },
+  { labelKey: "calcPreset2ndB", value: 2500000 },
+  { labelKey: "calcPreset3rd", value: 500000 },
+  { labelKey: "calcPreset4th", value: 5000 },
 ];
 
+const OFFICE_TEXT: Record<ClaimOffice, { titleKey: ClaimKey; descKey: ClaimKey }> = {
+  agent: { titleKey: "calcOfficeAgent", descKey: "calcOfficeAgentDesc" },
+  district_office: { titleKey: "calcOfficeDistrict", descKey: "calcOfficeDistrictDesc" },
+  directorate: { titleKey: "calcOfficeDirectorate", descKey: "calcOfficeDirectorateDesc" },
+};
+
+const DOCS = [
+  { id: "ticket", labelKey: "calcDocTicket" },
+  { id: "pan", labelKey: "calcDocPan" },
+  { id: "aadhaar", labelKey: "calcDocAadhaar" },
+  { id: "photo", labelKey: "calcDocPhoto" },
+  { id: "stamp", labelKey: "calcDocStamp" },
+  { id: "bank", labelKey: "calcDocBank" },
+] as const satisfies readonly { id: string; labelKey: ClaimKey }[];
+
+type DocId = (typeof DOCS)[number]["id"];
+
+const INITIAL_DOCS: Record<DocId, boolean> = {
+  ticket: true,
+  pan: false,
+  aadhaar: false,
+  photo: false,
+  stamp: false,
+  bank: false,
+};
+
+// Rupee amounts keep the en-IN lakh/crore grouping and "₹" prefix in every language.
+const inrFormatter = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+const formatINR = (value: number): string => inrFormatter.format(value);
+
+/** Label on the left, amount on the right; long translated labels wrap, amounts never do. */
+const AmountRow = ({ label, value, color, mb = 1.5 }: { label: string; value: string; color: string; mb?: number }) => (
+  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb }}>
+    <Typography variant="body2" sx={{ color, minWidth: 0 }}>
+      {label}
+    </Typography>
+    <Typography variant="body2" sx={{ fontWeight: 700, color, flexShrink: 0, whiteSpace: "nowrap" }}>
+      {value}
+    </Typography>
+  </Box>
+);
+
 export default function AiClaimCalculator() {
+  const t = useT("claim");
   const [amount, setAmount] = useState<number>(10000000);
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({
-    ticket: true,
-    pan: false,
-    aadhaar: false,
-    photo: false,
-    stamp: false,
-    bank: false,
-  });
+  const [checkedDocs, setCheckedDocs] = useState<Record<DocId, boolean>>(INITIAL_DOCS);
 
   // 10% agent commission first, then 30% TDS (s.194B) on the remainder; same rules as the mobile app.
-  const { grossPrize, agentCommission, tds: tdsAmount, netAmount: netInHand } = calculateClaim(amount ?? 0);
+  const {
+    grossPrize,
+    agentCommission,
+    tds: tdsAmount,
+    netAmount: netInHand,
+    claimOffice,
+  } = calculateClaim(amount ?? 0);
+  const { titleKey, descKey } = OFFICE_TEXT[claimOffice];
 
-  // Where to claim
-  let claimOffice = "Local Authorized Retail Agent / Vendor";
-  let claimDesc = "You can exchange and collect prize money directly at any authorized retail lottery shop in Kerala.";
-  if (grossPrize > 100000) {
-    claimOffice = "Directorate of State Lotteries, Thiruvananthapuram";
-    claimDesc = "Submit winning ticket, KYC forms, and ID proofs to the Directorate or through Nationalized Banks.";
-  } else if (grossPrize > 5000) {
-    claimOffice = "District Lottery Office (DLO)";
-    claimDesc = "Claim at your nearest District Lottery Office (located in all 14 Kerala district headquarters).";
-  }
-
-  const formatINR = (val: number) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
-  const toggleDoc = (key: string) => {
-    setCheckedDocs((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleDoc = (id: DocId) => {
+    setCheckedDocs((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
@@ -77,27 +106,34 @@ export default function AiClaimCalculator() {
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
-        <CalculateIcon sx={{ color: "#0B3C5D", fontSize: 32 }} />
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: "#0B3C5D" }}>
-            Prize Claim & Tax (TDS) Calculator
+        <CalculateIcon sx={{ color: "#0B3C5D", fontSize: 32, flexShrink: 0 }} />
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h5" component="h2" sx={{ fontWeight: 800, color: "#0B3C5D" }}>
+            {t("calcTitle")}
           </Typography>
           <Typography variant="body2" sx={{ color: "#64748B" }}>
-            Calculate exact net take-home cash, statutory deductions (Section 194B), and claim office guidelines.
+            {t("calcSubtitle")}
           </Typography>
         </Box>
       </Box>
 
-      {/* Preset Quick Chips */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 3 }}>
-        {PRESET_AMOUNTS.map((p) => (
+      {/* Preset Quick Chips: labels wrap instead of being cut off with an ellipsis. */}
+      <Box role="group" aria-label={t("calcPresetsLabel")} sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 3 }}>
+        {PRESET_AMOUNTS.map(({ labelKey, value }) => (
           <Chip
-            key={p.value}
-            label={p.label}
-            onClick={() => setAmount(p.value)}
-            color={amount === p.value ? "primary" : "default"}
-            variant={amount === p.value ? "filled" : "outlined"}
-            sx={{ fontWeight: 700, cursor: "pointer" }}
+            key={value}
+            label={t(labelKey)}
+            onClick={() => setAmount(value)}
+            color={amount === value ? "primary" : "default"}
+            variant={amount === value ? "filled" : "outlined"}
+            aria-pressed={amount === value}
+            sx={{
+              fontWeight: 700,
+              cursor: "pointer",
+              height: "auto",
+              maxWidth: "100%",
+              "& .MuiChip-label": { whiteSpace: "normal", py: 0.75, overflowWrap: "anywhere" },
+            }}
           />
         ))}
       </Box>
@@ -106,7 +142,7 @@ export default function AiClaimCalculator() {
         {/* Left Column: Input & Breakdown */}
         <Grid size={{ xs: 12, md: 6 }}>
           <TextField
-            label="Total Winning Prize Amount (₹)"
+            label={t("calcAmountLabel")}
             type="number"
             fullWidth
             value={amount}
@@ -116,30 +152,29 @@ export default function AiClaimCalculator() {
           />
 
           <Paper elevation={0} sx={{ p: 2.5, bgcolor: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "14px" }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#1E293B", mb: 2 }}>
-              Statutory Deduction Breakdown
+            <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 800, color: "#1E293B", mb: 2 }}>
+              {t("calcBreakdownTitle")}
             </Typography>
 
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
-              <Typography variant="body2" sx={{ color: "#64748B" }}>Gross Winning Amount:</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 800, color: "#1E293B" }}>{formatINR(grossPrize)}</Typography>
-            </Box>
+            <AmountRow label={t("calcGross")} value={formatINR(grossPrize)} color="#1E293B" />
+            <AmountRow label={t("calcCommission")} value={`- ${formatINR(agentCommission)}`} color="#D97706" />
+            <AmountRow label={t("calcTds")} value={`- ${formatINR(tdsAmount)}`} color="#DC2626" mb={2} />
 
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
-              <Typography variant="body2" sx={{ color: "#D97706" }}>Agent Commission (10%):</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#D97706" }}>- {formatINR(agentCommission)}</Typography>
-            </Box>
-
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
-              <Typography variant="body2" sx={{ color: "#DC2626" }}>Income Tax TDS (30% of amount after commission, u/s 194B):</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#DC2626" }}>- {formatINR(tdsAmount)}</Typography>
-            </Box>
-
-            <Box sx={{ pt: 2, borderTop: "2px solid #E2E8F0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#065F46" }}>
-                Net Take-Home Cash:
+            <Box
+              sx={{
+                pt: 2,
+                borderTop: "2px solid #E2E8F0",
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                columnGap: 2,
+              }}
+            >
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#065F46", minWidth: 0 }}>
+                {t("calcNet")}
               </Typography>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: "#059669" }}>
+              <Typography variant="h6" sx={{ fontWeight: 900, color: "#059669", whiteSpace: "nowrap" }}>
                 {formatINR(netInHand)}
               </Typography>
             </Box>
@@ -160,53 +195,41 @@ export default function AiClaimCalculator() {
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-              <LocationOnIcon sx={{ color: "#2563EB" }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#1E40AF" }}>
-                Where to Surrender & Claim:
+              <LocationOnIcon sx={{ color: "#2563EB", flexShrink: 0 }} />
+              <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 800, color: "#1E40AF" }}>
+                {t("calcWhereTitle")}
               </Typography>
             </Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#0B3C5D", mb: 0.5 }}>
-              {claimOffice}
+              {t(titleKey)}
             </Typography>
             <Typography variant="caption" sx={{ color: "#3B82F6", display: "block" }}>
-              {claimDesc}
+              {t(descKey)}
             </Typography>
           </Paper>
 
           {/* KYC Document Checklist */}
           <Paper elevation={0} sx={{ p: 2.5, bgcolor: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "14px" }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
-              <AssignmentTurnedInIcon sx={{ color: "#059669" }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#1E293B" }}>
-                Mandatory KYC Claim Checklist (30 Days)
+              <AssignmentTurnedInIcon sx={{ color: "#059669", flexShrink: 0 }} />
+              <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 800, color: "#1E293B" }}>
+                {t("calcChecklistTitle")}
               </Typography>
             </Box>
 
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.ticket} onChange={() => toggleDoc("ticket")} size="small" />}
-                label={<Typography variant="body2">Original Winning Ticket (Signed on reverse)</Typography>}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.pan} onChange={() => toggleDoc("pan")} size="small" />}
-                label={<Typography variant="body2">Self-attested PAN Card copy</Typography>}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.aadhaar} onChange={() => toggleDoc("aadhaar")} size="small" />}
-                label={<Typography variant="body2">Aadhaar / Voter ID / Passport address proof</Typography>}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.photo} onChange={() => toggleDoc("photo")} size="small" />}
-                label={<Typography variant="body2">2 Passport-size Photos (Attested by Gazetted Officer)</Typography>}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.stamp} onChange={() => toggleDoc("stamp")} size="small" />}
-                label={<Typography variant="body2">Claim Receipt Form with ₹1 Revenue Stamp</Typography>}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={checkedDocs.bank} onChange={() => toggleDoc("bank")} size="small" />}
-                label={<Typography variant="body2">Bank Passbook / Cancelled Cheque for direct NEFT</Typography>}
-              />
+              {DOCS.map(({ id, labelKey }) => (
+                <FormControlLabel
+                  key={id}
+                  sx={{ alignItems: "flex-start", mr: 0 }}
+                  control={<Checkbox checked={checkedDocs[id]} onChange={() => toggleDoc(id)} size="small" />}
+                  label={
+                    <Typography variant="body2" sx={{ pt: 0.9 }}>
+                      {t(labelKey)}
+                    </Typography>
+                  }
+                />
+              ))}
             </Box>
           </Paper>
         </Grid>

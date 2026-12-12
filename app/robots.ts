@@ -1,4 +1,5 @@
 import { MetadataRoute } from "next";
+import { PREFIXED_LOCALES } from "@/lib/i18n/config";
 
 const ALLOW_PATHS = [
   "/",
@@ -15,7 +16,18 @@ const ALLOW_PATHS = [
   "/.well-known/apple-app-site-association",
 ];
 
-const DISALLOW_PATHS = ["/admin/", "/api/", "/search?*", "/*?highlight=*", "/*?q=*"];
+/** The language homepages and their main sections (same pages as English, under /ml, /ta …). */
+const LANGUAGE_ALLOW_PATHS = PREFIXED_LOCALES.map((locale) => `/${locale}`);
+
+const DISALLOW_PATHS = [
+  "/admin/",
+  "/api/",
+  "/search?*",
+  // Ticket-search result URLs in every language (/ml/search?q=…)
+  ...PREFIXED_LOCALES.map((locale) => `/${locale}/search?*`),
+  "/*?highlight=*",
+  "/*?q=*",
+];
 
 /**
  * AI answer-engine & assistant crawlers (AEO). Allowed so ChatGPT, Claude, Perplexity,
@@ -51,8 +63,8 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [
-      { userAgent: "*", allow: ALLOW_PATHS, disallow: DISALLOW_PATHS },
-      { userAgent: AI_ANSWER_BOTS, allow: ALLOW_PATHS, disallow: DISALLOW_PATHS },
+      { userAgent: "*", allow: [...ALLOW_PATHS, ...LANGUAGE_ALLOW_PATHS], disallow: DISALLOW_PATHS },
+      { userAgent: AI_ANSWER_BOTS, allow: [...ALLOW_PATHS, ...LANGUAGE_ALLOW_PATHS], disallow: DISALLOW_PATHS },
       { userAgent: BLOCKED_BOTS, disallow: ["/"] },
     ],
     sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/feed.xml`],

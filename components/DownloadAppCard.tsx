@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -13,12 +13,13 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { GooglePlayIcon, AppleIcon, WindowsIcon, PLAY_STORE_URL } from "./DownloadAppModal";
+import { useT } from "@/lib/i18n/client";
 
 const APP_FEATURES = [
-  { icon: NotificationsActiveIcon, text: "Instant 3:00 PM result alerts" },
-  { icon: QrCodeScannerIcon, text: "Scan your ticket with the camera" },
-  { icon: PictureAsPdfIcon, text: "Result PDFs, even offline" },
-];
+  { icon: NotificationsActiveIcon, textKey: "appFeatureAlerts" },
+  { icon: QrCodeScannerIcon, textKey: "appFeatureScan" },
+  { icon: PictureAsPdfIcon, textKey: "appFeatureOffline" },
+] as const;
 
 // iOS & Windows open the existing global install-guide modals (LazyGlobalWidgets listens for these).
 const openInstallGuide = (eventName: string) => () => {
@@ -29,7 +30,7 @@ const PLATFORMS = [
   {
     key: "android",
     label: "Android",
-    sub: "Get it on Google Play",
+    subKey: "appAndroidSub",
     Icon: GooglePlayIcon,
     accent: "#34D399",
     href: PLAY_STORE_URL,
@@ -37,7 +38,7 @@ const PLATFORMS = [
   {
     key: "ios",
     label: "iPhone (iOS)",
-    sub: "Add to Home Screen",
+    subKey: "appIosSub",
     Icon: AppleIcon,
     accent: "#38BDF8",
     onClick: openInstallGuide("open-ios-install-guide"),
@@ -45,14 +46,15 @@ const PLATFORMS = [
   {
     key: "windows",
     label: "Windows PC",
-    sub: "1-click desktop install",
+    subKey: "appWindowsSub",
     Icon: WindowsIcon,
     accent: "#00A4EF",
     onClick: openInstallGuide("open-windows-install-guide"),
   },
-];
+] as const;
 
 export default function DownloadAppCard() {
+  const t = useT("widgets");
   return (
     <Paper
       component="section"
@@ -96,70 +98,75 @@ export default function DownloadAppCard() {
             component="h2"
             sx={{ fontWeight: 900, fontSize: "1.2rem", color: "#FFFFFF" }}
           >
-            Download Our App
+            {t("appCardTitle")}
           </Typography>
         </Box>
         <Typography sx={{ color: "#94A3B8", fontSize: "0.86rem", lineHeight: 1.5, mb: 2 }}>
-          Free, lightweight and installs in seconds. Get live Kerala lottery results on any device.
+          {t("appCardText")}
         </Typography>
 
         {/* Platform install buttons */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 2 }}>
-          {PLATFORMS.map(({ key, label, sub, Icon, accent, href, onClick }) => (
-            <Button
-              key={key}
-              {...(href
-                ? { component: "a", href, target: "_blank", rel: "noopener noreferrer" }
-                : { onClick })}
-              aria-label={`Install on ${label}`}
-              sx={{
-                justifyContent: "flex-start",
-                gap: 1.5,
-                px: 1.75,
-                py: 1.1,
-                borderRadius: "14px",
-                textTransform: "none",
-                color: "#FFFFFF",
-                bgcolor: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid rgba(255, 255, 255, 0.16)",
-                boxShadow: "0 4px 14px rgba(0, 0, 0, 0.25)",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  bgcolor: "rgba(255, 255, 255, 0.12)",
-                  borderColor: accent,
-                  transform: "translateY(-2px)",
-                },
-              }}
-            >
-              <Box
+          {PLATFORMS.map((platform) => {
+            const { key, label, subKey, Icon, accent } = platform;
+            const href = "href" in platform ? platform.href : undefined;
+            const onClick = "onClick" in platform ? platform.onClick : undefined;
+            return (
+              <Button
+                key={key}
+                {...(href
+                  ? { component: "a", href, target: "_blank", rel: "noopener noreferrer" }
+                  : { onClick })}
+                aria-label={t("appInstallOn", { platform: label })}
                 sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: "10px",
-                  bgcolor: "rgba(255, 255, 255, 0.08)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
+                  justifyContent: "flex-start",
+                  gap: 1.5,
+                  px: 1.75,
+                  py: 1.1,
+                  borderRadius: "14px",
+                  textTransform: "none",
+                  color: "#FFFFFF",
+                  bgcolor: "rgba(255, 255, 255, 0.06)",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  boxShadow: "0 4px 14px rgba(0, 0, 0, 0.25)",
+                  transition: "all 0.2s ease",
+                  "&:hover": {
+                    bgcolor: "rgba(255, 255, 255, 0.12)",
+                    borderColor: accent,
+                    transform: "translateY(-2px)",
+                  },
                 }}
               >
-                <Icon size={20} />
-              </Box>
-              <Box sx={{ textAlign: "left", flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", lineHeight: 1.2 }}>{label}</Typography>
-                <Typography sx={{ fontSize: "0.74rem", color: "#94A3B8", lineHeight: 1.3 }}>{sub}</Typography>
-              </Box>
-              <ChevronRightIcon sx={{ color: accent, fontSize: 20 }} />
-            </Button>
-          ))}
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: "10px",
+                    bgcolor: "rgba(255, 255, 255, 0.08)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={20} />
+                </Box>
+                <Box sx={{ textAlign: "left", flex: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", lineHeight: 1.2 }}>{label}</Typography>
+                  <Typography sx={{ fontSize: "0.74rem", color: "#94A3B8", lineHeight: 1.3 }}>{t(subKey)}</Typography>
+                </Box>
+                <ChevronRightIcon sx={{ color: accent, fontSize: 20 }} />
+              </Button>
+            );
+          })}
         </Box>
 
         {/* Why install */}
         <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mb: 2, textAlign: "left" }}>
-          {APP_FEATURES.map(({ icon: FeatureIcon, text }) => (
-            <Box component="li" key={text} sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.4 }}>
+          {APP_FEATURES.map(({ icon: FeatureIcon, textKey }) => (
+            <Box component="li" key={textKey} sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.4 }}>
               <FeatureIcon sx={{ fontSize: 16, color: "#34D399" }} />
-              <Typography sx={{ fontSize: "0.8rem", color: "#CBD5E1" }}>{text}</Typography>
+              <Typography sx={{ fontSize: "0.8rem", color: "#CBD5E1", lineHeight: 1.4 }}>{t(textKey)}</Typography>
             </Box>
           ))}
         </Box>
@@ -176,7 +183,7 @@ export default function DownloadAppCard() {
             "&:hover": { color: "#FFFFFF", bgcolor: "rgba(255, 255, 255, 0.06)" },
           }}
         >
-          See all app features
+          {t("appSeeFeatures")}
         </Button>
       </Box>
     </Paper>
