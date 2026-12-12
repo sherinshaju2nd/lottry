@@ -67,7 +67,7 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: AI_ANSWER_BOTS, allow: [...ALLOW_PATHS, ...LANGUAGE_ALLOW_PATHS], disallow: DISALLOW_PATHS },
       { userAgent: BLOCKED_BOTS, disallow: ["/"] },
     ],
-    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/feed.xml`],
+    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/feed.xml`, ...PREFIXED_LOCALES.map((locale) => `${baseUrl}/sitemaps/${locale}.xml`)],
     host: "www.keralalotteryresultstoday.in",
   };
 }

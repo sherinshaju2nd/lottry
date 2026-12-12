@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import React from "react";
 import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
@@ -17,7 +18,8 @@ import LanguageIcon from "@mui/icons-material/Language";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import Link from "@/components/i18n/LocaleLink";
 import { CONTACT_EMAIL } from "@/lib/siteAuthor";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { DEFAULT_LOCALE, SITE_URL } from "@/lib/i18n/config";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getT, resolveLocale } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { renderRich } from "@/components/i18n/RichText";
@@ -41,8 +43,25 @@ const RESOURCES: { href: string; label: MessageKey<"contact">; icon: React.React
   { href: "/guide", label: "scheduleGuide", icon: <MenuBookIcon /> },
 ];
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/contact">) {
+/** English metadata exactly as before the language work (only hreflang is added). */
+const EN_METADATA: Metadata = {
+  title: "Contact Us & Support",
+  description:
+    "Get in touch with the Kerala Lottery Result Today support team for helpdesk assistance, ticket queries, or app feedback via WhatsApp, Phone, or Email.",
+  alternates: {
+    canonical: `${SITE_URL}${PATH}`,
+  },
+  openGraph: {
+    title: "Contact Us & Support | Kerala Lottery",
+    description: "Get in touch with the Kerala Lottery Result Today support team via WhatsApp, Phone, or Email.",
+    url: `${SITE_URL}${PATH}`,
+    siteName: "Kerala Lottery Result Today",
+  },
+};
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/contact">): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  if (locale === DEFAULT_LOCALE) return withLanguageAlternates(EN_METADATA, PATH);
   const t = getT(locale, "contact");
   return buildPageMetadata({ locale, path: PATH, title: t("metaTitle"), description: t("metaDescription") });
 }

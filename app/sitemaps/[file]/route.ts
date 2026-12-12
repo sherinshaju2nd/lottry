@@ -1,4 +1,4 @@
-import { LOCALES, isLocale } from "@/lib/i18n/config";
+import { PREFIXED_LOCALES, isLocale } from "@/lib/i18n/config";
 import {
   SITEMAP_HEADERS,
   buildSitemapEntries,
@@ -7,16 +7,16 @@ import {
   type SitemapEntry,
 } from "@/lib/sitemapBuilder";
 
-/** /sitemaps/{locale}.xml: one language's URLs with hreflang alternates (index: /sitemap.xml). */
+/** /sitemaps/{locale}.xml: one language's URLs with hreflang alternates (English: /sitemap.xml). */
 export const revalidate = 3600;
 export const dynamicParams = false;
 
-export const generateStaticParams = (): { file: string }[] => LOCALES.map((locale) => ({ file: `${locale}.xml` }));
+export const generateStaticParams = (): { file: string }[] => PREFIXED_LOCALES.map((locale) => ({ file: `${locale}.xml` }));
 
 export async function GET(_request: Request, { params }: RouteContext<"/sitemaps/[file]">): Promise<Response> {
   const { file } = await params;
   const locale = file.replace(/\.xml$/, "");
-  if (!file.endsWith(".xml") || !isLocale(locale)) {
+  if (!file.endsWith(".xml") || !isLocale(locale) || locale === "en") {
     return new Response("Not found", { status: 404 });
   }
 

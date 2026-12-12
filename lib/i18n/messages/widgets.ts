@@ -92,12 +92,13 @@ export const widgets = defineMessages({
     socialDescLabel: "📄 Video & image description (YouTube / Instagram caption)",
     socialTagsLabel: "#️⃣ High-reach hashtags (Reels / Shorts / social)",
 
-    scheduleColLottery: "Lottery name",
-    scheduleColDay: "Draw day",
-    scheduleColCode: "Code",
-    scheduleColJackpot: "1st prize jackpot",
-    scheduleColAction: "Action",
-    scheduleFooter: "Every weekly draw: {prize} 1st prize • {price} ticket. Tap a lottery name to see its result.",
+    scheduleColLottery: "LOTTERY NAME",
+    scheduleColDay: "DRAW DAY",
+    scheduleColCode: "CODE",
+    scheduleColJackpot: "1ST PRIZE JACKPOT",
+    scheduleColPrice: "TICKET PRICE",
+    scheduleColAction: "ACTION",
+    scheduleFooter: "Every weekly draw: {prize} 1st prize • {price} ticket. Tap a lottery name to view its result.",
 
     appCardTitle: "Download our app",
     appCardText: "Free, lightweight and installs in seconds. Get live Kerala lottery results on any device.",
@@ -242,6 +243,7 @@ export const widgets = defineMessages({
     scheduleColDay: "നറുക്കെടുപ്പ് ദിവസം",
     scheduleColCode: "കോഡ്",
     scheduleColJackpot: "ഒന്നാം സമ്മാനം",
+    scheduleColPrice: "ടിക്കറ്റ് വില",
     scheduleColAction: "ഫലം",
     scheduleFooter: "എല്ലാ പ്രതിവാര നറുക്കെടുപ്പിലും: ഒന്നാം സമ്മാനം {prize} • ടിക്കറ്റ് {price}. ഫലം കാണാൻ ലോട്ടറിയുടെ പേരിൽ തൊടുക.",
 
@@ -388,6 +390,7 @@ export const widgets = defineMessages({
     scheduleColDay: "குலுக்கல் நாள்",
     scheduleColCode: "குறியீடு",
     scheduleColJackpot: "முதல் பரிசு",
+    scheduleColPrice: "டிக்கெட் விலை",
     scheduleColAction: "ரிசல்ட்",
     scheduleFooter: "ஒவ்வொரு வாராந்திர குலுக்கலிலும்: முதல் பரிசு {prize} • டிக்கெட் {price}. ரிசல்ட் பார்க்க லாட்டரி பெயரைத் தொடவும்.",
 
@@ -534,6 +537,7 @@ export const widgets = defineMessages({
     scheduleColDay: "ड्रॉ का दिन",
     scheduleColCode: "कोड",
     scheduleColJackpot: "पहला इनाम",
+    scheduleColPrice: "टिकट की कीमत",
     scheduleColAction: "रिजल्ट",
     scheduleFooter: "हर साप्ताहिक ड्रॉ: पहला इनाम {prize} • टिकट {price}। रिजल्ट देखने के लिए लॉटरी के नाम पर टैप करें।",
 
@@ -680,6 +684,7 @@ export const widgets = defineMessages({
     scheduleColDay: "డ్రా రోజు",
     scheduleColCode: "కోడ్",
     scheduleColJackpot: "మొదటి బహుమతి",
+    scheduleColPrice: "టికెట్ ధర",
     scheduleColAction: "ఫలితం",
     scheduleFooter: "ప్రతి వారపు డ్రాలో: మొదటి బహుమతి {prize} • టికెట్ {price}. ఫలితం చూడటానికి లాటరీ పేరుపై నొక్కండి.",
 
@@ -826,6 +831,7 @@ export const widgets = defineMessages({
     scheduleColDay: "ಡ್ರಾ ದಿನ",
     scheduleColCode: "ಕೋಡ್",
     scheduleColJackpot: "ಮೊದಲ ಬಹುಮಾನ",
+    scheduleColPrice: "ಟಿಕೆಟ್ ಬೆಲೆ",
     scheduleColAction: "ಫಲಿತಾಂಶ",
     scheduleFooter: "ಪ್ರತಿ ವಾರದ ಡ್ರಾ: ಮೊದಲ ಬಹುಮಾನ {prize} • ಟಿಕೆಟ್ {price}. ಫಲಿತಾಂಶ ನೋಡಲು ಲಾಟರಿ ಹೆಸರಿನ ಮೇಲೆ ಒತ್ತಿ.",
 
@@ -972,6 +978,7 @@ export const widgets = defineMessages({
     scheduleColDay: "ড্রয়ের দিন",
     scheduleColCode: "কোড",
     scheduleColJackpot: "প্রথম পুরস্কার",
+    scheduleColPrice: "টিকিটের দাম",
     scheduleColAction: "রেজাল্ট",
     scheduleFooter: "প্রতিটি সাপ্তাহিক ড্র: প্রথম পুরস্কার {prize} • টিকিট {price}। রেজাল্ট দেখতে লটারির নামে ট্যাপ করুন।",
 

@@ -19,6 +19,12 @@ const rememberLocale = (locale: Locale): void => {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
 };
 
+/** Keeps the current query (e.g. /search?q=…) when the link is followed; hrefs stay clean for crawlers. */
+export const keepQueryOnClick = (event: MouseEvent<HTMLAnchorElement>): void => {
+  const { search } = window.location;
+  if (search) event.currentTarget.href = `${event.currentTarget.getAttribute("href") ?? "/"}${search}`;
+};
+
 /**
  * The same page in every language: /ml/karunya ⇄ /karunya ⇄ /ta/karunya. Plain <a> links (a full
  * page load), not next/link: the root layout differs per language (<html lang>, script font).
@@ -102,7 +108,8 @@ const LanguageSwitcher = ({ compact = false }: LanguageSwitcherProps) => {
               lang={hreflang}
               selected={selected}
               aria-current={selected ? "page" : undefined}
-              onClick={() => {
+              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                keepQueryOnClick(event);
                 rememberLocale(target);
                 handleClose();
               }}
@@ -155,7 +162,8 @@ export const LanguageLinkList = ({ onNavigate }: LanguageLinkListProps) => {
               hrefLang={hreflang}
               lang={hreflang}
               aria-current={selected ? "page" : undefined}
-              onClick={() => {
+              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                keepQueryOnClick(event);
                 rememberLocale(target);
                 onNavigate?.();
               }}

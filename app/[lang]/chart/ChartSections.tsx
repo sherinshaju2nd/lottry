@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "@/components/i18n/LocaleLink";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getLotteryUrl } from "@/lib/supabase";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import {
   CHART_BASE_PATH,
+  MONTH_NAMES,
   OTHER_PLACE_LABEL,
   SITE_URL,
   countWinnersByDistrict,
@@ -37,9 +40,11 @@ const headCellStyle = { ...cellStyle, verticalAlign: "bottom" } as const;
 const headRowStyle = { background: "#0B3C5D", color: "#FFFFFF", textAlign: "left" } as const;
 const tableStyle = { width: "100%", borderCollapse: "collapse", fontSize: "0.95rem" } as const;
 
-/** "December 2026" in the page language. */
+/** "December 2026" in the page language (English keeps the catalogue month names). */
 export const monthLabel = (locale: Locale, year: number, month: number): string =>
-  formatIsoDate(locale, `${year}-${String(month).padStart(2, "0")}-01`, { month: "long", year: "numeric" });
+  locale === DEFAULT_LOCALE
+    ? `${MONTH_NAMES[month - 1] ?? ""} ${year}`
+    : formatIsoDate(locale, `${year}-${String(month).padStart(2, "0")}-01`, { month: "long", year: "numeric" });
 
 /** Lottery name of a chart row in the page language (English keeps the stored draw name). */
 export const chartLotteryName = (locale: Locale, { lotteryCode, drawName }: Pick<ChartRow, "lotteryCode" | "drawName">): string =>
@@ -49,9 +54,13 @@ export const chartLotteryName = (locale: Locale, { lotteryCode, drawName }: Pick
 export const chartDrawLabel = (locale: Locale, row: Pick<ChartRow, "lotteryCode" | "drawName" | "drawCode">): string =>
   `${chartLotteryName(locale, row)} ${row.drawCode}`;
 
-/** District names from lib/chartData ("Thrissur", OTHER_PLACE_LABEL) in the page language. */
-const districtLabel = (t: Translator<"chart">, district: string): string =>
-  district === OTHER_PLACE_LABEL ? t("otherPlace") : t(`district${district.replace(/\s+/g, "")}` as MessageKey<"chart">);
+/** District names from lib/chartData ("Thrissur", OTHER_PLACE_LABEL) in the page language; English keeps them as stored. */
+const districtLabel = (locale: Locale, t: Translator<"chart">, district: string): string =>
+  locale === DEFAULT_LOCALE
+    ? district
+    : district === OTHER_PLACE_LABEL
+      ? t("otherPlace")
+      : t(`district${district.replace(/\s+/g, "")}` as MessageKey<"chart">);
 
 /** Last day (YYYY-MM-DD) of a month. */
 const lastDayOfMonth = (year: number, month: number): string =>
@@ -81,13 +90,13 @@ export const ChartTable = ({ rows, caption, locale }: { rows: ReadonlyArray<Char
         </thead>
         <tbody>
           {rows.map((row) => {
-            const { date, drawCode, lotteryCode, ticket, place } = row;
+            const { date, weekday, drawCode, lotteryCode, ticket, place } = row;
             return (
               <tr key={`${lotteryCode}-${date}-${drawCode}`}>
                 <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
                   <time dateTime={date}>{formatDrawDateDotted(date)}</time>
                 </td>
-                <td style={cellStyle}>{formatWeekday(locale, date)}</td>
+                <td style={cellStyle}>{locale === DEFAULT_LOCALE ? weekday : formatWeekday(locale, date)}</td>
                 <td style={cellStyle}>
                   <Link href={getLotteryUrl(lotteryCode, date)} style={LINK_STYLE}>
                     {chartDrawLabel(locale, row)}
@@ -138,7 +147,7 @@ export const DistrictTable = ({
                 {counts.map(({ district, count }) => (
                   <tr key={district}>
                     <th scope="row" style={{ ...cellStyle, textAlign: "left", fontWeight: 600 }}>
-                      {districtLabel(t, district)}
+                      {districtLabel(locale, t, district)}
                     </th>
                     <td style={cellStyle}>{count}</td>
                   </tr>
@@ -221,6 +230,35 @@ export const MoreLinks = ({ locale }: { locale: Locale }) => {
   );
 };
 
+interface ChartMetadataInput {
+  locale: Locale;
+  path: string;
+  title: string;
+  description: string;
+  /** Periods without published draws stay out of the index. */
+  noindex: boolean;
+}
+
+/** Chart page metadata; English keeps the metadata it had before the language versions (plus hreflang). */
+export const buildChartMetadata = ({ locale, path, title, description, noindex }: ChartMetadataInput): Metadata => {
+  const robots = noindex ? { robots: { index: false, follow: true } } : {};
+  if (locale !== DEFAULT_LOCALE) {
+    return buildPageMetadata({ locale, path, title: { absolute: title }, description, ...robots });
+  }
+  const url = localizedUrl(locale, path);
+  return withLanguageAlternates(
+    {
+      title: { absolute: title },
+      description,
+      alternates: { canonical: url },
+      ...robots,
+      openGraph: { title, description, url, siteName: "Kerala Lottery Result Today", type: "website", locale: "en_IN" },
+      twitter: { card: "summary_large_image", title, description },
+    },
+    path,
+  );
+};
+
 export interface Crumb {
   name: string;
   path: string;
@@ -269,9 +307,11 @@ interface ChartJsonLdProps {
 
 export const ChartJsonLd = ({ locale, crumbs, name, description, path, temporalCoverage, csvPath }: ChartJsonLdProps) => {
   const t = getT(locale, "chart");
+  // English JSON-LD stays as it was before the language versions (no inLanguage / @id).
+  const isEnglish = locale === DEFAULT_LOCALE;
   const organization = {
     "@type": "Organization",
-    "@id": `${SITE_URL}/#organization`,
+    ...(isEnglish ? {} : { "@id": `${SITE_URL}/#organization` }),
     name: "Kerala Lottery Result Today",
     url: SITE_URL,
   };
@@ -290,11 +330,11 @@ export const ChartJsonLd = ({ locale, crumbs, name, description, path, temporalC
     {
       "@context": "https://schema.org",
       "@type": "Dataset",
-      "@id": `${pageUrl}#dataset`,
+      ...(isEnglish ? {} : { "@id": `${pageUrl}#dataset` }),
       name,
       description,
       url: pageUrl,
-      inLanguage: LOCALE_META[locale].bcp47,
+      ...(isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
       temporalCoverage,
       spatialCoverage: { "@type": "Place", name: t("placeKerala") },
       keywords: [t("keywordChart"), t("keywordOldResults"), t("keywordWinners")],

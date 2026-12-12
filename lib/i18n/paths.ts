@@ -6,7 +6,8 @@ import { DEFAULT_LOCALE, LOCALES, SITE_URL, isLocale, type Locale } from "./conf
 /** Splits "/ml/karunya" into { locale: "ml", path: "/karunya" }; unprefixed paths are English. */
 export const splitLocale = (pathname: string): { locale: Locale; path: string } => {
   const [, first = "", ...rest] = pathname.split("/");
-  if (first !== DEFAULT_LOCALE && isLocale(first)) {
+  // "/en/..." only exists internally (the proxy rewrites English URLs to it while rendering).
+  if (isLocale(first)) {
     return { locale: first, path: `/${rest.join("/")}` };
   }
   return { locale: DEFAULT_LOCALE, path: pathname || "/" };

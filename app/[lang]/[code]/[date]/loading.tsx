@@ -5,7 +5,6 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import { LoadingRegion, ON_DARK, TextLines } from "@/components/skeletons/SkeletonKit";
-import { useT } from "@/lib/i18n/client";
 
 /**
  * Draw result (/{lottery}/{date}) loading UI. Phone and desktop use different real layouts, so
@@ -54,10 +53,8 @@ const PlainCard = ({ height }: { height: number }) => (
 );
 
 export default function Loading() {
-  // The route's loading UI sits under the root layout, which provides the "common" namespace.
-  const tc = useT("common");
   return (
-    <LoadingRegion label={tc("loading")} sx={{ bgcolor: "#F8FAFC", minHeight: "100vh", pb: { xs: 12, md: 6 } }}>
+    <LoadingRegion label="Loading draw result…" sx={{ bgcolor: "#F8FAFC", minHeight: "100vh", pb: { xs: 12, md: 6 } }}>
       {/* Phone (<900px) */}
       <Box sx={{ display: { xs: "flex", md: "none" }, flexDirection: "column", px: 1.5, pt: 1.5 }}>
         <Box sx={{ height: 111, borderRadius: "16px", background: NAVY_PRIZE, p: 1.5, boxSizing: "border-box", mb: 2 }}>

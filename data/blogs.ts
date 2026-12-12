@@ -1454,7 +1454,7 @@ export const BLOG_POSTS: BlogPost[] = [
       href: "/how-to-claim-kerala-lottery-prize",
       label: "Read the Prize Claim Guide",
       heading: "Still Have Your Ticket?",
-      description: "Documents, offices and the 30-day deadline for claiming a Kerala lottery prize.",
+      description: "Documents, offices and the 90-day deadline for claiming a Kerala lottery prize.",
     },
     howTo: {
       name: "What to do if your Kerala lottery ticket is lost",
@@ -1634,7 +1634,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { id: "claim-documents", title: "Essential Claim Documents" },
       { id: "claim-prize-money", title: "How to Claim Prize Money" },
       { id: "where-to-claim", title: "Where to Claim Kerala Lottery Prize" },
-      { id: "claim-deadline", title: "Prize Claim Deadline (30 Days)" },
+      { id: "claim-deadline", title: "Prize Claim Deadline (90 Days)" },
       { id: "claim-safely", title: "How to Claim Safely & Avoid Scams" },
       { id: "ticket-verification", title: "What Happens During Ticket Verification?" },
       { id: "prize-categories", title: "Procedure by Prize Categories" },
@@ -1665,7 +1665,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         question: "What is the Kerala lottery prize claim deadline?",
         answer:
-          "The official Kerala lottery prize claim deadline is 30 days from the date of the draw publication. Winning tickets submitted after this 30-day window require a formal delay condonation request with valid proof to the Director of State Lotteries, but winners are strongly advised to initiate claims immediately.",
+          "A winning ticket must be surrendered within 90 days from the date of the draw (raised from 30 days by the 2024 amendment to the Kerala Paper Lotteries Rules). For a prize of ₹1 lakh or more, a late claim within a further 60 days may still be paid at the Government's discretion on a request with valid reasons to the Director of State Lotteries, but winners are strongly advised to start the claim immediately.",
       },
       {
         question: "Can I claim a prize without the original ticket?",

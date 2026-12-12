@@ -14,7 +14,8 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { formatIsoDate, formatCatalogWeekday, catalogWeekdayIndex } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
+import { localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale, localizeAmount } from "@/lib/i18n/server";
 import { seasonLabel } from "./lotteryLabels";
 
@@ -27,6 +28,22 @@ const PAGE_PATH = "/lotteries";
 export async function generateMetadata({ params }: LayoutProps<"/[lang]/lotteries">): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const t = getT(locale, "lotteries");
+  if (locale === DEFAULT_LOCALE) {
+    // English keeps the metadata it had before the language versions (plus hreflang).
+    const title = t("metaTitle");
+    const description = t("metaDescription");
+    const url = localizedUrl(locale, PAGE_PATH);
+    return withLanguageAlternates(
+      {
+        title: { absolute: title },
+        description,
+        alternates: { canonical: url },
+        openGraph: { title, description, url, siteName: "Kerala Lottery Result Today", type: "website" },
+        twitter: { card: "summary", title, description },
+      },
+      PAGE_PATH,
+    );
+  }
   return buildPageMetadata({
     locale,
     path: PAGE_PATH,

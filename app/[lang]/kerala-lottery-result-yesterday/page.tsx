@@ -10,7 +10,7 @@ import { TicketStub } from "@/components/TicketStub";
 import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
 import { formatIsoDate, formatWeekday, intlLocale } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT, resolveLocale, localizeAmount } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -105,6 +105,21 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
       })
     : t("metaDescriptionNoDraw", { date: dotted });
 
+  if (locale === DEFAULT_LOCALE) {
+    // English keeps the metadata it had before the language versions (plus hreflang).
+    const url = localizedUrl(locale, PAGE_PATH);
+    return withLanguageAlternates(
+      {
+        title: { absolute: title },
+        description,
+        alternates: { canonical: url },
+        openGraph: { title, description, url, siteName: "Kerala Lottery Result Today", type: "article", locale: "en_IN" },
+        twitter: { card: "summary_large_image", title, description },
+      },
+      PAGE_PATH,
+    );
+  }
+
   return buildPageMetadata({
     locale,
     path: PAGE_PATH,
@@ -181,9 +196,13 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
   const earlier = recent.filter(({ draw_date }) => draw_date < shown).slice(0, 7);
   const pageUrl = localizedUrl(locale, PAGE_PATH);
   const mainJackpot = main ? localizeAmount(locale, resolveLotteryDisplayMeta(main.lottery_code).jackpot) : "";
-  const drawList = new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(
-    draws.map((draw) => drawLabelOf(locale, draw)),
-  );
+  const isEnglish = locale === DEFAULT_LOCALE;
+  const drawLabels = draws.map((draw) => drawLabelOf(locale, draw));
+  const drawList = isEnglish
+    ? drawLabels.join(" and ")
+    : new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(drawLabels);
+  // English JSON-LD stays as it was before the language versions (no inLanguage / @id).
+  const organizationId = isEnglish ? {} : { "@id": `${SITE_URL}/#organization` };
 
   const jsonLd = [
     {
@@ -200,15 +219,15 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: `${t("pageName")} ${dotted}: ${drawLabelOf(locale, main)}`,
-            inLanguage: LOCALE_META[locale].bcp47,
+            ...(isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
             datePublished: main.created_at ?? `${shown}T15:00:00+05:30`,
             dateModified: main.created_at ?? `${shown}T16:00:00+05:30`,
             mainEntityOfPage: pageUrl,
             image: [`${SITE_URL}/og-image.png`],
-            author: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Kerala Lottery Result Today", url: SITE_URL },
+            author: { "@type": "Organization", ...organizationId, name: "Kerala Lottery Result Today", url: SITE_URL },
             publisher: {
               "@type": "Organization",
-              "@id": `${SITE_URL}/#organization`,
+              ...organizationId,
               name: "Kerala Lottery Result Today",
               logo: { "@type": "ImageObject", url: `${SITE_URL}/logo-master-1024.png` },
             },
@@ -342,7 +361,7 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
                     <span className="hidden text-sm tabular-nums text-slate-500 sm:inline">{formatDrawDateDotted(draw.draw_date)}</span>
                     <span className="min-w-0 font-semibold text-slate-800">
                       {lotteryNameOf(locale, draw)} <span className="text-slate-500">{draw.draw_code}</span>
-                      <span className="sr-only"> {tc("result")}</span>
+                      <span className="sr-only"> {t("resultSr")}</span>
                       <span className="block text-sm font-normal tabular-nums text-slate-500 sm:hidden">
                         {formatDrawDateDotted(draw.draw_date)}
                       </span>

@@ -11,12 +11,15 @@ import HideOnAdmin from "@/components/HideOnAdmin";
 import AdSenseScript from "@/components/AdSenseScript";
 import LazyGlobalWidgets from "@/components/LazyGlobalWidgets";
 import LanguageSuggestion from "@/components/i18n/LanguageSuggestion";
-import { GA_MEASUREMENT_ID, getGtagInitScript } from "@/lib/analytics";
-import { LOCALES, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
+import { GA_MEASUREMENT_ID, getConsentDefaultsScript, getGtagInitScript } from "@/lib/analytics";
+import { notFound } from "next/navigation";
+import { LOCALES, LOCALE_META, SITE_URL, isLocale, type Locale } from "@/lib/i18n/config";
 import { getFontClassName } from "@/lib/i18n/fonts";
+import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import { GLOBAL_NAMESPACES } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/client";
+import { renderRich } from "@/components/i18n/RichText";
 import "../globals.css";
 
 export const revalidate = 86400; // Cache 24h; updated instantly on-demand via revalidatePath when live results sync
@@ -37,6 +40,8 @@ export const viewport: Viewport = {
  */
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  // English keeps its site-wide defaults exactly as before the language work.
+  if (locale === "en") return getLegacyEnglishRootMetadata();
   const t = getT(locale, "seo");
   const { ogLocale } = LOCALE_META[locale];
 
@@ -120,10 +125,13 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 
 export const generateStaticParams = (): { lang: Locale }[] => LOCALES.map((lang) => ({ lang }));
 
-// Only the 7 site languages exist; any other first segment is a 404 (proxy.ts sends unprefixed URLs here as /en/...).
-export const dynamicParams = false;
+// No `dynamicParams = false` here: a layout setting applies to every route below it, so it
+// turned the on-demand lottery pages (/karunya, /karunya/2026-12-12: not listed at build time)
+// into 404s in production. Unknown languages are rejected below instead (proxy.ts already sends
+// only the 7 site languages here).
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
+  if (!isLocale((await params).lang)) notFound();
   const locale = await resolveLocale(params);
   const t = getT(locale, "nav");
   const messages = getMessages(locale, GLOBAL_NAMESPACES);
@@ -131,21 +139,17 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={LOCALE_META[locale].hreflang} className={getFontClassName(locale)} suppressHydrationWarning>
       <head>
+        {/* Consent Mode v2 defaults: a plain inline script so it runs during parsing, before
+            AdSense, GTM and gtag.js (all next/script) can set any cookie. */}
+        <script id="consent-defaults" dangerouslySetInnerHTML={{ __html: getConsentDefaultsScript() }} />
         {/* Google AdSense. Loaded with next/script (after hydration): a raw <script> in <head> let
             adsbygoogle inject its own tags into <head> before React hydrated (hydration mismatch)
             and competed with the first render. Site ownership is verified by the meta tag below. */}
         <AdSenseScript />
         <meta name="google-adsense-account" content="ca-pub-9534243975459248" />
 
-        {/* Google Search Console Verification */}
-        <meta
-          name="google-site-verification"
-          content="1XeVOR9aNk4f21LP_pNIRfrJHxYaPUuOzeV7HyPAAgw"
-        />
-        <meta
-          name="google-site-verification"
-          content="googlebdc0ae26b48716d4"
-        />
+        {/* Search Console verification comes from metadata.verification (every language) and the
+            HTML file public/googlebdc0ae26b48716d4.html; no hand-written duplicates here. */}
 
         {/* Apple & Mobile PWA Meta Tags */}
         <meta name="mobile-web-app-capable" content="yes" />
@@ -252,7 +256,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                   textAlign: "center",
                 }}
               >
-                <strong>{t("noticeLead")}</strong> {t("noticeText")}{" "}
+                <strong>{t("noticeLead")}</strong> {renderRich(t("noticeText"))}{" "}
                 <strong style={{ color: "#0B3C5D" }}>{t("noticeGazette")}</strong>.
               </div>
             </HideOnAdmin>

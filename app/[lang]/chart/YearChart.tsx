@@ -9,7 +9,6 @@ import {
   type ChartRow,
 } from "@/lib/chartData";
 import type { Locale } from "@/lib/i18n/config";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
 import { getT } from "@/lib/i18n/server";
 import {
   ARTICLE_STYLE,
@@ -27,6 +26,7 @@ import {
   chartDrawLabel,
   monthLabel,
   temporalCoverageOf,
+  buildChartMetadata,
 } from "./ChartSections";
 
 /**
@@ -46,12 +46,12 @@ interface YearChartOptions {
 export const buildYearChartMetadata = async ({ locale, year, path }: YearChartOptions): Promise<Metadata> => {
   const t = getT(locale, "chart");
   const months = await getPublishedMonthsOfYear(year);
-  return buildPageMetadata({
+  return buildChartMetadata({
     locale,
     path,
-    title: { absolute: t("metaTitleYear", { year }) },
+    title: t("metaTitleYear", { year }),
     description: t("metaDescriptionYear", { year }),
-    ...(months.length === 0 ? { robots: { index: false, follow: true } } : {}),
+    noindex: months.length === 0,
   });
 };
 

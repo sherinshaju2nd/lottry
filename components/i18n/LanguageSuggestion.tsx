@@ -7,6 +7,7 @@ import TranslateIcon from "@mui/icons-material/Translate";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_META, PREFIXED_LOCALES, isLocale, type Locale } from "@/lib/i18n/config";
 import { localizePath } from "@/lib/i18n/paths";
 import { useLocale, usePathWithoutLocale } from "@/lib/i18n/client";
+import { keepQueryOnClick } from "@/components/i18n/LanguageSwitcher";
 
 const DISMISSED_KEY = "klrt_language_hint_dismissed";
 
@@ -68,7 +69,8 @@ const LanguageSuggestion = () => {
         href={localizePath(suggested, path)}
         hrefLang={hreflang}
         lang={hreflang}
-        onClick={() => {
+        onClick={(event) => {
+          keepQueryOnClick(event);
           document.cookie = `${LOCALE_COOKIE}=${suggested}; path=/; max-age=31536000; samesite=lax`;
         }}
         className="font-bold text-[#0B3C5D] underline underline-offset-2"

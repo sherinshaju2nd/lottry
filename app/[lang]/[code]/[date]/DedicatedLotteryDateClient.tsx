@@ -1661,7 +1661,8 @@ export default function DedicatedLotteryDateClient({
                 lineHeight: 1.2,
               }}
             >
-              {t("h1Result", { name: drawName, code: drawCodeOrCode })}
+              {/* Other languages put the date (DD-MM-YYYY, Latin digits) in the H1, as people search it; English text is unchanged. */}
+              {t("h1Result", { name: drawName, code: drawCodeOrCode, date: selectedDate.split("-").reverse().join("-") })}
               {" "}
               {alt.text && (
                 <Box

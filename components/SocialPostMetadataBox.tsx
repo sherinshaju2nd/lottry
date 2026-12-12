@@ -126,7 +126,7 @@ export default function SocialPostMetadataBox({ drawResult, lotteryInfo, mediaTy
         ...(agent ? [`👤 Selling Agent: ${agent}`] : []),
         ``,
         `🛡️ Verify your ticket with the official Kerala Government Gazette before claiming.`,
-        `സമ്മാനാർഹമായ ടിക്കറ്റുകൾ ഔദ്യോഗിക കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി 30 ദിവസത്തിനകം സമ്മാനം മാറേണ്ടതാണ്.`,
+        `സമ്മാനാർഹമായ ടിക്കറ്റുകൾ ഔദ്യോഗിക കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി 90 ദിവസത്തിനകം സമ്മാനം മാറേണ്ടതാണ്.`,
         ``,
         `🌐 Live Results & Ticket Checker:`,
         resultUrl,

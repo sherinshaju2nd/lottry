@@ -94,6 +94,8 @@ interface TodayDraw {
   /** First prize as written ("₹1,00,00,000 (₹1 Crore)"); null = jackpot not known. */
   amount: string | null;
   isPostponed: boolean;
+  /** False only on the first render, before today's draw is loaded: English then shows the bare amount, as before. */
+  loaded: boolean;
 }
 
 const getTodayISTInfo = () => {
@@ -109,10 +111,10 @@ const getTodayISTInfo = () => {
   return { isoDate: `${part("year")}-${part("month")}-${part("day")}`, weekday: part("weekday") };
 };
 
-const weeklyDrawFor = (weekday: string): TodayDraw => {
+const weeklyDrawFor = (weekday: string, loaded = true): TodayDraw => {
   const { name, code } =
     WEEKLY_LOTTERIES.find((l) => l.day.toLowerCase() === weekday.toLowerCase()) ?? WEEKLY_LOTTERIES[0];
-  return { name, code, lotteryCode: code, amount: LOTTERY_PRIZES[code] ?? DEFAULT_PRIZE, isPostponed: false };
+  return { name, code, lotteryCode: code, amount: LOTTERY_PRIZES[code] ?? DEFAULT_PRIZE, isPostponed: false, loaded };
 };
 
 const PLATFORM_TABS: ReadonlyArray<{ id: Platform; os: DetectedOs; icon: ReactNode; label: ReactNode }> = [
@@ -307,7 +309,7 @@ export default function KeralaLotteryAppPage() {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
 
-  const [todayDraw, setTodayDraw] = useState<TodayDraw>(() => weeklyDrawFor(getTodayISTInfo().weekday));
+  const [todayDraw, setTodayDraw] = useState<TodayDraw>(() => weeklyDrawFor(getTodayISTInfo().weekday, false));
 
   // Fetch today's lottery draw for preview badge
   useEffect(() => {
@@ -324,7 +326,14 @@ export default function KeralaLotteryAppPage() {
 
         const [postponed] = postponedList;
         if (postponed) {
-          setTodayDraw({ name: postponed.reason ?? "", code: "", lotteryCode: "", amount: null, isPostponed: true });
+          setTodayDraw({
+            name: postponed.reason ?? "",
+            code: "",
+            lotteryCode: "",
+            amount: null,
+            isPostponed: true,
+            loaded: true,
+          });
           return;
         }
 
@@ -336,6 +345,7 @@ export default function KeralaLotteryAppPage() {
             lotteryCode: bumperDraw.code,
             amount: bumperDraw.jackpot || LOTTERY_PRIZES[bumperDraw.code] || null,
             isPostponed: false,
+            loaded: true,
           });
           return;
         }
@@ -349,6 +359,7 @@ export default function KeralaLotteryAppPage() {
             lotteryCode,
             amount: LOTTERY_PRIZES[lotteryCode] ?? DEFAULT_PRIZE,
             isPostponed: false,
+            loaded: true,
           });
           return;
         }
@@ -361,6 +372,7 @@ export default function KeralaLotteryAppPage() {
             lotteryCode: regular.code,
             amount: regular.jackpot || LOTTERY_PRIZES[regular.code] || DEFAULT_PRIZE,
             isPostponed: false,
+            loaded: true,
           });
           return;
         }
@@ -452,9 +464,12 @@ export default function KeralaLotteryAppPage() {
       ? todayDraw.name
       : getLotteryName(locale, todayDraw.lotteryCode, todayDraw.name);
   const drawCode = todayDraw.isPostponed ? t("postponedCode") : todayDraw.code;
+  const prizeAmount = localizeCrore(todayDraw.amount ?? tc("jackpot"));
   const drawPrize = todayDraw.isPostponed
     ? t("drawPostponedCancelled")
-    : t("firstPrizeAmount", { amount: localizeCrore(todayDraw.amount ?? tc("jackpot")) });
+    : isEnglish && !todayDraw.loaded
+      ? prizeAmount
+      : t("firstPrizeAmount", { amount: prizeAmount });
   const detectedLabel = detectedOs === "Desktop" ? t("osDesktop") : detectedOs;
 
   return (

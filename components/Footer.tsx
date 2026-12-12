@@ -379,7 +379,7 @@ export default function Footer() {
 
         {/* The year comes from the clock: an ISR page cached over New Year may differ by one. */}
         <Typography variant="caption" suppressHydrationWarning sx={{ color: "#64748B", display: "block", lineHeight: 1.6 }}>
-          {t("copyright", { year: new Date().getFullYear() })} •{" "}
+          {t("copyright", { year: new Date().getFullYear() })}•{" "}
           <span style={{ color: "red", fontWeight: 700 }}>{t("neverSell")}</span>
         </Typography>
       </Container>

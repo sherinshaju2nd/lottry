@@ -5,7 +5,6 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import { LoadingRegion, ON_DARK } from "@/components/skeletons/SkeletonKit";
-import { useT } from "@/lib/i18n/client";
 
 /**
  * Lottery archive (/{lottery}) loading UI. Section bands use the real page's measured heights
@@ -16,10 +15,8 @@ const NAVY_BANNER = "linear-gradient(135deg, #071E33 0%, #0B3C5D 60%, #082D4A 10
 const CARD = { bgcolor: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: "12px" } as const;
 
 export default function Loading() {
-  // The page namespace is not loaded yet (it comes with the page), so this uses "common".
-  const tc = useT("common");
   return (
-    <LoadingRegion label={tc("loading")} sx={{ bgcolor: "#F8FAFC", minHeight: "100vh", pt: { xs: 2, md: 5 }, pb: 6, px: { xs: 2, md: 5 } }}>
+    <LoadingRegion label="Loading lottery results…" sx={{ bgcolor: "#F8FAFC", minHeight: "100vh", pt: { xs: 2, md: 5 }, pb: 6, px: { xs: 2, md: 5 } }}>
       {/* Breadcrumb */}
       <Box sx={{ height: 24, display: "flex", gap: 1, alignItems: "center", mb: { xs: 2, md: 2.5 } }}>
         <Skeleton variant="text" width={46} height={20} />

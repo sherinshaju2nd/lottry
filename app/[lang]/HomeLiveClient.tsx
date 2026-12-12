@@ -872,10 +872,11 @@ export default function HomePage({
   const weeklySchedule = useMemo(() => getWeeklyScheduleEntries(locale), [locale]);
   const rosterList = useMemo(
     () =>
-      new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(
+      // English keeps the serial comma the original page used.
+      new Intl.ListFormat(isEnglish ? "en-US" : intlLocale(locale), { type: "conjunction" }).format(
         weeklySchedule.map(({ weekday, name }) => `${weekday}: ${name}`),
       ),
-    [locale, weeklySchedule],
+    [isEnglish, locale, weeklySchedule],
   );
   const istTime = (time: string): string => `${t("timePm", { time })} IST`;
   const searchedDrawLabel =

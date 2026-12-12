@@ -18,7 +18,7 @@ export const footer = defineMessages({
     lotteryResultTitle: "{name} Kerala lottery result",
     disclaimerLead: "Disclaimer:",
     disclaimerText: "provides lottery draw details for informational purposes only. We are an independent platform and are not affiliated with the Kerala State Lottery Department or any government entity. Ticket holders are strictly advised to verify all winning serial numbers against the official Government Gazette notification before initiating a claim.",
-    copyright: "© {year} Kerala Lottery Result Today. All rights reserved.",
+    copyright: "© {year} Kerala Lottery Result Today All rights reserved",
     neverSell: "Important: We never sell tickets. Our role is only to share results.",
     pwaInstalled: "Kerala Lottery App is already installed and running on your system!",
     pwaWindowsSteps: "To install on Windows:\n1. Look for the Install icon (🖥️ ➕) in the Chrome / Edge address bar\n2. Or click Browser Menu (⋮ or ...) > 'Install Kerala Lottery Results'",

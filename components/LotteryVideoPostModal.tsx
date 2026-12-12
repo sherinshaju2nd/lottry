@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Dialog from "@mui/material/Dialog";
+import { LOTTERY_SLUGS } from "@/lib/lotterySlugs";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
@@ -178,7 +179,7 @@ export default function LotteryVideoPostModal({
   const firstTicket = drawResult?.first?.ticket?.trim() || "Announced at 3:00 PM";
   const location = drawResult?.first?.location;
   const agent = drawResult?.first?.agent;
-  const resultUrl = `${siteUrl}/${codeParam.toLowerCase()}/${drawDate}`;
+  const resultUrl = `${siteUrl}/${LOTTERY_SLUGS[codeParam.toUpperCase()] ?? codeParam.toLowerCase()}/${drawDate}`;
 
   // YouTube copy is channel content: it stays English + Malayalam like the video itself.
   const ytTitle = `Kerala Lottery ${drawTitle} (${drawResult?.draw_code || ""}) Result Today ${drawDate} | ${nameMl} ലോട്ടറി ഫലം #Shorts`;
@@ -198,7 +199,7 @@ export default function LotteryVideoPostModal({
     ...(agent ? [`👤 Selling Agent: ${agent}`] : []),
     ``,
     `🛡️ Verify your ticket with the official Kerala Government Gazette before claiming.`,
-    `സമ്മാനാർഹമായ ടിക്കറ്റുകൾ ഔദ്യോഗിക കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി 30 ദിവസത്തിനകം സമ്മാനം മാറേണ്ടതാണ്.`,
+    `സമ്മാനാർഹമായ ടിക്കറ്റുകൾ ഔദ്യോഗിക കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി 90 ദിവസത്തിനകം സമ്മാനം മാറേണ്ടതാണ്.`,
     ``,
     `🌐 Check Live Results & Ticket Checker:`,
     resultUrl,

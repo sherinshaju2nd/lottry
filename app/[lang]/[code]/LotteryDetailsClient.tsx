@@ -150,7 +150,9 @@ export default function LotteryDetailsClient({
   const tc = useT("common");
   const amountWords = { crore: tc("crore"), lakh: tc("lakh") };
   const amount = (text: string | null | undefined) => localizeAmountUnits(locale, text, amountWords);
-  const lotteryName = (code: string, englishName: string) => getLotteryName(locale, code, englishName);
+  // English pages show the catalogue names exactly as before the language work.
+  const lotteryName = (code: string, englishName: string) =>
+    locale === DEFAULT_LOCALE ? englishName : getLotteryName(locale, code, englishName);
   const drawName = (draw: StructuredDrawResult) => localDrawName(locale, draw);
   const drawDay = (day: string) => localizeDrawDay(locale, day, t("bumperDay"));
   const logoAlt = (code: string, englishName: string, day: string) =>
@@ -537,7 +539,7 @@ export default function LotteryDetailsClient({
                     fontSize: { xs: "0.825rem", sm: "0.925rem" },
                   }}
                 >
-                  {`${t("drawDay")}: `}<strong>{localDay}</strong>{` | ${tc("drawTime")}: `}
+                  {`${t("drawDay")}: `}<strong>{localDay}</strong>{` | ${t("drawTimeLabel")}: `}
                   <strong>
                     {lotteryInfo.is_bumper
                       ? "2:00 PM"
@@ -691,14 +693,14 @@ export default function LotteryDetailsClient({
                   fontSize: { xs: "0.85rem", sm: "0.925rem" },
                 }}
               >
-                {`${tc("drawTime")}: `}
+                {`${t("drawTimeLabel")}: `}
                 <strong>
                   {lotteryDbMeta.draw_time ||
                     (isBumper ? "2:00 PM" : "3:00 PM")}
                 </strong>
                 {` | ${tc("prize1st")}: `}
                 <strong style={{ color: "#92400E" }}>{jackpotAmount}</strong>
-                {` | ${tc("ticketPrice")}: `}<strong>{ticketPrice}</strong>{` | ${t("venue")}: `}
+                {` | ${t("ticketPriceLabel")}: `}<strong>{ticketPrice}</strong>{` | ${t("venue")}: `}
                 <strong>{t("venueShort")}</strong>
               </Typography>
             </Box>
@@ -837,6 +839,8 @@ export default function LotteryDetailsClient({
                         sx={{ fontSize: 15, color: "#FBBF24" }}
                       />
                       {(() => {
+                        // English keeps its original label: the lottery's jackpot.
+                        if (locale === DEFAULT_LOCALE) return `${tc("prize1st")} (${jackpotAmount})`;
                         // The draw's own amount: an old bumper draw (e.g. BR-107, ₹20 crore) must not
                         // show this year's jackpot. Weekly draws all share one jackpot, so fall back there.
                         const firstPrize =
@@ -915,7 +919,7 @@ export default function LotteryDetailsClient({
                     },
                   }}
                 >
-                  {tc("viewFullResult")}
+                  {t("viewFullResult")}
                 </Button>
               </Grid>
             </Grid>
@@ -1016,7 +1020,7 @@ export default function LotteryDetailsClient({
                           textTransform: "uppercase",
                         }}
                       >
-                        {tc("drawDate")}
+                        {t("drawDateHeader")}
                       </TableCell>
                       <TableCell
                         sx={{
@@ -1154,7 +1158,7 @@ export default function LotteryDetailsClient({
                               },
                             }}
                           >
-                            {tc("viewResult")}
+                            {t("viewResults")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -1515,7 +1519,7 @@ export default function LotteryDetailsClient({
                   variant="body2"
                   sx={{ color: "#BE123C", mt: 0.5, fontWeight: 600 }}
                 >
-                  {`${editorial.venueDetails.city}, ${editorial.venueDetails.state} • ${tc("drawTime")}: `}
+                  {`${editorial.venueDetails.city}, ${editorial.venueDetails.state} • ${t("drawTimeLabel")}: `}
                   <strong>{editorial.venueDetails.drawTime}</strong>
                   {` (${editorial.venueDetails.drawDay})`}
                 </Typography>
@@ -1576,8 +1580,8 @@ export default function LotteryDetailsClient({
                     lineHeight: 1.8,
                   }}
                 >
-                  {/* Bumpers use this section for their own key dates, so keep their first line. */}
-                  {idx === 0 && !lotteryInfo.is_bumper ? (
+                  {/* Translated bumper pages keep their own first line (key dates); English keeps the original intro. */}
+                  {idx === 0 && (locale === DEFAULT_LOCALE || !lotteryInfo.is_bumper) ? (
                     fillNode(
                       t("stateResultsParagraph"),
                       "link",

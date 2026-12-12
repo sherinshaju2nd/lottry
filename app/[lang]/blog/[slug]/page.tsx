@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllBlogs, getBlogBySlug, getBlogPath, getBlogUrl, getRelatedBlogs, resolveBlogPost } from "@/data/blogs";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 import { guideToPostCard } from "@/lib/posts";
-import { LOCALE_META, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, LOCALE_META, type Locale } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { hasBlogTranslation, localizeBlogPost } from "@/lib/i18n/blog";
 import { renderBlogContent } from "@/components/blog/blogContentRegistry";
@@ -59,31 +59,61 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { post } = loaded;
 
-  const isNoindexEssay = NOINDEX_BLOG_SLUGS.has(post.slug);
+  const path = getBlogPath(post.slug);
+  const robotsMeta = NOINDEX_BLOG_SLUGS.has(post.slug) ? { robots: { index: false, follow: true } } : {};
+  const articleOpenGraph = {
+    type: "article" as const,
+    publishedTime: post.publishedDate,
+    modifiedTime: post.updatedDate,
+    authors: [post.author.name],
+    tags: post.tags,
+    ...(post.coverImage && {
+      images: [{ url: post.coverImage, width: 1200, height: 630, alt: post.title }],
+    }),
+  };
+  const twitterImages = post.coverImage ? { images: [post.coverImage] } : {};
+
+  // English: the metadata exactly as before the language work, plus hreflang.
+  if (locale === DEFAULT_LOCALE) {
+    const url = getBlogUrl(post.slug);
+    return withLanguageAlternates(
+      {
+        // The root layout's title template already appends " | Kerala Lottery".
+        title: post.metaTitle,
+        description: post.description,
+        keywords: post.tags,
+        ...robotsMeta,
+        alternates: { canonical: url },
+        openGraph: {
+          title: `${post.title} | Kerala Lottery`,
+          description: post.description,
+          url,
+          siteName: "Kerala Lottery Results Today",
+          ...articleOpenGraph,
+        },
+        twitter: {
+          card: "summary_large_image",
+          title: post.title,
+          description: post.description,
+          ...twitterImages,
+        },
+      },
+      path,
+    );
+  }
 
   // A language copy without a translation yet is noindex and canonical to the English URL.
   return buildPageMetadata({
     locale,
-    path: getBlogPath(post.slug),
+    path,
     translated: hasBlogTranslation(locale, post.slug),
     // The root layout's title template already appends " | Kerala Lottery".
     title: post.metaTitle,
     description: post.description,
     keywords: post.tags,
-    ...(isNoindexEssay ? { robots: { index: false, follow: true } } : {}),
-    openGraph: {
-      type: "article",
-      publishedTime: post.publishedDate,
-      modifiedTime: post.updatedDate,
-      authors: [post.author.name],
-      tags: post.tags,
-      ...(post.coverImage && {
-        images: [{ url: post.coverImage, width: 1200, height: 630, alt: post.title }],
-      }),
-    },
-    twitter: {
-      ...(post.coverImage && { images: [post.coverImage] }),
-    },
+    ...robotsMeta,
+    openGraph: articleOpenGraph,
+    twitter: twitterImages,
   });
 }
 

@@ -126,6 +126,9 @@ const routePublicPath = (path: string): Outcome => {
   // /chart/{year}[/{month}[/csv]]: real 404 for bad params (page-level notFound() streams a 200)
   if (segments[0] === "chart" && !isValidChartPath(segments.slice(1))) return respond(notFoundResponse());
 
+  // Admin and API exist only once, unprefixed: /ml/admin, /ta/api/... are real 404s.
+  if (segments[0] === "admin" || segments[0] === "api") return respond(notFoundResponse());
+
   if (segments.length === 0 || RESERVED_ROUTES.has(segments[0])) return serve(path);
 
   return handleLotteryRoute(segments);
@@ -146,6 +149,15 @@ export function proxy(request: NextRequest) {
   // English lives at the root: /en/... would duplicate it, so 308 to the unprefixed URL.
   if (pathname === `/${DEFAULT_LOCALE}` || pathname.startsWith(`/${DEFAULT_LOCALE}/`)) {
     const target = new URL(pathname.slice(DEFAULT_LOCALE.length + 1) || "/", request.url);
+    target.search = search;
+    return NextResponse.redirect(target, 308);
+  }
+
+  // "kn" is both Kannada and the Karunya Plus code. Old /kn/{date} result links (shared in social
+  // posts) keep redirecting to the draw; Kannada has no date-only page, so nothing clashes.
+  const [, firstSegment, dateSegment, ...extra] = pathname.split("/");
+  if (firstSegment === "kn" && dateSegment && extra.length === 0 && isValidDrawDate(decodeURIComponent(dateSegment))) {
+    const target = new URL(`/${LOTTERY_SLUGS.KN}/${dateSegment}`, request.url);
     target.search = search;
     return NextResponse.redirect(target, 308);
   }

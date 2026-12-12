@@ -6,6 +6,7 @@ import {
   getLotteryCodeFromSlug,
   getLotterySlug,
   getLotteryLogo,
+  getLotteryLogoAlt,
   resolveLotteryDisplayMeta,
   type StructuredDrawResult,
 } from "@/lib/supabase";
@@ -25,7 +26,7 @@ import { formatDrawDateDotted, getExpectedDrawCode, isIndexableDrawPage } from "
 import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale, type Translator } from "@/lib/i18n/server";
 import { altLotteryName, localizeClockTime, localizeDay } from "./drawI18n";
@@ -120,8 +121,9 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
   const tc = getT(locale, "common");
 
   if (!lotteryInfo) {
+    // English: the old page title, which no route template suffixed.
     return {
-      title: t("metaNotFoundTitle"),
+      title: locale === DEFAULT_LOCALE ? { absolute: t("metaNotFoundTitle") } : t("metaNotFoundTitle"),
       description: t("metaNotFoundDescription"),
       robots: { index: false, follow: false },
     };
@@ -231,10 +233,38 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
       : [`Weekly kerala lottery ${englishName}`, `${englishName} live draw 3pm`]),
   ];
 
+  const path = `/${lotterySlug}/${dateParam}`;
+
+  // English keeps the metadata it had before the language work (only hreflang is added). Its old
+  // route layout set a plain-string title, so the root " | Kerala Lottery" template never applied.
+  if (locale === DEFAULT_LOCALE) {
+    const url = localizedUrl(locale, path);
+    return withLanguageAlternates(
+      {
+        title: { absolute: title },
+        description,
+        keywords,
+        ...(!indexable && { robots: { index: false, follow: true } }),
+        alternates: { canonical: url },
+        openGraph: {
+          title,
+          description,
+          url,
+          siteName: tc("siteName"),
+          images: [{ url: logoUrl, width: 800, height: 800, alt: getLotteryLogoAlt(lotteryInfo.name, lotteryInfo.day) }],
+          type: "article",
+        },
+        twitter: { card: "summary_large_image", title, description, images: [logoUrl] },
+      },
+      path,
+    );
+  }
+
   return buildPageMetadata({
     locale,
-    path: `/${lotterySlug}/${dateParam}`,
-    title,
+    path,
+    // The title already names the site's subject (Kerala lottery); the suffix only pushed it past ~60 chars.
+    title: { absolute: title },
     description,
     keywords,
     robots: indexable ? undefined : { index: false, follow: true },
@@ -296,7 +326,9 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   const lotteryPath = `/${lotterySlug}`;
   const drawPath = `/${lotterySlug}/${dateParam}`;
   const drawUrl = localizedUrl(locale, drawPath);
-  const inLanguage = LOCALE_META[locale].bcp47;
+  // English JSON-LD stays as it was before the language work: no inLanguage, no @id.
+  const isEnglish = locale === DEFAULT_LOCALE;
+  const inLanguageField = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
   const drawCodeOrCode = drawResult?.draw_code || lotteryInfo.code;
 
   const jackpotAmount = localizeAmount(
@@ -347,7 +379,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    inLanguage,
+    ...inLanguageField,
     headline: t(firstTicket ? "ldHeadlineWinner" : "ldHeadline", {
       name,
       code: drawCodeOrCode,
@@ -364,7 +396,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
     },
     publisher: {
       "@type": "Organization",
-      "@id": `${SITE_URL}/#organization`,
+      ...(isEnglish ? {} : { "@id": `${SITE_URL}/#organization` }),
       name: "Kerala Lottery Result Today",
       logo: {
         "@type": "ImageObject",
@@ -377,7 +409,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   const eventSchema = {
     "@context": "https://schema.org",
     "@type": "Event",
-    inLanguage,
+    ...inLanguageField,
     name: t("ldEventName", { name, code: lotteryInfo.code, date: dateParam }),
     startDate: `${dateParam}T${drawTimeISO}`,
     endDate: `${dateParam}T17:00:00+05:30`,
@@ -428,7 +460,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    inLanguage,
+    ...inLanguageField,
     mainEntity: faqPairs.map(([question, answer]) => ({
       "@type": "Question",
       name: t(question, faqVars),

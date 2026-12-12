@@ -10,13 +10,13 @@ import {
 } from "@/lib/supabase";
 import { getIndexCutoffDate, getTodayIST } from "@/lib/drawIndexing";
 import { getChartSitemapPaths } from "@/lib/chartData";
-import { DEFAULT_LOCALE, LOCALES, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, LOCALE_META, type Locale } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { isTranslatedPath } from "@/lib/i18n/routes";
 import { hasBlogTranslation } from "@/lib/i18n/blog";
 
 /**
- * Sitemap data, shared by /sitemap.xml (a sitemap index) and /sitemaps/{locale}.xml (one per
+ * Sitemap data, shared by /sitemap.xml (English, old format) and /sitemaps/{locale}.xml (one per
  * language, each URL with its hreflang alternates). News articles (English only; see
  * lib/i18n/routes.ts) are listed in the English sitemap only.
  *
@@ -47,7 +47,7 @@ const STATIC_PATHS = [
   "/terms-conditions",
 ];
 
-/** Blog posts kept out of search (keep in step with NOINDEX_META_ESSAY_SLUGS in app/[lang]/blog/[slug]/page.tsx). */
+/** Blog posts kept out of search (also read by app/[lang]/blog/[slug]/page.tsx for its noindex). */
 export const NOINDEX_BLOG_SLUGS = new Set([
   "how-digital-platforms-help-access-lottery-information",
   "responsible-online-lottery-information-sharing",
@@ -179,14 +179,22 @@ export const renderLocaleSitemap = (locale: Locale, entries: SitemapEntry[]): st
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
 };
 
-/** Child sitemap URL of a language. */
-export const getLocaleSitemapUrl = (locale: Locale): string => `${SITE_URL}/sitemaps/${locale}.xml`;
-
-/** /sitemap.xml: index of the per-language sitemaps. */
-export const renderSitemapIndex = (lastModified?: Date): string => {
-  const lastmod = lastModified ? `\n    <lastmod>${lastModified.toISOString()}</lastmod>` : "";
-  const items = LOCALES.map((locale) => `  <sitemap>\n    <loc>${getLocaleSitemapUrl(locale)}</loc>${lastmod}\n  </sitemap>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</sitemapindex>\n`;
+/**
+ * /sitemap.xml: the English URLs in exactly the format it had before the language work (Search
+ * Console reads this file). The hreflang alternates live in the language sitemaps, which list
+ * the English URL too; Google accepts hreflang declared in either direction.
+ */
+export const renderEnglishSitemap = (entries: SitemapEntry[]): string => {
+  const seen = new Set<string>();
+  const urls = entries
+    .map(({ path, lastModified }) => ({ url: localizedUrl(DEFAULT_LOCALE, path), lastModified }))
+    .filter(({ url }) => (seen.has(url) ? false : (seen.add(url), true)))
+    .map(({ url, lastModified }) => {
+      const lastmod = lastModified ? `\n    <lastmod>${lastModified.toISOString()}</lastmod>` : "";
+      return `  <url>\n    <loc>${escapeXml(url)}</loc>${lastmod}\n  </url>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 };
 
 export const SITEMAP_HEADERS = {

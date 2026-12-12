@@ -1,6 +1,6 @@
 import { WEEKLY_LOTTERIES, hasAnyDrawResult, type StructuredDrawResult } from "@/lib/supabase";
-import type { Locale } from "@/lib/i18n/config";
-import { formatWeekday } from "@/lib/i18n/format";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { formatWeekday, intlLocale } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 
 /**
@@ -71,3 +71,16 @@ export const getWeeklyScheduleEntries = (locale: Locale): WeeklyScheduleEntry[] 
       },
     ];
   });
+
+/** Lottery name on the homepage: English keeps the database name, other languages translate it. */
+export const homeLotteryName = (
+  locale: Locale,
+  code: string | null | undefined,
+  dbName: string | null | undefined,
+): string => (locale === DEFAULT_LOCALE ? (dbName ?? code ?? "") : getLotteryName(locale, code, dbName));
+
+/** "A, B, and C" in English (the original roster note), the language's own list style elsewhere. */
+export const formatHomeList = (locale: Locale, items: string[]): string =>
+  locale === DEFAULT_LOCALE && items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+    : new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(items);

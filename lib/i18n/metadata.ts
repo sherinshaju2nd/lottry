@@ -92,3 +92,12 @@ export const toEnglishOnlyCopy = (lang: string | undefined, path: string, base: 
   !lang || lang === DEFAULT_LOCALE
     ? base
     : { ...base, alternates: { canonical: localizedUrl(DEFAULT_LOCALE, path) }, robots: { index: false, follow: true } };
+
+/**
+ * English pages keep their metadata exactly as it was before the language work; only the
+ * hreflang alternates for the 7 languages (+ x-default) are added.
+ */
+export const withLanguageAlternates = (metadata: Metadata, path: string): Metadata => ({
+  ...metadata,
+  alternates: { ...metadata.alternates, languages: buildLanguageAlternates(path) },
+});

@@ -32,6 +32,8 @@ export const yesterday = defineMessages({
     todayLink: "Kerala lottery result today live",
     previousHeading: "Previous Kerala lottery results",
     chartLink: "Kerala lottery result chart",
+    /** Screen-reader suffix of a previous-result link (lowercase in English). */
+    resultSr: "result",
   },
   ml: {
     metaTitle: "ഇന്നലത്തെ കേരള ലോട്ടറി ഫലം {date}",
@@ -63,6 +65,7 @@ export const yesterday = defineMessages({
     todayLink: "കേരള ലോട്ടറി ഫലം ഇന്ന് തത്സമയം",
     previousHeading: "മുൻ കേരള ലോട്ടറി ഫലങ്ങൾ",
     chartLink: "കേരള ലോട്ടറി ഫല ചാർട്ട്",
+    resultSr: "ഫലം",
   },
   ta: {
     metaTitle: "நேற்றைய கேரளா லாட்டரி ரிசல்ட் {date}",
@@ -94,6 +97,7 @@ export const yesterday = defineMessages({
     todayLink: "கேரளா லாட்டரி ரிசல்ட் இன்று நேரலை",
     previousHeading: "முந்தைய கேரளா லாட்டரி ரிசல்ட்கள்",
     chartLink: "கேரளா லாட்டரி ரிசல்ட் சார்ட்",
+    resultSr: "ரிசல்ட்",
   },
   hi: {
     metaTitle: "कल का केरल लॉटरी रिजल्ट {date}",
@@ -124,6 +128,7 @@ export const yesterday = defineMessages({
     todayLink: "केरल लॉटरी रिजल्ट आज लाइव",
     previousHeading: "पिछले केरल लॉटरी रिजल्ट",
     chartLink: "केरल लॉटरी रिजल्ट चार्ट",
+    resultSr: "रिजल्ट",
   },
   te: {
     metaTitle: "నిన్నటి కేరళ లాటరీ ఫలితం {date}",
@@ -154,6 +159,7 @@ export const yesterday = defineMessages({
     todayLink: "కేరళ లాటరీ ఫలితం ఈరోజు లైవ్",
     previousHeading: "మునుపటి కేరళ లాటరీ ఫలితాలు",
     chartLink: "కేరళ లాటరీ ఫలితాల చార్ట్",
+    resultSr: "ఫలితం",
   },
   kn: {
     metaTitle: "ನಿನ್ನೆಯ ಕೇರಳ ಲಾಟರಿ ಫಲಿತಾಂಶ {date}",
@@ -184,6 +190,7 @@ export const yesterday = defineMessages({
     todayLink: "ಕೇರಳ ಲಾಟರಿ ಫಲಿತಾಂಶ ಇಂದು ಲೈವ್",
     previousHeading: "ಹಿಂದಿನ ಕೇರಳ ಲಾಟರಿ ಫಲಿತಾಂಶಗಳು",
     chartLink: "ಕೇರಳ ಲಾಟರಿ ಫಲಿತಾಂಶ ಚಾರ್ಟ್",
+    resultSr: "ಫಲಿತಾಂಶ",
   },
   bn: {
     metaTitle: "গতকালের কেরালা লটারি রেজাল্ট {date}",
@@ -214,5 +221,6 @@ export const yesterday = defineMessages({
     todayLink: "কেরালা লটারি রেজাল্ট আজ লাইভ",
     previousHeading: "আগের কেরালা লটারি রেজাল্ট",
     chartLink: "কেরালা লটারি রেজাল্ট চার্ট",
+    resultSr: "রেজাল্ট",
   },
 });

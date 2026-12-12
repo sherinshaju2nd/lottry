@@ -58,7 +58,7 @@ export const common = defineMessages({
     rupeesAmount: "₹{amount}",
     winners: "{count} winners",
     numbersCount: "{count} numbers",
-    viewResult: "View result",
+    viewResult: "View Result",
     viewFullResult: "View full result",
     viewAll: "View all",
     seeAll: "See all",

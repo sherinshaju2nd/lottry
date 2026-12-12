@@ -16,7 +16,7 @@ import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/c
 import { getLocalizedLotteryEditorial } from "@/lib/i18n/editorial";
 import { formatIsoDate } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import LotteryDetailsClient from "./LotteryDetailsClient";
@@ -209,31 +209,56 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
   const keywords =
     seoField("keywords") ?? (locale === DEFAULT_LOCALE ? englishKeywords : localizedKeywords);
 
+  const images = [
+    {
+      url: ogImageUrl,
+      width: 1200,
+      height: 630,
+      alt: t("ogImageAlt", { name, code: lotteryInfo.code }),
+      type: "image/png",
+    },
+    {
+      url: absoluteLogoUrl,
+      width: 800,
+      height: 800,
+      alt: t("logoAlt", { name, day }),
+      type: "image/jpeg",
+    },
+  ];
+  const twitterImages = [ogImageUrl, absoluteLogoUrl];
+
+  // English keeps the metadata object the page had before the language work; only hreflang is added.
+  if (locale === DEFAULT_LOCALE) {
+    const canonical = localizedUrl(locale, pagePath);
+    return withLanguageAlternates(
+      {
+        title: { absolute: title }, // already contains "Kerala"; the "| Kerala Lottery" suffix pushed it past 85 chars
+        description,
+        keywords,
+        alternates: { canonical },
+        openGraph: {
+          title,
+          description,
+          url: canonical,
+          siteName: "Kerala Lottery Results Today",
+          locale: "en_IN",
+          type: "website",
+          images,
+        },
+        twitter: { card: "summary_large_image", title, description, images: twitterImages },
+      },
+      pagePath,
+    );
+  }
+
   return buildPageMetadata({
     locale,
     path: pagePath,
-    title: { absolute: title }, // already contains "Kerala"; the "| Kerala Lottery" suffix pushed it past 85 chars
+    title: { absolute: title },
     description,
     keywords,
-    openGraph: {
-      images: [
-        {
-          url: ogImageUrl,
-          width: 1200,
-          height: 630,
-          alt: t("ogImageAlt", { name, code: lotteryInfo.code }),
-          type: "image/png",
-        },
-        {
-          url: absoluteLogoUrl,
-          width: 800,
-          height: 800,
-          alt: t("logoAlt", { name, day }),
-          type: "image/jpeg",
-        },
-      ],
-    },
-    twitter: { images: [ogImageUrl, absoluteLogoUrl] },
+    openGraph: { images },
+    twitter: { images: twitterImages },
   });
 };
 
@@ -273,7 +298,9 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
   }
 
   const pageUrl = localizedUrl(locale, pagePath);
-  const inLanguage = LOCALE_META[locale].bcp47;
+  // English JSON-LD stays as it was before the language work: no @id, no inLanguage.
+  const isEnglish = locale === DEFAULT_LOCALE;
+  const inLanguage = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -290,11 +317,11 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
   const schemeSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "@id": `${pageUrl}#webpage`,
+    ...(!isEnglish && { "@id": `${pageUrl}#webpage` }),
     name: t("schemaName", { name, code: lotteryInfo.code }),
     description: lotteryInfo.is_bumper ? t("schemaDescriptionBumper", schemaVars) : t("schemaDescriptionWeekly", schemaVars),
     url: pageUrl,
-    inLanguage,
+    ...inLanguage,
     image: `${SITE_URL}${getLotteryLogo(lotteryCode) || "/logo-round-512.png"}`,
     // Points crawlers at the next bumper in the season, matching the visible "Next Bumper" section.
     ...(editorial.nextBumper && {
@@ -305,7 +332,7 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    inLanguage,
+    ...inLanguage,
     mainEntity: editorial.faqItems.map(({ question, answer }) => ({
       "@type": "Question",
       name: question,

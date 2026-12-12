@@ -9,7 +9,7 @@ export const nav = defineMessages({
   en: {
     noticeLabel: "Independent portal notice",
     noticeLead: "Independent Information Portal:",
-    noticeText: "Not affiliated with the Govt. of Kerala or State Lotteries Dept. We never sell tickets or predict numbers. Strictly 18+. Always verify wins with the",
+    noticeText: "Not affiliated with the Govt. of Kerala or State Lotteries Dept. We never sell tickets or predict numbers. Strictly <b>18+</b>. Always verify wins with the",
     noticeGazette: "Official Kerala Gazette",
     languageLabel: "Language",
     changeLanguage: "Change language",

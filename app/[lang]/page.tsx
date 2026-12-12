@@ -17,7 +17,8 @@ import { TicketStub } from "@/components/TicketStub";
 import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 
 // Results syncs call revalidatePageInAllLocales("/") on demand, and /api/cron/midnight refreshes
@@ -27,6 +28,13 @@ export const revalidate = 300;
 /** Title and description follow today's draw (LIVE before the 1st prize, OUT + ticket after). */
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  // English: the old homepage had no metadata of its own and showed the root layout's (title of the
+  // day, two Open Graph images), so it keeps exactly that, plus hreflang.
+  if (locale === DEFAULT_LOCALE) {
+    const { title, ...legacy } = await getLegacyEnglishRootMetadata();
+    const absolute = title && typeof title === "object" && "default" in title ? title.default : String(title ?? "");
+    return withLanguageAlternates({ ...legacy, title: { absolute } }, "/");
+  }
   const seo = await getTodaySEOPackage();
   const { title, description, keywords } = buildHomeSeoText(locale, seo);
   return buildPageMetadata({ locale, path: "/", title: { absolute: title }, description, keywords });
@@ -212,7 +220,7 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
             </p>
             {hasFirstPrize(previousDraw) && (
               <div className="mt-4">
-                <p className="mb-1 text-sm text-slate-500">{common("prize1st")}</p>
+                <p className="mb-1 text-sm text-slate-500">{t("yesterdayFirstPrize")}</p>
                 <TicketStub ticket={previousDraw.first.ticket ?? ""} size="lg" />
               </div>
             )}

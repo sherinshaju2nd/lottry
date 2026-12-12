@@ -70,7 +70,7 @@ const WeeklyScheduleTable = () => {
               <TableCell sx={headCellSx}>{t("scheduleColDay")}</TableCell>
               <TableCell sx={headCellSx}>{t("scheduleColCode")}</TableCell>
               <TableCell sx={{ ...headCellSx, ...HIDE_ON_MOBILE_CELL }}>{t("scheduleColJackpot")}</TableCell>
-              <TableCell sx={{ ...headCellSx, ...HIDE_ON_MOBILE_CELL }}>{tc("ticketPrice")}</TableCell>
+              <TableCell sx={{ ...headCellSx, ...HIDE_ON_MOBILE_CELL }}>{t("scheduleColPrice")}</TableCell>
               <TableCell sx={{ ...headCellSx, ...HIDE_ON_MOBILE_CELL, textAlign: "right" }}>{t("scheduleColAction")}</TableCell>
             </TableRow>
           </TableHead>

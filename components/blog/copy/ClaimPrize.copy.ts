@@ -86,7 +86,7 @@ const en = {
   deadline: {
     title: "Kerala Lottery Prize Claim Deadline",
     body: "Winners should pay close attention to the kerala lottery prize claim deadline. A winning ticket should not simply be kept aside for an extended period after the draw.",
-    limitTitle: "Official 30-Day Limit",
+    limitTitle: "Official 90-Day Limit",
     limitText:
       "Winning tickets must normally be surrendered within <b>90 days</b> from the date of draw. (The limit was raised from 30 to 90 days by the 2024 amendment to the Kerala Paper Lotteries Rules; a late claim of ₹1 lakh or more within a further 60 days may still be paid at the Government's discretion.)",
     note: "Keep your winning ticket safely from the day of the draw and begin the claim process as soon as possible. Waiting until the last moment can create unnecessary problems if you need additional documents or verification.",

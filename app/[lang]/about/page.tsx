@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import React from "react";
 import Link from "@/components/i18n/LocaleLink";
 import Container from "@mui/material/Container";
@@ -20,7 +21,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { CONTACT_EMAIL, FOUNDER, founderPersonSchema } from "@/lib/siteAuthor";
 import { DEFAULT_LOCALE, LOCALE_META, SITE_URL } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
+import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getT, resolveLocale } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { renderRich } from "@/components/i18n/RichText";
@@ -180,8 +181,32 @@ const CtaLink = ({
 );
 
 // ---------- Metadata ----------
-export async function generateMetadata({ params }: PageProps<"/[lang]/about">) {
+const EN_PAGE_URL = `${SITE_URL}${PATH}`;
+const EN_DESCRIPTION =
+  "About Kerala Lottery Result Today: an independent information website that makes Kerala lottery results, winning numbers, draw schedules and prize details simple to find and understand.";
+
+/** English metadata exactly as before the language work (only hreflang is added). */
+const EN_METADATA: Metadata = {
+  title: "About Us",
+  description: EN_DESCRIPTION,
+  alternates: { canonical: EN_PAGE_URL },
+  openGraph: {
+    title: "About Us | Kerala Lottery",
+    description: EN_DESCRIPTION,
+    url: EN_PAGE_URL,
+    siteName: "Kerala Lottery Result Today",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "About Us | Kerala Lottery",
+    description: EN_DESCRIPTION,
+  },
+};
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  if (locale === DEFAULT_LOCALE) return withLanguageAlternates(EN_METADATA, PATH);
   const t = getT(locale, "about");
   return buildPageMetadata({
     locale,
@@ -199,7 +224,8 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
   const tc = getT(locale, "common");
   const isEnglish = locale === DEFAULT_LOCALE;
   const pageUrl = localizedUrl(locale, PATH);
-  const inLanguage = LOCALE_META[locale].bcp47;
+  // English JSON-LD stays as it was before the language work (no inLanguage).
+  const inLanguage = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
   const founderRole = t("founderRole");
 
   const jsonLd = [
@@ -209,7 +235,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
       name: t("metaTitle"),
       url: pageUrl,
       description: t("metaDescription"),
-      inLanguage,
+      ...inLanguage,
       isPartOf: { "@type": "WebSite", name: "Kerala Lottery Result Today", url: SITE_URL },
       mainEntity: { "@id": founderPersonSchema["@id"] },
     },

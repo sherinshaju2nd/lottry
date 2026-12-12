@@ -12,7 +12,6 @@ import {
   parseChartYear,
 } from "@/lib/chartData";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
-import { buildPageMetadata } from "@/lib/i18n/metadata";
 import { getT, resolveLocale } from "@/lib/i18n/server";
 import {
   ARTICLE_STYLE,
@@ -30,6 +29,7 @@ import {
   chartDrawLabel,
   monthLabel,
   temporalCoverageOf,
+  buildChartMetadata,
 } from "../../ChartSections";
 
 /** "Kerala lottery result chart {Month} {Year}": every draw of one month with the 1st prize winner. */
@@ -54,13 +54,13 @@ export async function generateMetadata({ params }: MonthPageProps): Promise<Meta
   const { year, month } = resolved;
   const label = monthLabel(locale, year, month);
   const rows = await getChartRowsForMonth(year, month);
-  return buildPageMetadata({
+  return buildChartMetadata({
     locale,
     path: getChartMonthPath(year, month),
-    title: { absolute: t("metaTitleMonth", { month: label }) },
+    title: t("metaTitleMonth", { month: label }),
     description: t("metaDescriptionMonth", { month: label, count: rows.length }),
     // A month with no draws yet (e.g. the 1st of a month) stays out of the index.
-    ...(rows.length === 0 ? { robots: { index: false, follow: true } } : {}),
+    noindex: rows.length === 0,
   });
 }
 

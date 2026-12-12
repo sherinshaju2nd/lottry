@@ -4,6 +4,7 @@
  * imported by the pages and this file, so the long texts never reach the browser.
  * The `_legal` folder is private (not a route).
  */
+import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
@@ -11,7 +12,7 @@ import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Link from "@/components/i18n/LocaleLink";
 import { renderRich } from "@/components/i18n/RichText";
-import { DEFAULT_LOCALE, LOCALE_META, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
 import { formatIsoDate } from "@/lib/i18n/format";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT } from "@/lib/i18n/server";
@@ -55,6 +56,39 @@ const noteSx = {
   borderRadius: "12px",
   border: "1px solid #FEF3C7",
 } as const;
+
+interface LegacyLegalMetadataInput {
+  /** Unprefixed path of the page ("/privacy-policy"). */
+  path: string;
+  title: string;
+  description: string;
+  /** Shorter Open Graph / Twitter description, where the old page had one. */
+  socialDescription?: string;
+}
+
+/** English metadata of a legal page exactly as before the language work (hreflang is added by the page). */
+export const legacyLegalMetadata = ({
+  path,
+  title,
+  description,
+  socialDescription = description,
+}: LegacyLegalMetadataInput): Metadata => {
+  const url = `${SITE_URL}${path}`;
+  const socialTitle = `${title} | Kerala Lottery`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: socialTitle,
+      description: socialDescription,
+      url,
+      siteName: "Kerala Lottery Result Today",
+      type: "website",
+    },
+    twitter: { card: "summary", title: socialTitle, description: socialDescription },
+  };
+};
 
 /** Link renderer for an external page (new tab). */
 export const externalLink = (href: string): ChunkRenderer => {
@@ -141,7 +175,8 @@ export const LegalDocument = ({ locale, path, title, updated, copy, tags = {}, b
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    inLanguage: LOCALE_META[locale].bcp47,
+    // English JSON-LD stays as it was before the language work (no inLanguage).
+    ...(locale === DEFAULT_LOCALE ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
     itemListElement: [
       { "@type": "ListItem", position: 1, name: tCommon("home"), item: localizedUrl(locale, "/") },
       { "@type": "ListItem", position: 2, name: title, item: localizedUrl(locale, path) },

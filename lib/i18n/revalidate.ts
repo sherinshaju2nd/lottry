@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { LOCALES } from "./config";
+import { LOCALES, PREFIXED_LOCALES } from "./config";
 
 /** Route path of a page in app/[lang] for one language ("/" → "/ml", "/karunya" → "/ml/karunya"). */
 export const internalPagePath = (locale: string, path: string): string => (path === "/" ? `/${locale}` : `/${locale}${path}`);
@@ -17,5 +17,5 @@ export const revalidatePageInAllLocales = (path: string): void => {
 /** The sitemap index and every per-language sitemap (Route Handlers, so their own paths). */
 export const revalidateSitemaps = (): void => {
   revalidatePath("/sitemap.xml");
-  LOCALES.forEach((locale) => revalidatePath(`/sitemaps/${locale}.xml`));
+  PREFIXED_LOCALES.forEach((locale) => revalidatePath(`/sitemaps/${locale}.xml`));
 };

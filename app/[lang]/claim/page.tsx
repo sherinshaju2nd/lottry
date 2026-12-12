@@ -351,9 +351,6 @@ export default async function ClaimPage({ params }: PageProps<"/[lang]/claim">) 
           <table
             style={{ width: "100%", minWidth: 760, borderCollapse: "collapse", fontSize: "0.875rem", textAlign: "left" }}
           >
-            <caption style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-              {t("regimeTitle")}
-            </caption>
             <thead>
               <tr style={{ borderBottom: "2px solid #E5E7EB", color: "#0B3C5D" }}>
                 {TABLE_HEAD_KEYS.map((key) => (
