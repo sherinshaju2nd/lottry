@@ -2,8 +2,6 @@ import fs from "fs";
 import path from "path";
 import { getAnnouncedBumperDraws, getLotteryUrl } from "@/lib/supabase";
 import { formatDrawDateLong, getTodayIST } from "@/lib/drawIndexing";
-import { LOCALE_META, PREFIXED_LOCALES } from "@/lib/i18n/config";
-import { localizedUrl } from "@/lib/i18n/paths";
 
 const SITE_URL = "https://www.keralalotteryresultstoday.in";
 const ANNOUNCED_DRAWS_TOKEN = "{{ANNOUNCED_BUMPER_DRAWS}}";
@@ -27,25 +25,11 @@ const renderAnnouncedBumperDraws = async (): Promise<string> => {
     .join("\n");
 };
 
-/** The site in other languages (same pages under a language prefix). */
-const renderLanguageSection = (): string =>
-  [
-    "",
-    "---",
-    "",
-    "## Other Languages",
-    "Every page except the news articles (results, lottery pages, dated result pages, charts, ticket search, guides, FAQ, blog posts, about and legal pages) is also published in six Indian languages, at the same paths under a language prefix (for example /ml/karunya). Cite the page in the user's language when one exists.",
-    ...PREFIXED_LOCALES.map((locale) => `- [${LOCALE_META[locale].englishName} (${LOCALE_META[locale].nativeName})](${localizedUrl(locale, "/")})`),
-    "",
-  ].join("\n");
-
 /** Reads content/<file> and fills dynamic sections from the database. */
 export const renderLlmsFile = async (fileName: "llms.txt" | "llms-full.txt"): Promise<string> => {
   const template = fs.readFileSync(path.join(process.cwd(), "content", fileName), "utf-8");
-  const filled = template.includes(ANNOUNCED_DRAWS_TOKEN)
-    ? template.replace(ANNOUNCED_DRAWS_TOKEN, await renderAnnouncedBumperDraws())
-    : template;
-  return `${filled.trimEnd()}\n${renderLanguageSection()}`;
+  if (!template.includes(ANNOUNCED_DRAWS_TOKEN)) return template;
+  return template.replace(ANNOUNCED_DRAWS_TOKEN, await renderAnnouncedBumperDraws());
 };
 
 /** Shared GET handler body for /llms.txt and /llms-full.txt. */

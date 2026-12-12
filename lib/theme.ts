@@ -28,7 +28,7 @@ export const theme = createTheme({
   },
   typography: {
     // --font-inter = self-hosted Inter from next/font (app/layout.tsx), with a metric-matched fallback.
-    fontFamily: 'var(--font-inter), var(--font-script, "Inter"), "Inter", "Source Sans 3", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: 'var(--font-inter), "Inter", "Source Sans 3", "Roboto", "Helvetica", "Arial", sans-serif',
     h1: { fontWeight: 800 },
     h2: { fontWeight: 800 },
     h3: { fontWeight: 800 },

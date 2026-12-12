@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -8,36 +8,24 @@ import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
-import Link from "@/components/i18n/LocaleLink";
+import Link from "next/link";
 import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 
-const CONSENT_KEY = "privacy_consent_accepted";
-
-const subscribeNever = () => () => {};
-/** Stored acceptance (read once on the client; the server renders the modal closed). */
-const readStoredAccepted = (): boolean => {
-  try {
-    return localStorage.getItem(CONSENT_KEY) === "true";
-  } catch (err: unknown) {
-    console.warn("[ConsentModal] reading consent failed:", err instanceof Error ? err.message : String(err));
-    return false;
-  }
-};
-const readServerAccepted = (): boolean => true;
-
 export default function ConsentModal() {
-  const storedAccepted = useSyncExternalStore(subscribeNever, readStoredAccepted, readServerAccepted);
-  const [acceptedNow, setAcceptedNow] = useState(false);
-  const open = !storedAccepted && !acceptedNow;
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    // Check if user has already accepted the consent
+    const isAccepted = localStorage.getItem("privacy_consent_accepted");
+    if (isAccepted !== "true") {
+      setOpen(true);
+    }
+  }, []);
 
   const handleAccept = () => {
-    try {
-      localStorage.setItem(CONSENT_KEY, "true");
-    } catch (err: unknown) {
-      console.warn("[ConsentModal] saving consent failed:", err instanceof Error ? err.message : String(err));
-    }
-    setAcceptedNow(true);
+    localStorage.setItem("privacy_consent_accepted", "true");
+    setOpen(false);
   };
 
   return (

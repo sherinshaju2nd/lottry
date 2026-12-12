@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Link from "@/components/i18n/LocaleLink";
+import Link from "next/link";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Divider from "@mui/material/Divider";

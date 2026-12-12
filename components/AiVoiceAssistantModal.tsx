@@ -14,9 +14,11 @@ import DialogContent from "@mui/material/DialogContent";
 import CircularProgress from "@mui/material/CircularProgress";
 import Tooltip from "@mui/material/Tooltip";
 import Avatar from "@mui/material/Avatar";
+import Fade from "@mui/material/Fade";
 import Slide from "@mui/material/Slide";
-import type { TransitionProps } from "@mui/material/transitions";
+import { TransitionProps } from "@mui/material/transitions";
 import MicIcon from "@mui/icons-material/Mic";
+import MicOffIcon from "@mui/icons-material/MicOff";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
@@ -32,19 +34,16 @@ import HelpOutlineRoundedIcon from "@mui/icons-material/HelpOutlineRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import CalculateRoundedIcon from "@mui/icons-material/CalculateRounded";
 import { streamAiChat, formatAiLatency } from "@/lib/aiChatClient";
-import { LOCALE_META, type Locale } from "@/lib/i18n/config";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { intlLocale } from "@/lib/i18n/format";
-import type { MessageKey } from "@/lib/i18n/messages";
 import FormattedMessageText from "@/components/AiFormattedText";
 
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
-    children: React.ReactElement<unknown>;
+    children: React.ReactElement<any, any>;
   },
   ref: React.Ref<unknown>
 ) {
@@ -55,8 +54,6 @@ interface Message {
   id: string;
   role: "user" | "model";
   text: string;
-  /** Built-in assistant messages are translated at render time (follows a language switch). */
-  i18nKey?: MessageKey<"ai">;
   timestamp: string;
   isVoice?: boolean;
   voiceDuration?: number;
@@ -66,74 +63,66 @@ interface Message {
   cached?: boolean;
 }
 
-/** Minimal Web Speech API surface (not in TypeScript's DOM lib). */
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onstart: (() => void) | null;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
-
-const getSpeechRecognition = (): SpeechRecognitionCtor | undefined => {
-  if (typeof window === "undefined") return undefined;
-  const w = window as Window & { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-};
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-interface Suggestion {
-  icon: React.ReactElement<{ sx?: object }>;
-  label: MessageKey<"ai">;
-  query: MessageKey<"ai">;
-}
-
-const CATEGORY_SUGGESTIONS: Suggestion[] = [
-  { icon: <BoltRoundedIcon />, label: "chipSummary", query: "chipSummaryQ" },
-  { icon: <EmojiEventsRoundedIcon />, label: "chipFirstPrize", query: "chipFirstPrizeQ" },
-  { icon: <AccountBalanceWalletRoundedIcon />, label: "chipClaim", query: "chipClaimQ" },
-  { icon: <CalendarMonthRoundedIcon />, label: "chipBumper", query: "chipBumperQ" },
-  { icon: <CalculateRoundedIcon />, label: "chipTakeHome", query: "chipTakeHomeQ" },
-  { icon: <InsightsRoundedIcon />, label: "chipHotDigits", query: "chipHotDigitsQ" },
-  { icon: <HelpOutlineRoundedIcon />, label: "chipTax", query: "chipTaxQ" },
-  { icon: <SearchRoundedIcon />, label: "chipCheckTicket", query: "chipCheckTicketQ" },
-  { icon: <AccessTimeRoundedIcon />, label: "chipDrawTime", query: "chipDrawTimeQ" },
+const CATEGORY_SUGGESTIONS = [
+  {
+    icon: <BoltRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Today's Results Summary",
+    query: "Give me a quick summary of the latest Kerala lottery results: draw name, 1st prize ticket and location, and 2nd prize.",
+  },
+  {
+    icon: <EmojiEventsRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "ഇന്നത്തെ 1st Prize Winner",
+    query: "ഇന്നത്തെ ലോട്ടറിയുടെ ഒന്നാം സമ്മാനം ഏത് നമ്പറിനാണ്? സമ്മാനത്തുക എത്രയാണ്?",
+  },
+  {
+    icon: <AccountBalanceWalletRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "സമ്മാനം ക്ലെയിം ചെയ്യുന്ന വിധം",
+    query: "കേരള ലോട്ടറി സമ്മാനം എങ്ങനെ ക്ലെയിം ചെയ്യാം? എന്തൊക്കെ രേഖകൾ വേണം?",
+  },
+  {
+    icon: <CalendarMonthRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "അടുത്ത ബംപർ ലോട്ടറി",
+    query: "അടുത്ത കേരള ബംപർ ലോട്ടറി ഏതാണ്? നറുക്കെടുപ്പ് തീയതിയും ഒന്നാം സമ്മാനവും പറയൂ.",
+  },
+  {
+    icon: <CalculateRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "₹1 Crore → Take-home?",
+    query: "If I win ₹1 Crore in Kerala Lottery, how much do I get in hand after agent commission and TDS? Show the calculation.",
+  },
+  {
+    icon: <InsightsRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Hot Digits in Latest Draws",
+    query: "Looking at the latest draw results, which last-4 digits and digits appear most often? Keep it short and remind me draws are random.",
+  },
+  {
+    icon: <HelpOutlineRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Tax TDS Rules (30%)",
+    query: "What are the tax deductions and agent commission rules on Kerala Lottery winnings?",
+  },
+  {
+    icon: <SearchRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "ടിക്കറ്റ് നമ്പർ പരിശോധിക്കുക",
+    query: "കേരള ലോട്ടറി ടിക്കറ്റ് നമ്പർ ഓൺലൈനായി എങ്ങനെ പരിശോധിക്കാം?",
+  },
+  {
+    icon: <AccessTimeRoundedIcon sx={{ fontSize: 16 }} />,
+    label: "Live Draw Timing (3:00 PM)",
+    query: "What time is the daily Kerala Lottery live draw conducted and where?",
+  },
 ];
 
-/**
- * Speech languages offered in the header toggle: the page language plus English.
- * English pages keep Malayalam first (the site's main audience speaks Malayalam).
- */
-const speechLocalesFor = (locale: Locale): Locale[] => (locale === "en" ? ["ml", "en"] : [locale, "en"]);
-
-const formatTimer = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-
-const SAMPLE_WAVE = [6, 12, 18, 10, 22, 14, 19, 9, 15, 23, 16, 11];
-const LIVE_WAVE = [8, 16, 22, 12, 24, 18, 14, 20, 10, 24, 16, 12, 18, 8];
-
 export default function AiVoiceAssistantModal() {
-  const locale = useLocale();
-  const t = useT("ai");
-  const tc = useT("common");
-
-  const timeNow = useCallback(
-    () => new Date().toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" }),
-    [locale],
-  );
-
   const [open, setOpen] = useState(false);
   // Phones: the launcher slides away while reading down a result page and returns on scroll up.
   const launcherHidden = useHideOnScrollDown();
   const [inputMsg, setInputMsg] = useState("");
-  const [messages, setMessages] = useState<Message[]>(() => [
-    { id: "initial", role: "model", text: "", i18nKey: "greeting", timestamp: timeNow() },
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "initial",
+      role: "model",
+      text: "നമസ്കാരം! ഞാൻ കേരള ലോട്ടറി AI അസിസ്റ്റന്റാണ്. മൈക്ക് അമർത്തി സംസാരിക്കൂ അല്ലെങ്കിൽ ചോദ്യങ്ങൾ ടൈപ്പ് ചെയ്യൂ.\n\n(Hello! Tap the microphone to speak or type your question in Malayalam or English.)",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    },
   ]);
   const [isLoading, setIsLoading] = useState(false);
   // True between sending and the first streamed words; the reply bubble takes over after that.
@@ -142,21 +131,12 @@ export default function AiVoiceAssistantModal() {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  // The user's own pick in the header toggle; null = follow the page language.
-  const [chosenSpeech, setChosenSpeech] = useState<Locale | null>(null);
+  const [selectedLang, setSelectedLang] = useState<"ml-IN" | "en-IN">("ml-IN");
   const [wasVoiceInput, setWasVoiceInput] = useState(false);
 
-  const speechLocales = speechLocalesFor(locale);
-  const speechLocale = chosenSpeech && speechLocales.includes(chosenSpeech) ? chosenSpeech : speechLocales[0];
-  const selectedLang = LOCALE_META[speechLocale].bcp47;
-
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recognitionRef = useRef<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  /** Latest sendMessage, so speech callbacks created earlier never send with stale state. */
-  const sendMessageRef = useRef<(text: string, isVoice: boolean) => void>(() => undefined);
-
-  const messageText = (m: Message) => (m.i18nKey ? t(m.i18nKey) : m.text);
+  const timerRef = useRef<any>(null);
 
   const stopAudio = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -167,18 +147,20 @@ export default function AiVoiceAssistantModal() {
 
   const speakText = useCallback(
     (text: string, msgId?: string) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-      stopAudio();
-      const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, "").trim());
-      utterance.lang = selectedLang;
-      utterance.rate = 0.95;
-      utterance.pitch = 1.0;
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        stopAudio();
+        const cleanText = text.replace(/[*#_`]/g, "").trim();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = selectedLang;
+        utterance.rate = 0.95;
+        utterance.pitch = 1.0;
 
-      if (msgId) setPlayingMessageId(msgId);
+        if (msgId) setPlayingMessageId(msgId);
 
-      utterance.onend = () => setPlayingMessageId(null);
-      utterance.onerror = () => setPlayingMessageId(null);
-      window.speechSynthesis.speak(utterance);
+        utterance.onend = () => setPlayingMessageId(null);
+        utterance.onerror = () => setPlayingMessageId(null);
+        window.speechSynthesis.speak(utterance);
+      }
     },
     [selectedLang, stopAudio]
   );
@@ -188,11 +170,10 @@ export default function AiVoiceAssistantModal() {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    try {
-      recognitionRef.current?.stop();
-    } catch (err: unknown) {
-      // stop() throws when recognition already ended; nothing else to clean up.
-      console.warn("[AiVoiceAssistant] recognition stop:", errorText(err));
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {}
     }
     setIsListening(false);
     setRecordingSeconds(0);
@@ -201,24 +182,21 @@ export default function AiVoiceAssistantModal() {
   const startListening = useCallback(() => {
     stopAudio();
     if (!recognitionRef.current) {
-      const SpeechRecognition = getSpeechRecognition();
-      if (!SpeechRecognition) {
-        setMessages((prev) => [
-          ...prev,
-          { id: `unsupported-${Date.now()}`, role: "model", text: "", i18nKey: "voiceUnsupported", timestamp: timeNow() },
-        ]);
+      if (typeof window !== "undefined" && ("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        recognitionRef.current = new SpeechRecognition();
+      } else {
+        alert("Voice recognition is not supported in this browser. Please type your query in Malayalam or English.");
         return;
       }
-      recognitionRef.current = new SpeechRecognition();
     }
 
-    const recognition = recognitionRef.current;
     try {
-      recognition.lang = selectedLang;
-      recognition.continuous = false;
-      recognition.interimResults = false;
+      recognitionRef.current.lang = selectedLang;
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
 
-      recognition.onstart = () => {
+      recognitionRef.current.onstart = () => {
         setIsListening(true);
         setRecordingSeconds(0);
         if (timerRef.current) clearInterval(timerRef.current);
@@ -227,30 +205,32 @@ export default function AiVoiceAssistantModal() {
         }, 1000);
       };
 
-      recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript ?? "";
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
         if (transcript) {
           setInputMsg(transcript);
           setWasVoiceInput(true);
-          sendMessageRef.current(transcript, true);
+          sendMessage(transcript, true);
         }
         stopListening();
       };
 
-      recognition.onerror = (event) => {
-        console.warn("[AiVoiceAssistant] speech recognition error:", event.error ?? "unknown");
+      recognitionRef.current.onerror = (e: any) => {
+        console.warn("Speech recognition error:", e);
         stopListening();
       };
 
-      recognition.onend = () => stopListening();
+      recognitionRef.current.onend = () => {
+        stopListening();
+      };
 
-      recognition.start();
+      recognitionRef.current.start();
       setIsListening(true);
-    } catch (err: unknown) {
-      console.warn("[AiVoiceAssistant] recognition start failed:", errorText(err));
+    } catch (err) {
+      console.warn("Recognition start failed:", err);
       stopListening();
     }
-  }, [selectedLang, stopAudio, stopListening, timeNow]);
+  }, [selectedLang, stopAudio, stopListening]);
 
   const toggleListening = () => {
     if (isListening) {
@@ -262,26 +242,34 @@ export default function AiVoiceAssistantModal() {
 
   // Listen for global custom events to open assistant and start voice directly
   useEffect(() => {
-    const handleGlobalTrigger = (e: Event) => {
+    const handleGlobalTrigger = (e: any) => {
       setOpen(true);
-      if ((e as CustomEvent<{ startListening?: boolean } | undefined>).detail?.startListening) {
-        setTimeout(startListening, 350);
+      if (e.detail?.startListening) {
+        setTimeout(() => {
+          startListening();
+        }, 350);
       }
     };
 
     window.addEventListener("open-ai-voice-assistant", handleGlobalTrigger);
-    return () => window.removeEventListener("open-ai-voice-assistant", handleGlobalTrigger);
+    return () => {
+      window.removeEventListener("open-ai-voice-assistant", handleGlobalTrigger);
+    };
   }, [startListening]);
 
-  // Keep the newest message in view.
   useEffect(() => {
-    if (!open) return;
-    const timer = setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 150);
-    return () => clearTimeout(timer);
-  }, [open, messages, isLoading]);
+    if (open) {
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+    } else {
+      stopAudio();
+      stopListening();
+    }
+  }, [open, messages, isLoading, stopAudio, stopListening]);
 
   const sendMessage = async (textToSend?: string, isVoice: boolean = false) => {
-    const text = (textToSend ?? inputMsg).trim();
+    const text = (textToSend || inputMsg).trim();
     if (!text || isLoading) return;
 
     stopListening();
@@ -291,7 +279,7 @@ export default function AiVoiceAssistantModal() {
       id: `user-${Date.now()}`,
       role: "user",
       text,
-      timestamp: timeNow(),
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       isVoice,
       voiceDuration: isVoice ? recordingSeconds || 3 : undefined,
     };
@@ -302,20 +290,21 @@ export default function AiVoiceAssistantModal() {
     setAwaitingFirstToken(true);
 
     const botMsgId = `bot-${Date.now()}`;
+    const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const upsertBot = (patch: Partial<Message>) =>
       setMessages((prev) =>
         prev.some((m) => m.id === botMsgId)
           ? prev.map((m) => (m.id === botMsgId ? { ...m, ...patch } : m))
-          : [...prev, { id: botMsgId, role: "model", text: "", timestamp: timeNow(), ...patch }],
+          : [...prev, { id: botMsgId, role: "model", text: "", timestamp: now(), ...patch }],
       );
 
     try {
       const { text: reply, cached, firstTokenMs } = await streamAiChat({
         message: text,
         history: messages
-          .filter((m) => m.id !== "initial" && !m.i18nKey)
+          .filter((m) => m.id !== "initial")
           .slice(-6)
-          .map(({ role, text: turnText }) => ({ role, text: turnText })),
+          .map(({ role, text: t }) => ({ role, text: t })),
         onText: (textSoFar) => {
           setAwaitingFirstToken(false);
           upsertBot({ text: textSoFar });
@@ -329,32 +318,35 @@ export default function AiVoiceAssistantModal() {
         setWasVoiceInput(false);
       }
     } catch (err: unknown) {
-      console.error("[AiVoiceAssistant] AI chat failed:", errorText(err));
-      upsertBot({ text: `${t("connectionError")}\n\n${t("retryLater")}` });
+      console.error("AI chat failed:", err instanceof Error ? err.message : String(err));
+      upsertBot({
+        text: `${err instanceof Error ? err.message : "Connection error with Gemini AI service."}\n\nക്ഷമിക്കണം, ദയവായി അല്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.`,
+      });
     } finally {
       setIsLoading(false);
       setAwaitingFirstToken(false);
     }
   };
 
-  useEffect(() => {
-    sendMessageRef.current = (text, isVoice) => void sendMessage(text, isVoice);
-  });
-
-  const handleCopyText = async (text: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+  const handleCopyText = (text: string, id: string) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
-    } catch (err: unknown) {
-      console.warn("[AiVoiceAssistant] copy failed:", errorText(err));
     }
   };
 
   const handleClearHistory = () => {
     stopAudio();
     stopListening();
-    setMessages([{ id: "initial", role: "model", text: "", i18nKey: "chatCleared", timestamp: timeNow() }]);
+    setMessages([
+      {
+        id: "initial",
+        role: "model",
+        text: "ചാറ്റ് ക്ലിയർ ചെയ്തു. മൈക്ക് അമർത്തി സംസാരിക്കൂ അല്ലെങ്കിൽ ചോദ്യങ്ങൾ ചോദിക്കൂ.\n\n(Chat cleared. Tap mic to speak or type your question.)",
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      },
+    ]);
   };
 
   const handleCloseModal = () => {
@@ -363,12 +355,16 @@ export default function AiVoiceAssistantModal() {
     setOpen(false);
   };
 
-  const statusText = isListening ? t("statusListening") : playingMessageId ? t("statusSpeaking") : t("statusIdle");
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  };
 
   return (
     <>
       {/* Premium Floating Launcher Bar & Action Button */}
-      <Tooltip title={t("launcherTooltip")} placement="left" arrow>
+      <Tooltip title="Kerala Lottery AI Voice Assistant (മലയാളം & English)" placement="left" arrow>
         <Box
           onClick={() => setOpen(true)}
           onKeyDown={(e: React.KeyboardEvent) => {
@@ -379,7 +375,7 @@ export default function AiVoiceAssistantModal() {
           }}
           role="button"
           tabIndex={0}
-          aria-label={t("launcherAria")}
+          aria-label="Ask Lottery AI (Malayalam & English)"
           sx={{
             position: "fixed",
             // Mobile: sit above the fixed bottom nav (58px + safe-area) so tabs stay tappable
@@ -395,7 +391,6 @@ export default function AiVoiceAssistantModal() {
             justifyContent: "center",
             gap: { xs: 0, md: 1.5 },
             width: { xs: 52, md: "auto" },
-            maxWidth: { md: 280 },
             height: { xs: 52, md: "auto" },
             bgcolor: "#0B3C5D",
             background: "linear-gradient(135deg, #0B3C5D 0%, #172554 50%, #0F172A 100%)",
@@ -418,7 +413,7 @@ export default function AiVoiceAssistantModal() {
           }}
         >
           {/* Glowing AI Icon with pulsing status dot */}
-          <Box sx={{ position: "relative", display: "flex", alignItems: "center", flexShrink: 0 }}>
+          <Box sx={{ position: "relative", display: "flex", alignItems: "center" }}>
             <AutoAwesomeIcon
               sx={{
                 color: "#FBBF24",
@@ -447,17 +442,17 @@ export default function AiVoiceAssistantModal() {
           </Box>
 
           {/* Text label only on desktop; mobile shows a compact icon button */}
-          <Box sx={{ display: { xs: "none", md: "flex" }, flexDirection: "column", minWidth: 0 }}>
+          <Box sx={{ display: { xs: "none", md: "flex" }, flexDirection: "column" }}>
             <Typography
               sx={{
                 fontWeight: 800,
                 fontSize: { xs: "0.78rem", md: "0.85rem" },
-                lineHeight: 1.25,
+                lineHeight: 1.15,
                 color: "#FFFFFF",
                 letterSpacing: "-0.01em",
               }}
             >
-              {t("launcherTitle")}
+              Ask Lottery AI
             </Typography>
             <Typography
               sx={{
@@ -466,7 +461,7 @@ export default function AiVoiceAssistantModal() {
                 fontWeight: 700,
               }}
             >
-              {t("launcherSubtitle")}
+              മലയാളം & English
             </Typography>
           </Box>
         </Box>
@@ -480,7 +475,6 @@ export default function AiVoiceAssistantModal() {
         maxWidth="sm"
         fullWidth
         scroll="paper"
-        aria-labelledby="ai-voice-assistant-title"
         slotProps={{
           backdrop: {
             sx: {
@@ -510,7 +504,6 @@ export default function AiVoiceAssistantModal() {
       >
         {/* Mobile Drag Indicator + Top Header */}
         <DialogTitle
-          component="div"
           sx={{
             p: 0,
             bgcolor: "#0B3C5D",
@@ -542,7 +535,7 @@ export default function AiVoiceAssistantModal() {
 
           <Box
             sx={{
-              px: { xs: 1.5, sm: 2.5 },
+              px: { xs: 2, sm: 2.5 },
               py: { xs: 1.5, sm: 1.8 },
               display: "flex",
               alignItems: "center",
@@ -551,7 +544,7 @@ export default function AiVoiceAssistantModal() {
             }}
           >
             {/* AI Avatar & Title */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 1.5 }, minWidth: 0 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
               <Avatar
                 sx={{
                   bgcolor: isListening ? "#DC2626" : "rgba(255, 255, 255, 0.12)",
@@ -559,9 +552,8 @@ export default function AiVoiceAssistantModal() {
                   boxShadow: isListening
                     ? "0 0 16px rgba(220, 38, 38, 0.8)"
                     : "0 0 14px rgba(251, 191, 36, 0.25)",
-                  width: { xs: 36, sm: 42 },
-                  height: { xs: 36, sm: 42 },
-                  flexShrink: 0,
+                  width: { xs: 38, sm: 42 },
+                  height: { xs: 38, sm: 42 },
                   transition: "all 0.3s",
                 }}
               >
@@ -575,22 +567,20 @@ export default function AiVoiceAssistantModal() {
               <Box sx={{ minWidth: 0 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.8, flexWrap: "wrap" }}>
                   <Typography
-                    id="ai-voice-assistant-title"
                     variant="subtitle1"
-                    component="h2"
                     sx={{
                       fontWeight: 800,
                       fontSize: { xs: "0.92rem", sm: "1.02rem" },
                       letterSpacing: "-0.01em",
-                      lineHeight: 1.25,
+                      whiteSpace: "nowrap",
                       color: "#FFFFFF",
                     }}
                   >
-                    {t("assistantTitle")}
+                    Kerala Lottery AI
                   </Typography>
                   <Chip
                     icon={<BoltRoundedIcon sx={{ fontSize: "12px !important", color: "#FDE68A !important" }} />}
-                    label={t("geminiFast")}
+                    label="Gemini · Fast"
                     size="small"
                     sx={{
                       height: 18,
@@ -604,7 +594,6 @@ export default function AiVoiceAssistantModal() {
                 </Box>
                 <Typography
                   variant="caption"
-                  aria-live="polite"
                   sx={{
                     color: isListening ? "#FCA5A5" : "#93C5FD",
                     display: "flex",
@@ -612,7 +601,6 @@ export default function AiVoiceAssistantModal() {
                     gap: 0.6,
                     fontWeight: 600,
                     fontSize: "0.72rem",
-                    lineHeight: 1.3,
                   }}
                 >
                   <Box
@@ -623,21 +611,22 @@ export default function AiVoiceAssistantModal() {
                       bgcolor: isListening ? "#EF4444" : "#34D399",
                       borderRadius: "50%",
                       display: "inline-block",
-                      flexShrink: 0,
                       boxShadow: isListening ? "0 0 8px #EF4444" : "0 0 6px #34D399",
                     }}
                   />
-                  {statusText}
+                  {isListening
+                    ? "Listening... സംസാരിക്കൂ"
+                    : playingMessageId
+                    ? "Speaking audio..."
+                    : "Voice & Chat Assistant"}
                 </Typography>
               </Box>
             </Box>
 
             {/* Language Toggle & Actions */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.25, sm: 0.8 }, flexShrink: 0 }}>
-              {/* Segmented speech-language switch */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 0.8 } }}>
+              {/* Segmented Language Switch */}
               <Box
-                role="group"
-                aria-label={t("speechLanguage")}
                 sx={{
                   display: "flex",
                   bgcolor: "rgba(255,255,255,0.12)",
@@ -646,42 +635,54 @@ export default function AiVoiceAssistantModal() {
                   border: "1px solid rgba(255,255,255,0.18)",
                 }}
               >
-                {speechLocales.map((option) => {
-                  const active = option === speechLocale;
-                  return (
-                    <Button
-                      key={option}
-                      size="small"
-                      lang={LOCALE_META[option].hreflang}
-                      aria-pressed={active}
-                      onClick={() => setChosenSpeech(option)}
-                      sx={{
-                        minWidth: "auto",
-                        px: { xs: 0.9, sm: 1.2 },
-                        py: 0.2,
-                        fontSize: "0.68rem",
-                        fontWeight: 800,
-                        borderRadius: "14px",
-                        textTransform: "none",
-                        color: active ? "#0F172A" : "rgba(255,255,255,0.75)",
-                        bgcolor: active ? "#FBBF24" : "transparent",
-                        boxShadow: active ? "0 1px 4px rgba(0,0,0,0.2)" : "none",
-                        "&:hover": {
-                          bgcolor: active ? "#FBBF24" : "rgba(255,255,255,0.1)",
-                        },
-                      }}
-                    >
-                      {option === "en" ? LOCALE_META.en.short : LOCALE_META[option].nativeName}
-                    </Button>
-                  );
-                })}
+                <Button
+                  size="small"
+                  onClick={() => setSelectedLang("ml-IN")}
+                  sx={{
+                    minWidth: "auto",
+                    px: { xs: 1, sm: 1.2 },
+                    py: 0.2,
+                    fontSize: "0.68rem",
+                    fontWeight: 800,
+                    borderRadius: "14px",
+                    textTransform: "none",
+                    color: selectedLang === "ml-IN" ? "#0F172A" : "rgba(255,255,255,0.75)",
+                    bgcolor: selectedLang === "ml-IN" ? "#FBBF24" : "transparent",
+                    boxShadow: selectedLang === "ml-IN" ? "0 1px 4px rgba(0,0,0,0.2)" : "none",
+                    "&:hover": {
+                      bgcolor: selectedLang === "ml-IN" ? "#FBBF24" : "rgba(255,255,255,0.1)",
+                    },
+                  }}
+                >
+                  മലയാളം
+                </Button>
+                <Button
+                  size="small"
+                  onClick={() => setSelectedLang("en-IN")}
+                  sx={{
+                    minWidth: "auto",
+                    px: { xs: 1, sm: 1.2 },
+                    py: 0.2,
+                    fontSize: "0.68rem",
+                    fontWeight: 800,
+                    borderRadius: "14px",
+                    textTransform: "none",
+                    color: selectedLang === "en-IN" ? "#0F172A" : "rgba(255,255,255,0.75)",
+                    bgcolor: selectedLang === "en-IN" ? "#FBBF24" : "transparent",
+                    boxShadow: selectedLang === "en-IN" ? "0 1px 4px rgba(0,0,0,0.2)" : "none",
+                    "&:hover": {
+                      bgcolor: selectedLang === "en-IN" ? "#FBBF24" : "rgba(255,255,255,0.1)",
+                    },
+                  }}
+                >
+                  EN
+                </Button>
               </Box>
 
-              <Tooltip title={t("clearChat")}>
+              <Tooltip title="Clear chat history">
                 <IconButton
                   onClick={handleClearHistory}
                   size="small"
-                  aria-label={t("clearChat")}
                   sx={{
                     color: "rgba(255,255,255,0.7)",
                     p: 0.7,
@@ -695,7 +696,6 @@ export default function AiVoiceAssistantModal() {
               <IconButton
                 onClick={handleCloseModal}
                 size="small"
-                aria-label={tc("close")}
                 sx={{
                   color: "rgba(255,255,255,0.9)",
                   p: 0.7,
@@ -720,22 +720,22 @@ export default function AiVoiceAssistantModal() {
               alignItems: "center",
               gap: 1,
               overflowX: "auto",
+              whiteSpace: "nowrap",
               scrollbarWidth: "none",
               "&::-webkit-scrollbar": { display: "none" },
             }}
           >
-            {CATEGORY_SUGGESTIONS.map((item) => (
+            {CATEGORY_SUGGESTIONS.map((item, idx) => (
               <Chip
-                key={item.label}
+                key={idx}
                 icon={React.cloneElement(item.icon, {
                   sx: { fontSize: 15, color: "#0B3C5D !important" },
                 })}
-                label={t(item.label)}
+                label={item.label}
                 size="small"
                 onClick={() => {
-                  const query = t(item.query);
-                  setInputMsg(query);
-                  void sendMessage(query);
+                  setInputMsg(item.query);
+                  sendMessage(item.query);
                 }}
                 sx={{
                   bgcolor: "#F1F5F9",
@@ -789,7 +789,7 @@ export default function AiVoiceAssistantModal() {
                 boxShadow: "0 4px 16px rgba(220, 38, 38, 0.1)",
               }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                 <Box
                   sx={{
                     width: 36,
@@ -799,25 +799,24 @@ export default function AiVoiceAssistantModal() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    flexShrink: 0,
                     boxShadow: "0 0 12px rgba(220, 38, 38, 0.5)",
                     animation: "pulse 1.2s infinite",
                   }}
                 >
                   <MicIcon sx={{ color: "#FFFFFF", fontSize: 20 }} />
                 </Box>
-                <Box sx={{ minWidth: 0 }}>
+                <Box>
                   <Typography
                     variant="subtitle2"
-                    sx={{ fontWeight: 800, color: "#991B1B", fontSize: "0.85rem", lineHeight: 1.3 }}
+                    sx={{ fontWeight: 800, color: "#991B1B", fontSize: "0.85rem", lineHeight: 1.2 }}
                   >
-                    {t("statusListening")}
+                    Listening... ഇപ്പോൾ സംസാരിക്കൂ
                   </Typography>
                   <Typography
                     variant="caption"
                     sx={{ color: "#B91C1C", fontWeight: 600, fontSize: "0.72rem" }}
                   >
-                    {t("listeningHint", { language: LOCALE_META[speechLocale].nativeName, time: formatTimer(recordingSeconds) })}
+                    Speak query in Malayalam or English ({formatTimer(recordingSeconds)})
                   </Typography>
                 </Box>
               </Box>
@@ -835,193 +834,205 @@ export default function AiVoiceAssistantModal() {
                   borderRadius: "10px",
                   boxShadow: "none",
                   px: 1.8,
-                  flexShrink: 0,
                   "&:hover": { bgcolor: "#B91C1C" },
                 }}
               >
-                {t("stop")}
+                Stop
               </Button>
             </Paper>
           )}
 
           {/* Messages Stream */}
-          {messages.map((m) => {
-            const isUser = m.role === "user";
-            const text = messageText(m);
-            const isPlaying = playingMessageId === m.id;
-            return (
-              <Box
-                key={m.id}
+          {messages.map((m) => (
+            <Box
+              key={m.id}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: m.role === "user" ? "flex-end" : "flex-start",
+                gap: 0.4,
+              }}
+            >
+              <Paper
+                elevation={0}
                 sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: isUser ? "flex-end" : "flex-start",
-                  gap: 0.4,
+                  p: { xs: "12px 14px", sm: "14px 18px" },
+                  borderRadius:
+                    m.role === "user"
+                      ? "20px 20px 4px 20px"
+                      : "20px 20px 20px 4px",
+                  bgcolor: m.role === "user" ? "#0B3C5D" : "#FFFFFF",
+                  background:
+                    m.role === "user"
+                      ? "linear-gradient(135deg, #0B3C5D 0%, #1E3A8A 100%)"
+                      : "#FFFFFF",
+                  color: m.role === "user" ? "#FFFFFF" : "#1E293B",
+                  border: m.role === "user" ? "none" : "1px solid #E2E8F0",
+                  maxWidth: { xs: "92%", sm: "85%" },
+                  boxShadow:
+                    m.role === "user"
+                      ? "0 4px 14px rgba(11, 60, 93, 0.25)"
+                      : "0 2px 10px rgba(0,0,0,0.04)",
+                  position: "relative",
                 }}
               >
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: { xs: "12px 14px", sm: "14px 18px" },
-                    borderRadius: isUser ? "20px 20px 4px 20px" : "20px 20px 20px 4px",
-                    bgcolor: isUser ? "#0B3C5D" : "#FFFFFF",
-                    background: isUser ? "linear-gradient(135deg, #0B3C5D 0%, #1E3A8A 100%)" : "#FFFFFF",
-                    color: isUser ? "#FFFFFF" : "#1E293B",
-                    border: isUser ? "none" : "1px solid #E2E8F0",
-                    maxWidth: { xs: "92%", sm: "85%" },
-                    boxShadow: isUser ? "0 4px 14px rgba(11, 60, 93, 0.25)" : "0 2px 10px rgba(0,0,0,0.04)",
-                    position: "relative",
-                    overflowWrap: "break-word",
-                  }}
-                >
-                  {/* Voice Note Header if initiated via voice */}
-                  {m.isVoice && (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                        mb: 1,
-                        pb: 0.8,
-                        borderBottom: "1px solid rgba(255,255,255,0.15)",
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: "50%",
-                          bgcolor: "rgba(251, 191, 36, 0.25)",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <MicIcon sx={{ color: "#FDE68A", fontSize: 15 }} />
-                      </Box>
-                      <Box aria-hidden sx={{ display: "flex", alignItems: "center", gap: "2px", height: 16 }}>
-                        {SAMPLE_WAVE.map((h, i) => (
-                          <Box
-                            key={i}
-                            sx={{
-                              width: 2.5,
-                              height: h * 0.7,
-                              bgcolor: "#93C5FD",
-                              borderRadius: 1,
-                            }}
-                          />
-                        ))}
-                      </Box>
-                      <Typography
-                        sx={{
-                          fontSize: "0.68rem",
-                          fontWeight: 800,
-                          color: "#93C5FD",
-                          ml: "auto",
-                        }}
-                      >
-                        {m.voiceDuration ? t("voiceSeconds", { seconds: m.voiceDuration }) : t("voice")}
-                      </Typography>
-                    </Box>
-                  )}
-
-                  {/* Formatted Message Body */}
-                  <FormattedMessageText text={text} isUser={isUser} />
-
-                  {/* Footer with Timestamp and Action Buttons */}
+                {/* Voice Note Header if initiated via voice */}
+                {m.isVoice && (
                   <Box
                     sx={{
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "space-between",
-                      mt: 1,
-                      pt: 0.6,
-                      borderTop: isUser ? "1px solid rgba(255,255,255,0.1)" : "1px solid #F1F5F9",
+                      gap: 1,
+                      mb: 1,
+                      pb: 0.8,
+                      borderBottom: "1px solid rgba(255,255,255,0.15)",
                     }}
                   >
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: isUser ? "#93C5FD" : "#94A3B8",
-                          fontSize: "0.66rem",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {m.timestamp}
-                      </Typography>
-                      {m.role === "model" && m.latencyMs !== undefined && (
-                        <Tooltip title={m.cached ? t("instantTooltip") : t("latencyTooltip")}>
-                          <Box
-                            component="span"
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 0.2,
-                              px: 0.7,
-                              py: 0.1,
-                              borderRadius: "8px",
-                              bgcolor: m.cached ? "#ECFDF5" : "#EFF6FF",
-                              color: m.cached ? "#047857" : "#1D4ED8",
-                              fontSize: "0.62rem",
-                              fontWeight: 800,
-                            }}
-                          >
-                            <BoltRoundedIcon sx={{ fontSize: 11 }} />
-                            {m.cached ? t("instant") : formatAiLatency(m.latencyMs)}
-                          </Box>
-                        </Tooltip>
-                      )}
+                    <Box
+                      sx={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: "50%",
+                        bgcolor: "rgba(251, 191, 36, 0.25)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <MicIcon sx={{ color: "#FDE68A", fontSize: 15 }} />
                     </Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: "2px", height: 16 }}>
+                      {[6, 12, 18, 10, 22, 14, 19, 9, 15, 23, 16, 11].map((h, i) => (
+                        <Box
+                          key={i}
+                          sx={{
+                            width: 2.5,
+                            height: h * 0.7,
+                            bgcolor: "#93C5FD",
+                            borderRadius: 1,
+                          }}
+                        />
+                      ))}
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontSize: "0.68rem",
+                        fontWeight: 800,
+                        color: "#93C5FD",
+                        ml: "auto",
+                      }}
+                    >
+                      {m.voiceDuration ? `${m.voiceDuration}s voice` : "Voice"}
+                    </Typography>
+                  </Box>
+                )}
 
-                    {/* AI Message Action Buttons */}
-                    {m.role === "model" && (
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                        <Tooltip title={isPlaying ? t("stopSpeaking") : t("listenAloud")}>
-                          <IconButton
-                            size="small"
-                            aria-label={isPlaying ? t("stopSpeaking") : t("listenAloud")}
-                            onClick={() => (isPlaying ? stopAudio() : speakText(text, m.id))}
-                            sx={{
-                              color: isPlaying ? "#DC2626" : "#64748B",
-                              p: 0.5,
-                              "&:hover": { color: "#0B3C5D", bgcolor: "#EFF6FF" },
-                            }}
-                          >
-                            {isPlaying ? (
-                              <StopCircleRoundedIcon sx={{ fontSize: 18, color: "#DC2626" }} />
-                            ) : (
-                              <VolumeUpRoundedIcon sx={{ fontSize: 18 }} />
-                            )}
-                          </IconButton>
-                        </Tooltip>
+                {/* Formatted Message Body */}
+                <FormattedMessageText text={m.text} isUser={m.role === "user"} />
 
-                        <Tooltip title={copiedId === m.id ? tc("copied") : t("copyMessage")}>
-                          <IconButton
-                            size="small"
-                            aria-label={t("copyMessage")}
-                            onClick={() => void handleCopyText(text, m.id)}
-                            sx={{
-                              color: copiedId === m.id ? "#10B981" : "#64748B",
-                              p: 0.5,
-                              "&:hover": { color: "#0B3C5D", bgcolor: "#EFF6FF" },
-                            }}
-                          >
-                            {copiedId === m.id ? (
-                              <CheckRoundedIcon sx={{ fontSize: 17, color: "#10B981" }} />
-                            ) : (
-                              <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />
-                            )}
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
+                {/* Footer with Timestamp and Action Buttons */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    mt: 1,
+                    pt: 0.6,
+                    borderTop:
+                      m.role === "user"
+                        ? "1px solid rgba(255,255,255,0.1)"
+                        : "1px solid #F1F5F9",
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: m.role === "user" ? "#93C5FD" : "#94A3B8",
+                        fontSize: "0.66rem",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {m.timestamp}
+                    </Typography>
+                    {m.role === "model" && m.latencyMs !== undefined && (
+                      <Tooltip title={m.cached ? "Answered instantly from recent answers" : "Time until the first words appeared"}>
+                        <Box
+                          component="span"
+                          sx={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 0.2,
+                            px: 0.7,
+                            py: 0.1,
+                            borderRadius: "8px",
+                            bgcolor: m.cached ? "#ECFDF5" : "#EFF6FF",
+                            color: m.cached ? "#047857" : "#1D4ED8",
+                            fontSize: "0.62rem",
+                            fontWeight: 800,
+                          }}
+                        >
+                          <BoltRoundedIcon sx={{ fontSize: 11 }} />
+                          {m.cached ? "Instant" : formatAiLatency(m.latencyMs)}
+                        </Box>
+                      </Tooltip>
                     )}
                   </Box>
-                </Paper>
-              </Box>
-            );
-          })}
+
+                  {/* AI Message Action Buttons */}
+                  {m.role === "model" && (
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                      <Tooltip
+                        title={
+                          playingMessageId === m.id
+                            ? "Stop speaking"
+                            : "Listen aloud in Malayalam / English"
+                        }
+                      >
+                        <IconButton
+                          size="small"
+                          onClick={() =>
+                            playingMessageId === m.id
+                              ? stopAudio()
+                              : speakText(m.text, m.id)
+                          }
+                          sx={{
+                            color: playingMessageId === m.id ? "#DC2626" : "#64748B",
+                            p: 0.5,
+                            "&:hover": { color: "#0B3C5D", bgcolor: "#EFF6FF" },
+                          }}
+                        >
+                          {playingMessageId === m.id ? (
+                            <StopCircleRoundedIcon sx={{ fontSize: 18, color: "#DC2626" }} />
+                          ) : (
+                            <VolumeUpRoundedIcon sx={{ fontSize: 18 }} />
+                          )}
+                        </IconButton>
+                      </Tooltip>
+
+                      <Tooltip title={copiedId === m.id ? "Copied!" : "Copy message"}>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleCopyText(m.text, m.id)}
+                          sx={{
+                            color: copiedId === m.id ? "#10B981" : "#64748B",
+                            p: 0.5,
+                            "&:hover": { color: "#0B3C5D", bgcolor: "#EFF6FF" },
+                          }}
+                        >
+                          {copiedId === m.id ? (
+                            <CheckRoundedIcon sx={{ fontSize: 17, color: "#10B981" }} />
+                          ) : (
+                            <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />
+                          )}
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  )}
+                </Box>
+              </Paper>
+            </Box>
+          ))}
 
           {/* Thinking Animation */}
           {isLoading && awaitingFirstToken && (
@@ -1041,7 +1052,7 @@ export default function AiVoiceAssistantModal() {
               >
                 <CircularProgress size={15} sx={{ color: "#0B3C5D" }} />
                 <Typography variant="caption" sx={{ color: "#0B3C5D", fontWeight: 700, fontSize: "0.78rem" }}>
-                  {t("thinking")}
+                  Gemini is thinking… / ചിന്തിക്കുന്നു…
                 </Typography>
               </Paper>
             </Box>
@@ -1055,7 +1066,7 @@ export default function AiVoiceAssistantModal() {
           component="form"
           onSubmit={(e) => {
             e.preventDefault();
-            void sendMessage();
+            sendMessage();
           }}
           sx={{
             p: { xs: 1.2, sm: 1.5 },
@@ -1082,11 +1093,10 @@ export default function AiVoiceAssistantModal() {
               }}
             >
               {/* Trash/Cancel Button */}
-              <Tooltip title={t("cancelRecording")}>
+              <Tooltip title="Cancel recording">
                 <IconButton
                   size="small"
                   onClick={stopListening}
-                  aria-label={t("cancelRecording")}
                   sx={{
                     bgcolor: "#FEE2E2",
                     color: "#DC2626",
@@ -1115,8 +1125,8 @@ export default function AiVoiceAssistantModal() {
               </Box>
 
               {/* Animated Waveform Equalizer */}
-              <Box aria-hidden sx={{ display: "flex", alignItems: "center", gap: "3px", height: 22, mx: 1, overflow: "hidden" }}>
-                {LIVE_WAVE.map((h, i) => (
+              <Box sx={{ display: "flex", alignItems: "center", gap: "3px", height: 22, mx: 1 }}>
+                {[8, 16, 22, 12, 24, 18, 14, 20, 10, 24, 16, 12, 18, 8].map((h, i) => (
                   <Box
                     key={i}
                     sx={{
@@ -1124,7 +1134,6 @@ export default function AiVoiceAssistantModal() {
                       height: h,
                       bgcolor: "#DC2626",
                       borderRadius: 1,
-                      flexShrink: 0,
                       animation: `pulse ${0.35 + (i % 5) * 0.12}s ease-in-out infinite alternate`,
                     }}
                   />
@@ -1132,11 +1141,10 @@ export default function AiVoiceAssistantModal() {
               </Box>
 
               {/* Done/Send Button */}
-              <Tooltip title={t("sendVoice")}>
+              <Tooltip title="Send voice query">
                 <IconButton
                   size="small"
                   onClick={stopListening}
-                  aria-label={t("sendVoice")}
                   sx={{
                     bgcolor: "#16A34A",
                     color: "#FFFFFF",
@@ -1154,13 +1162,16 @@ export default function AiVoiceAssistantModal() {
               <TextField
                 fullWidth
                 size="small"
-                placeholder={t("inputPlaceholder")}
+                placeholder={
+                  selectedLang === "ml-IN"
+                    ? "ചോദിക്കാൻ മൈക്ക് അമർത്തുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക..."
+                    : "Tap mic to speak or type query..."
+                }
                 value={inputMsg}
                 onChange={(e) => setInputMsg(e.target.value)}
                 disabled={isLoading}
                 variant="outlined"
                 slotProps={{
-                  htmlInput: { "aria-label": t("question") },
                   input: {
                     sx: {
                       borderRadius: "26px",
@@ -1178,7 +1189,6 @@ export default function AiVoiceAssistantModal() {
                 <IconButton
                   type="submit"
                   disabled={isLoading}
-                  aria-label={t("send")}
                   sx={{
                     width: 42,
                     height: 42,
@@ -1194,10 +1204,9 @@ export default function AiVoiceAssistantModal() {
                   <SendRoundedIcon sx={{ fontSize: 18 }} />
                 </IconButton>
               ) : (
-                <Tooltip title={t("tapToSpeak")}>
+                <Tooltip title="Tap to speak in Malayalam or English (സംസാരിക്കാൻ അമർത്തുക)">
                   <IconButton
                     onClick={toggleListening}
-                    aria-label={t("tapToSpeak")}
                     sx={{
                       width: 42,
                       height: 42,

@@ -47,27 +47,6 @@ export interface LotteryEditorialContent {
   codesAndSeriesParagraphs: string[];
   seriesList: string[];
   faqItems: { question: string; answer: string }[];
-  /** Search-targeted overrides. Without them the page builds title/description/keywords from the weekly template. */
-  seo?: LotterySeoOverrides;
-  /** "What comes after this bumper" block, shown before the FAQ. */
-  nextBumper?: NextBumperInfo;
-}
-
-export interface LotterySeoOverrides {
-  /** Title while the draw is still upcoming. "{date}" is replaced with the draw date (e.g. 1 February 2027). */
-  upcomingTitle?: string;
-  /** Description while the draw is still upcoming. Same "{date}" placeholder. */
-  upcomingDescription?: string;
-  /** Replaces the generated keyword list (English, Malayalam spellings, draw codes, next-bumper terms). */
-  keywords?: string[];
-}
-
-export interface NextBumperInfo {
-  /** Internal lottery code of the next bumper, used for its page link. */
-  code: string;
-  heading: string;
-  paragraphs: string[];
-  facts: { label: string; value: string }[];
 }
 
 export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
@@ -807,9 +786,7 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     ],
   },
   // Christmas New Year Bumper 2026-27. Facts checked on 11 Dec 2026 against The Hindu/PTI
-  // (26 Nov 2026) and the official BR-107 result; 5th prize and Summer Bumper BR-108 checked on
-  // 12 Dec 2026 against Kerala Kaumudi (26 Nov 2026) and Free Press Journal (28 Mar 2026).
-  // Only verified prize tiers carry amounts. BR-113 is the next number in sequence, not confirmed.
+  // (26 Nov 2026) and the official BR-107 result. Only verified prize tiers carry amounts.
   XN: {
     code: "BR",
     slug: "christmas-new-year-bumper",
@@ -828,7 +805,7 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     lotterySectionHeading: "Christmas New Year Bumper 2026-27 Ticket",
     lotterySectionParagraphs: [
       "Each ticket costs ₹450, including GST. Tickets are sold only as paper tickets through authorised agents and sellers in Kerala. There is no official online sale.",
-      "The bumper offers a total of 7,66,992 prizes. The top five tiers are confirmed: one ₹25 crore first prize, 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh, 24 fourth prizes of ₹5 lakh and 108 fifth prizes of ₹1 lakh.",
+      "The bumper offers a total of 7,66,992 prizes. The top four tiers are confirmed: one ₹25 crore first prize, 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh and 24 fourth prizes of ₹5 lakh.",
     ],
     keralaStateLotteriesResultsHeading: "Key Dates",
     keralaStateLotteriesResultsParagraphs: [
@@ -875,13 +852,12 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
       { category: "2nd Prize (24 prizes)", amount: "₹1,00,00,000 (1 Crore) each" },
       { category: "3rd Prize (24 prizes)", amount: "₹10,00,000 (10 Lakh) each" },
       { category: "4th Prize (24 prizes)", amount: "₹5,00,000 (5 Lakh) each" },
-      { category: "5th Prize (108 prizes)", amount: "₹1,00,000 (1 Lakh) each" },
-      { category: "6th Prize and below", amount: "To be confirmed in the official prize structure" },
+      { category: "5th Prize and below", amount: "To be confirmed in the official prize structure" },
       { category: "Consolation Prize", amount: "To be confirmed in the official prize structure" },
     ],
     codesAndSeriesHeading: "Draw Number and Ticket Series",
     codesAndSeriesParagraphs: [
-      "The official draw number and the list of ticket series will be printed in the official prize structure. Last year's draw was BR-107. Bumper draws since then have been numbered in sequence (Summer BR-108, Vishu BR-109), so this draw is expected to be BR-113, but the Directorate has not confirmed it yet.",
+      "The official draw number and the list of ticket series will be printed in the official prize structure. Last year's draw was BR-107.",
       "To win the first prize, both the series letters and all six digits on your ticket must match the result.",
     ],
     seriesList: [],
@@ -892,15 +868,11 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
       },
       {
         question: "What is the first prize of the Christmas New Year Bumper 2026-27?",
-        answer: "The first prize is ₹25 crore, up from ₹20 crore last year. There are also 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh, 24 fourth prizes of ₹5 lakh and 108 fifth prizes of ₹1 lakh, out of 7,66,992 prizes in total.",
-      },
-      {
-        question: "What is the draw number of the Christmas New Year Bumper 2026-27? Is it BR-113?",
-        answer: "The Directorate has not published the draw number yet. Last year's draw was BR-107, and later bumpers followed in sequence, so BR-113 is likely. We will update this page when the official number is printed.",
+        answer: "The first prize is ₹25 crore. There are also 24 second prizes of ₹1 crore, 24 third prizes of ₹10 lakh and 24 fourth prizes of ₹5 lakh.",
       },
       {
         question: "What is the ticket price and when did sales start?",
-        answer: "A ticket costs ₹450, up from ₹400 last year. Sales began on 28 November 2026. Tickets are sold only on paper through authorised agents in Kerala.",
+        answer: "A ticket costs ₹450. Sales began on 28 November 2026.",
       },
       {
         question: "Who won last year's Christmas New Year Bumper?",
@@ -910,53 +882,7 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
         question: "How long do I have to claim a Christmas New Year Bumper prize?",
         answer: "Surrender the original signed ticket within 90 days of the draw date, at the Directorate of Kerala State Lotteries or through a bank. See our claim guide for documents and tax.",
       },
-      {
-        question: "Which Kerala bumper lottery comes after the Christmas New Year Bumper?",
-        answer: "The Summer Bumper, which is usually drawn in March. Last year's Summer Bumper (BR-108) was drawn on 28 March 2026 with a ₹10 crore first prize and a ₹250 ticket. The 2027 details have not been announced yet.",
-      },
     ],
-    seo: {
-      // Kept to ~70 / ~155 characters so Google shows them without truncation.
-      upcomingTitle: "Christmas New Year Bumper 2026-27 Result: {date}, ₹25 Crore",
-      upcomingDescription:
-        "Christmas New Year Bumper 2026-27 (ക്രിസ്മസ് ബമ്പർ) draw on {date}: ₹25 crore 1st prize, ₹450 ticket, 7,66,992 prizes. Live result and BR-107 winner.",
-      keywords: [
-        "Christmas New Year Bumper 2026-27",
-        "Christmas New Year Bumper result",
-        "Christmas Bumper 2026",
-        "Christmas Bumper result 2027",
-        "Xmas Bumper 2026-27",
-        "Christmas Bumper lottery result",
-        "BR 113 result",
-        "Christmas Bumper 25 crore",
-        "Christmas Bumper ticket price 450",
-        "Christmas Bumper draw date 1 February 2027",
-        "Christmas Bumper prize structure",
-        "ക്രിസ്മസ് ന്യൂ ഇയർ ബമ്പർ 2026-27",
-        "ക്രിസ്മസ് ബമ്പർ ഫലം",
-        "ക്രിസ്തുമസ് ബംപർ",
-        "क्रिसमस बम्पर लॉटरी",
-        "Christmas Bumper 2025-26 winner XC 138455",
-        "BR 107 result",
-        "Summer Bumper 2027",
-        "next Kerala bumper lottery",
-      ],
-    },
-    nextBumper: {
-      code: "SB",
-      heading: "Next Bumper After Christmas: Summer Bumper 2027",
-      paragraphs: [
-        "After the Christmas New Year Bumper draw on 1 February 2027, the next Kerala bumper is the Summer Bumper. It is usually drawn in March, and the Vishu Bumper follows in May.",
-        "The Directorate has not announced the 2027 Summer Bumper yet. The ticket price, prize structure and draw date will be added here as soon as they are published. Until then, last year's figures are the best guide.",
-      ],
-      facts: [
-        { label: "Last edition", value: "Summer Bumper BR-108" },
-        { label: "Last draw date", value: "28 March 2026" },
-        { label: "Last ticket price", value: "₹250" },
-        { label: "Last 1st prize", value: "₹10 crore (SB 517026, sold in Palakkad)" },
-        { label: "2027 edition", value: "Not announced yet" },
-      ],
-    },
   },
 };
 

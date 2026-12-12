@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState, useEffect } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import Box from "@mui/material/Box";
@@ -18,43 +18,12 @@ import StarIcon from "@mui/icons-material/Star";
 import IosShareIcon from "@mui/icons-material/IosShare";
 import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
 import TouchAppIcon from "@mui/icons-material/TouchApp";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import GetAppIcon from "@mui/icons-material/GetApp";
-import { renderRich } from "@/components/i18n/RichText";
-import { useT } from "@/lib/i18n/client";
-import type { MessageKey } from "@/lib/i18n/messages";
 
 export const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.keralalotteryresultstoday.app";
-
-export type DetectedOs = "iOS" | "Windows" | "Android" | "Desktop";
-
-const detectOs = (): DetectedOs => {
-  const ua = window.navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iOS";
-  if (/Win32|Win64|Windows/.test(ua)) return "Windows";
-  if (/Android/.test(ua)) return "Android";
-  return "Desktop";
-};
-
-const subscribeNothing = () => () => undefined;
-
-/** Visitor's OS from the user agent; "iOS" during server render and hydration. */
-export const useDetectedOs = (): DetectedOs =>
-  useSyncExternalStore(subscribeNothing, detectOs, (): DetectedOs => "iOS");
-
-const PWA_PROMPT_EVENTS = ["pwa-install-ready", "beforeinstallprompt"] as const;
-
-const subscribePwaPrompt = (onChange: () => void) => {
-  PWA_PROMPT_EVENTS.forEach((name) => window.addEventListener(name, onChange));
-  return () => PWA_PROMPT_EVENTS.forEach((name) => window.removeEventListener(name, onChange));
-};
-
-const hasPwaPrompt = (): boolean =>
-  Boolean((window as unknown as { deferredPwaPrompt?: unknown }).deferredPwaPrompt);
-
-/** True while the browser's install prompt (stored by PwaRegister) can be shown. */
-export const usePwaPromptReady = (): boolean =>
-  useSyncExternalStore(subscribePwaPrompt, hasPwaPrompt, () => false);
 
 // Google Play Logo SVG
 export function GooglePlayIcon({ size = 28 }: { size?: number }) {
@@ -144,52 +113,48 @@ export function WindowsIcon({ size = 22 }: { size?: number }) {
   );
 }
 
-type ModalTab = "android" | "ios" | "windows";
-
 interface DownloadAppModalProps {
   open: boolean;
   onClose: () => void;
-  defaultTab?: ModalTab;
+  defaultTab?: "android" | "ios" | "windows";
 }
 
-const OS_DEFAULT_TAB: Record<DetectedOs, ModalTab> = {
-  iOS: "ios",
-  Windows: "windows",
-  Android: "android",
-  Desktop: "android",
-};
-
-const MODAL_FEATURES: ReadonlyArray<{ key: MessageKey<"appPage">; icon: React.ReactNode }> = [
-  { key: "modalFeatLive", icon: <BoltIcon sx={{ color: "#D97706", fontSize: 18, flexShrink: 0 }} /> },
-  { key: "modalFeatChecker", icon: <QrCodeScannerIcon sx={{ color: "#0B3C5D", fontSize: 18, flexShrink: 0 }} /> },
-  { key: "modalFeatAlerts", icon: <NotificationsActiveIcon sx={{ color: "#16A34A", fontSize: 18, flexShrink: 0 }} /> },
-  { key: "modalFeatPdf", icon: <PictureAsPdfIcon sx={{ color: "#DC2626", fontSize: 18, flexShrink: 0 }} /> },
-];
-
-const stepIconSx = { fontSize: 13, verticalAlign: "middle" } as const;
-
-/**
- * Install dialog (Android / iPhone / Windows). Its strings live in the "appPage" namespace
- * (modal* keys): render it inside an I18nProvider that includes "appPage".
- */
 export default function DownloadAppModal({
   open,
   onClose,
   defaultTab,
 }: DownloadAppModalProps) {
-  const t = useT("appPage");
-  const tc = useT("common");
-  const detectedOs = useDetectedOs();
-  const canPromptDirectly = usePwaPromptReady();
-  // The visitor's pick, forgotten each time the dialog opens again.
-  const [chosenTab, setChosenTab] = useState<ModalTab | null>(null);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setChosenTab(null);
-  }
-  const activeTab: ModalTab = chosenTab ?? defaultTab ?? OS_DEFAULT_TAB[detectedOs];
-  const setActiveTab = (tab: ModalTab) => setChosenTab(tab);
+  const [activeTab, setActiveTab] = useState<"android" | "ios" | "windows">(
+    "android",
+  );
+  const [canPromptDirectly, setCanPromptDirectly] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const ua = window.navigator.userAgent;
+      const isIOS =
+        /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isWin = /Win32|Win64|Windows/.test(ua);
+
+      const hasPrompt = Boolean(
+        (
+          window as unknown as {
+            deferredPwaPrompt?: { prompt: () => Promise<void> };
+          }
+        ).deferredPwaPrompt,
+      );
+      setCanPromptDirectly(hasPrompt);
+
+      if (defaultTab) {
+        setActiveTab(defaultTab);
+      } else if (isWin) {
+        setActiveTab("windows");
+      } else if (isIOS) {
+        setActiveTab("ios");
+      }
+    }
+  }, [defaultTab, open]);
 
   const handleOpenPlayStore = () => {
     window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
@@ -222,9 +187,8 @@ export default function DownloadAppModal({
           win.deferredPwaPrompt = undefined;
           onClose();
         }
-      } catch (err: unknown) {
-        console.warn("PWA prompt error:", err instanceof Error ? err.message : String(err));
-        handleOpenWindowsGuide();
+      } catch (err) {
+        console.warn("PWA prompt error:", err);
       }
     } else {
       handleOpenWindowsGuide();
@@ -282,7 +246,6 @@ export default function DownloadAppModal({
 
       <IconButton
         onClick={onClose}
-        aria-label={tc("close")}
         size="small"
         sx={{
           position: "absolute",
@@ -314,7 +277,7 @@ export default function DownloadAppModal({
             <Box
               component="img"
               src="/logo-round-192.png"
-              alt={t("modalLogoAlt")}
+              alt="Kerala Lottery App Logo"
               sx={{ width: 68, height: 68, borderRadius: "18px" }}
             />
           </Box>
@@ -332,7 +295,7 @@ export default function DownloadAppModal({
               icon={
                 <StarIcon sx={{ "&&": { color: "#F59E0B", fontSize: 16 } }} />
               }
-              label={t("chipUnofficial")}
+              label="Unofficial Companion App"
               size="small"
               sx={{
                 bgcolor: "#FEF3C7",
@@ -342,7 +305,7 @@ export default function DownloadAppModal({
               }}
             />
             <Chip
-              label={t("chipFree")}
+              label="100% Free"
               size="small"
               sx={{
                 bgcolor: "#DCFCE7",
@@ -375,7 +338,8 @@ export default function DownloadAppModal({
               mx: "auto",
             }}
           >
-            {t("modalTagline")}
+            കേരള ലോട്ടറി ലൈവ് റിസൾട്ട്, ടിക്കറ്റ് സ്കാനർ, റിസൾട്ട് പി.ഡി.എഫ് —
+            മൊബൈലിലും കമ്പ്യൂട്ടറിലും!
           </Typography>
         </Box>
 
@@ -507,19 +471,52 @@ export default function DownloadAppModal({
           }}
         >
           <Grid container spacing={1.25}>
-            {MODAL_FEATURES.map(({ key, icon }) => (
-              <Grid key={key} size={{ xs: 6 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                  {icon}
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem", minWidth: 0 }}
-                  >
-                    {t(key)}
-                  </Typography>
-                </Box>
-              </Grid>
-            ))}
+            <Grid size={{ xs: 6 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <BoltIcon sx={{ color: "#D97706", fontSize: 18 }} />
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
+                  Live 3:00 PM Results
+                </Typography>
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <QrCodeScannerIcon sx={{ color: "#0B3C5D", fontSize: 18 }} />
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
+                  Ticket Prize Checker
+                </Typography>
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <NotificationsActiveIcon
+                  sx={{ color: "#16A34A", fontSize: 18 }}
+                />
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
+                  Instant Alerts
+                </Typography>
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <PictureAsPdfIcon sx={{ color: "#DC2626", fontSize: 18 }} />
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "#334155", fontSize: "0.8rem" }}
+                >
+                  Result PDF Download
+                </Typography>
+              </Box>
+            </Grid>
           </Grid>
         </Box>
 
@@ -565,7 +562,7 @@ export default function DownloadAppModal({
                     lineHeight: 1,
                   }}
                 >
-                  {t("getItOn")}
+                  GET IT ON
                 </Typography>
                 <Typography
                   variant="h6"
@@ -590,7 +587,7 @@ export default function DownloadAppModal({
                 fontSize: "0.775rem",
               }}
             >
-              {t("modalPlayNote")}
+              ✓ Official verified release on Google Play • Instant updates
             </Typography>
           </Box>
         )}
@@ -634,13 +631,13 @@ export default function DownloadAppModal({
                     variant="subtitle1"
                     sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}
                   >
-                    {t("modalIosTitle")}
+                    Install Web App on iPhone
                   </Typography>
                   <Typography
                     variant="caption"
                     sx={{ color: "#94A3B8", fontSize: "0.75rem" }}
                   >
-                    {t("modalIosSub")}
+                    ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക (3 Steps)
                   </Typography>
                 </Box>
               </Box>
@@ -656,15 +653,26 @@ export default function DownloadAppModal({
                   lineHeight: 1.6,
                 }}
               >
-                {renderRich(t("modalIosStep1"), {
-                  values: { shareIcon: <IosShareIcon sx={{ ...stepIconSx, color: "#38BDF8" }} /> },
-                })}
+                1. Tap <strong>Share</strong>{" "}
+                <IosShareIcon
+                  sx={{
+                    fontSize: 13,
+                    verticalAlign: "middle",
+                    color: "#38BDF8",
+                  }}
+                />{" "}
+                in Safari
                 <br />
-                {renderRich(t("modalIosStep2"), {
-                  values: { addIcon: <AddBoxOutlinedIcon sx={{ ...stepIconSx, color: "#10B981" }} /> },
-                })}
+                2. Tap <strong>&quot;Add to Home Screen&quot;</strong>{" "}
+                <AddBoxOutlinedIcon
+                  sx={{
+                    fontSize: 13,
+                    verticalAlign: "middle",
+                    color: "#10B981",
+                  }}
+                />
                 <br />
-                {renderRich(t("modalIosStep3"))}
+                3. Tap <strong>&quot;Add&quot;</strong> in top-right
               </Box>
 
               <Button
@@ -687,7 +695,7 @@ export default function DownloadAppModal({
                 }}
               >
                 <TouchAppIcon sx={{ fontSize: 20 }} />
-                <span>{t("modalIosGuide")}</span>
+                <span>View Full Step-by-Step Guide</span>
               </Button>
             </Box>
 
@@ -699,7 +707,7 @@ export default function DownloadAppModal({
                 fontSize: "0.775rem",
               }}
             >
-              {t("modalIosNote")}
+              ✓ Fast 1-tap launcher • Native full-screen mode • 0 MB storage
             </Typography>
           </Box>
         )}
@@ -742,13 +750,13 @@ export default function DownloadAppModal({
                     variant="subtitle1"
                     sx={{ fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}
                   >
-                    {t("modalWinTitle")}
+                    Install App on Windows (PC)
                   </Typography>
                   <Typography
                     variant="caption"
                     sx={{ color: "#94A3B8", fontSize: "0.75rem" }}
                   >
-                    {t("modalWinSub")}
+                    Desktop &amp; Taskbar Standalone App
                   </Typography>
                 </Box>
               </Box>
@@ -764,11 +772,15 @@ export default function DownloadAppModal({
                   lineHeight: 1.6,
                 }}
               >
-                {renderRich(t("modalWinStep1"))}
+                1. Look for the <strong>Install Icon (🖥️ ➕)</strong> in Chrome
+                / Edge address bar
                 <br />
-                {renderRich(t("modalWinStep2"))}
+                2. Or click Browser Menu (<strong>⋮</strong> or{" "}
+                <strong>...</strong>) &gt;{" "}
+                <strong>&quot;Install App&quot;</strong>
                 <br />
-                {renderRich(t("modalWinStep3"))}
+                3. Click <strong>&quot;Install&quot;</strong> to pin directly to
+                Taskbar
               </Box>
 
               <Box
@@ -795,7 +807,7 @@ export default function DownloadAppModal({
                       "&:hover": { bgcolor: "#059669" },
                     }}
                   >
-                    {t("modalDirectInstall")}
+                    Direct Install
                   </Button>
                 )}
 
@@ -819,7 +831,7 @@ export default function DownloadAppModal({
                     },
                   }}
                 >
-                  {t("modalViewStepGuide")}
+                  View Step Guide
                 </Button>
               </Box>
             </Box>
@@ -832,7 +844,8 @@ export default function DownloadAppModal({
                 fontSize: "0.775rem",
               }}
             >
-              {t("modalWinNote")}
+              ✓ Standalone desktop window • Pin to Taskbar &amp; Start Menu •
+              Offline support
             </Typography>
           </Box>
         )}
@@ -847,7 +860,7 @@ export default function DownloadAppModal({
             fontSize: "0.75rem",
           }}
         >
-          {t("modalFooterNote")}
+          ✓ 100% Free &amp; Safe • Live 3 PM Sync • Result PDF
         </Typography>
       </DialogContent>
     </Dialog>

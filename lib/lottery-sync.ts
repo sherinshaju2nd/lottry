@@ -1,11 +1,7 @@
-import { saveDrawResultToSupabase, StructuredDrawResult, type SaveDrawOptions } from "./supabase";
-import { matchLotteryFromApi } from "./lotteryCatalog";
+import { saveDrawResultToSupabase, StructuredDrawResult, ALL_LOTTERIES, type SaveDrawOptions } from "./supabase";
 import { broadcastFirstPrizeResult, BroadcastExecutionReport } from "./broadcaster";
-import { getISTToday } from "./homeInitialData";
 import {
   describeAttempts,
-  describeOtherDates,
-  isTodaysAttempt,
   fetchFromSources,
   fetchSource,
   getApiSources,
@@ -29,8 +25,6 @@ export interface SyncLotteryResult {
    * was written). Callers refresh caches/pages only when this is true.
    */
   changed?: boolean;
-  /** True when nothing was saved because no source showed today's draw yet (not an error). */
-  skipped?: boolean;
 }
 
 const errorMessage = (err: unknown, fallback = "Sync failed"): string =>
@@ -47,9 +41,18 @@ const saveSourceResponse = async (
   const sourceName = chosen.source.name;
 
   const rawDrawCode = String(json.draw_code).trim().toUpperCase();
-  const parsedCode = rawDrawCode.match(/^([A-Z]{2,3})/)?.[1] ?? rawDrawCode.split("-")[0];
+  const codeMatch = rawDrawCode.match(/^([A-Z]{2,3})/);
+  const parsedCode = codeMatch ? codeMatch[1] : rawDrawCode.split("-")[0];
   const apiDrawName: string = json.draw_name ?? "Kerala Lottery";
-  const matched = matchLotteryFromApi({ drawCode: rawDrawCode, drawName: apiDrawName, drawDate: String(json.draw_date) });
+
+  // Try to match by code first, then fallback to name against ALL lotteries (Weekly + Bumper)
+  const cleanDrawName = apiDrawName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const matched =
+    ALL_LOTTERIES.find((l) => l.code === parsedCode) ??
+    ALL_LOTTERIES.find((l) => {
+      const cleanName = l.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return cleanName === cleanDrawName || cleanDrawName.includes(cleanName) || cleanName.includes(cleanDrawName);
+    });
 
   if (!matched) {
     return {
@@ -60,18 +63,10 @@ const saveSourceResponse = async (
     };
   }
 
-  // A weekly draw whose code prefix is not its lottery's (typo like "KY-779" for Karunya) is saved
-  // as "KR-779", or the save step would look up the wrong lottery. Bumper "BR-nnn" codes are kept.
-  const drawNumber = rawDrawCode.match(/(\d+)\s*$/)?.[1];
-  const drawCode = !matched.is_bumper && parsedCode !== matched.code && drawNumber ? `${matched.code}-${drawNumber}` : json.draw_code;
-  if (drawCode !== json.draw_code) {
-    console.warn(`[sync] ${sourceName}: draw code ${json.draw_code} does not match ${matched.name}; saving as ${drawCode}.`);
-  }
-
   const payload: StructuredDrawResult = {
     draw_date: json.draw_date,
     draw_name: matched.name,
-    draw_code: drawCode,
+    draw_code: json.draw_code,
     lottery_code: matched.code,
     first: json.first ?? {},
     prizes: json.prizes ?? {},
@@ -136,15 +131,6 @@ export const fetchAndSyncLatestLottery = async (trigger: AlertTrigger = "cron"):
     const attemptSummary = summarizeAttempts(attempts);
     await notifySourceFailures({ attempts, trigger, usedSource: chosen?.json ? chosen.source.name : undefined, allSourcesTried: true });
 
-    const otherDates = describeOtherDates(attempts);
-    if (!chosen?.json && otherDates) {
-      return {
-        success: false,
-        skipped: true,
-        error: `No source has today's (${getISTToday()}) result yet: ${otherDates}. Nothing saved; only today's draw is synced.`,
-        attempts: attemptSummary,
-      };
-    }
     if (!chosen?.json) {
       return {
         success: false,
@@ -194,18 +180,8 @@ export const fetchAndSyncFromSource = async (sourceId: string): Promise<SyncLott
     if (!attempt.ok || !attempt.json) {
       return { success: false, error: `${source.name}: ${attempt.error ?? "no data returned"}`, source: source.name, attempts: attemptSummary };
     }
-    if (!isTodaysAttempt(attempt)) {
-      return {
-        success: false,
-        skipped: true,
-        error: `${source.name} shows the ${attempt.drawDate} draw, not today's (${getISTToday()}). Nothing saved; only today's draw is synced.`,
-        source: source.name,
-        attempts: attemptSummary,
-      };
-    }
-    // Manual sync keeps the admin's draw code / name and prize amounts, but the 1st – 9th prize
-    // tickets are replaced with this source's (non-empty) values.
-    return await saveSourceResponse(attempt, attemptSummary, { keepAdminDetails: true, replaceTickets: true });
+    // Manual sync never overwrites an existing draw's admin details: draw code / name and prize amounts.
+    return await saveSourceResponse(attempt, attemptSummary, { keepAdminDetails: true });
   } catch (err: unknown) {
     return { success: false, error: errorMessage(err, "Failed to sync this source") };
   }

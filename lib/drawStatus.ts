@@ -2,9 +2,7 @@
  * Manual draw status set by the admin for today's draw (table public.draw_status).
  * "live": results are being published right now. "completed": every prize is out.
  * Shared by the admin control, the API routes and every page that shows the badge.
- * Dependency-free (only a type import), so client and server code can use it.
  */
-import type { Locale } from "@/lib/i18n/config";
 
 export const DRAW_STATUSES = ["live", "completed"] as const;
 export type DrawStatus = (typeof DRAW_STATUSES)[number];
@@ -48,35 +46,6 @@ export const DRAW_STATUS_DISPLAY: Record<DrawStatus, DrawStatusDisplay> = {
     background: "#ECFDF5",
   },
 };
-
-/** Badge text in every site language: `full` for the pill, `short` for tight chips. */
-export const DRAW_STATUS_LABELS: Record<DrawStatus, Record<Locale, { full: string; short: string }>> = {
-  live: {
-    en: { full: "Live: result in progress", short: "Live" },
-    ml: { full: "തത്സമയം: ഫലം വന്നുകൊണ്ടിരിക്കുന്നു", short: "തത്സമയം" },
-    ta: { full: "நேரலை: ரிசல்ட் வெளியாகிறது", short: "நேரலை" },
-    hi: { full: "लाइव: रिजल्ट जारी हो रहा है", short: "लाइव" },
-    te: { full: "లైవ్: ఫలితం వెలువడుతోంది", short: "లైవ్" },
-    kn: { full: "ಲೈವ್: ಫಲಿತಾಂಶ ಪ್ರಕಟವಾಗುತ್ತಿದೆ", short: "ಲೈವ್" },
-    bn: { full: "লাইভ: রেজাল্ট প্রকাশ হচ্ছে", short: "লাইভ" },
-  },
-  completed: {
-    en: { full: "Result completed", short: "Completed" },
-    ml: { full: "ഫലം പൂർത്തിയായി", short: "പൂർത്തിയായി" },
-    ta: { full: "ரிசல்ட் முழுமையாக வெளியானது", short: "முடிந்தது" },
-    hi: { full: "पूरा रिजल्ट जारी", short: "पूरा हुआ" },
-    te: { full: "ఫలితం పూర్తయింది", short: "పూర్తయింది" },
-    kn: { full: "ಫಲಿತಾಂಶ ಪೂರ್ಣಗೊಂಡಿದೆ", short: "ಮುಗಿದಿದೆ" },
-    bn: { full: "রেজাল্ট সম্পূর্ণ", short: "সম্পূর্ণ" },
-  },
-};
-
-/**
- * Status label in a language ("Live: result in progress" / "തത്സമയം: …"). Works in server
- * components, JSON-LD and client code. `DRAW_STATUS_DISPLAY[status].label` stays English.
- */
-export const getDrawStatusLabel = (locale: Locale, status: DrawStatus, variant: "full" | "short" = "full"): string =>
-  (DRAW_STATUS_LABELS[status][locale] ?? DRAW_STATUS_LABELS[status].en)[variant];
 
 /** Today's date (YYYY-MM-DD) in IST. */
 const istToday = (): string => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });

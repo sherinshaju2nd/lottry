@@ -82,13 +82,12 @@ const handleSync = async (req: NextRequest, successMessage: string) => {
     if (mode.kind === "all") return await syncAll(forceRefresh);
 
     const result = mode.kind === "source" ? await fetchAndSyncFromSource(mode.sourceId) : await fetchAndSyncLatestLottery("admin-sync");
-    const { success, error, data, source, attempts, changed, skipped } = result;
+    const { success, error, data, source, attempts, changed } = result;
 
     if (!success) {
-      // skipped = sources still show another day's draw: expected before results are out, not a failure.
       return NextResponse.json(
-        { success: false, skipped: skipped === true, error: error ?? "Failed to fetch from the API sources", source, attempts },
-        { status: skipped ? 200 : 502, headers: noStore },
+        { success: false, error: error ?? "Failed to fetch from the API sources", source, attempts },
+        { status: 502, headers: noStore },
       );
     }
 

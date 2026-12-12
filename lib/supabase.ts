@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 export * from "./lotteryConfig";
 export * from "./lotterySlugs";
 import { SLUG_TO_LOTTERY_CODE, getLotteryCodeFromSlug } from "./lotterySlugs";
-import { mergeKeepingStored, replacePrizeTickets } from "./drawTickets";
+import { mergeKeepingStored } from "./drawTickets";
 import type { DrawStatus, DrawStatusRecord } from "./drawStatus";
 
 const supabaseUrl =
@@ -68,7 +68,23 @@ export interface StructuredDrawResult {
 }
 
 export * from "./lotteryCatalog";
-import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES, getBumperCodeFromDrawName } from "./lotteryCatalog";
+import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES } from "./lotteryCatalog";
+
+// Draw-name keywords → bumper lottery code. Order matters only for overlapping keywords.
+const BUMPER_NAME_ALIASES: ReadonlyArray<{ keywords: string[]; code: string }> = [
+  { keywords: ["thiruvonam", "onam"], code: "TH" },
+  { keywords: ["christmas", "new year"], code: "XN" },
+  { keywords: ["vishu"], code: "VB" },
+  { keywords: ["pooja"], code: "PB" },
+  { keywords: ["monsoon"], code: "MB" },
+  { keywords: ["summer"], code: "SB" },
+];
+
+/** Maps a bumper draw name (e.g. "Thiruvonam Bumper BR-105") to its lottery code. */
+export const getBumperCodeFromDrawName = (drawName: string | null | undefined): string | null => {
+  const name = drawName?.toLowerCase() ?? "";
+  return BUMPER_NAME_ALIASES.find(({ keywords }) => keywords.some((k) => name.includes(k)))?.code ?? null;
+};
 
 export const LOTTERY_LOGOS: Record<string, string> = {
   // Weekly lottery codes
@@ -280,12 +296,6 @@ export interface SaveDrawOptions {
    * admin entered — draw_code, draw_name and prize amounts — and only merge in tickets from the API.
    */
   keepAdminDetails?: boolean;
-  /**
-   * Manual admin sync of one source: the source's 1st prize and its consolation / 2nd – 9th ticket
-   * lists overwrite the stored ones (see replacePrizeTickets), instead of the cron rule
-   * "keep the longer list". Empty tiers from the source never wipe stored tickets.
-   */
-  replaceTickets?: boolean;
 }
 
 /** A stored draw code is worth keeping only if it is a real code (has a number, e.g. SM-84). */
@@ -299,7 +309,7 @@ export async function saveDrawResultToSupabase(
     first: FirstPrize;
     prizes: PrizeData;
   },
-  { keepAdminDetails = false, replaceTickets = false }: SaveDrawOptions = {},
+  { keepAdminDetails = false }: SaveDrawOptions = {},
 ) {
   bustDrawResultsCache();
   let lottery_code = data.draw_code.split("-")[0].toUpperCase();
@@ -371,9 +381,7 @@ export async function saveDrawResultToSupabase(
       const storedFirst = parseStored(stored.first_prize);
       const storedPrizes = parseStored(stored.prizes);
       const keepIdentity = keepAdminDetails && isUsableDrawCode(stored.draw_code);
-      const mergedPrizes = replaceTickets
-        ? replacePrizeTickets(storedPrizes, rowPayload.prizes)
-        : mergeKeepingStored(storedPrizes, rowPayload.prizes);
+      const mergedPrizes = mergeKeepingStored(storedPrizes, rowPayload.prizes);
       // Manual sync: saved prize amounts win; API amounts only fill tiers with no saved amount.
       // (Arguments swapped on purpose: the stored value is the one that "wins" unless it is empty.)
       const storedAmounts = (storedPrizes as PrizeData | null)?.amounts;

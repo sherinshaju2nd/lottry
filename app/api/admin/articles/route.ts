@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { revalidatePageInAllLocales, revalidateSitemaps } from "@/lib/i18n/revalidate";
 import { supabaseServer } from "@/lib/supabase";
 import { isAuthorizedAdmin } from "@/lib/admin-auth";
 import { FOUNDER } from "@/lib/siteAuthor";
@@ -132,12 +131,12 @@ const parseArticleInput = (
 /** Refresh every page that lists or renders the article. */
 const revalidateArticlePages = (...slugs: (string | null | undefined)[]) => {
   try {
-    revalidatePageInAllLocales("/blog"); // merged Articles & News listing
-    revalidateSitemaps();
+    revalidatePath("/blog"); // merged Articles & News listing
+    revalidatePath("/sitemap.xml");
     revalidatePath("/feed.xml");
-    revalidatePageInAllLocales("/");
+    revalidatePath("/");
     [...new Set(slugs.filter(Boolean))].forEach((slug) =>
-      revalidatePageInAllLocales(getArticlePath(slug as string)),
+      revalidatePath(getArticlePath(slug as string)),
     );
   } catch (err: unknown) {
     console.error(

@@ -2,7 +2,6 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getLotterySlug } from "./supabase";
 import { DRAW_DATA_TAG, DRAW_HISTORY_TAG } from "./drawCache";
 import { getHistoryCutoffDate } from "./homeInitialData";
-import { revalidatePageInAllLocales, revalidateSitemaps } from "./i18n/revalidate";
 
 type DrawRef = { lottery_code?: string; draw_date?: string } | null | undefined;
 
@@ -13,15 +12,14 @@ type DrawRef = { lottery_code?: string; draw_date?: string } | null | undefined;
  */
 export const revalidateDrawPages = (draw?: DrawRef): void => {
   try {
-    // Pages: every language copy (app/[lang]); route handlers: their own path.
-    revalidatePageInAllLocales("/");
-    revalidateSitemaps();
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
     revalidatePath("/feed.xml");
-    revalidatePageInAllLocales("/analytics");
+    revalidatePath("/analytics");
     const lotterySlug = draw?.lottery_code ? getLotterySlug(draw.lottery_code) : "";
     if (lotterySlug) {
-      revalidatePageInAllLocales(`/${lotterySlug}`);
-      if (draw?.draw_date) revalidatePageInAllLocales(`/${lotterySlug}/${draw.draw_date}`);
+      revalidatePath(`/${lotterySlug}`);
+      if (draw?.draw_date) revalidatePath(`/${lotterySlug}/${draw.draw_date}`);
     }
   } catch (err: unknown) {
     console.warn("[revalidateDrawPages] cache refresh failed:", err instanceof Error ? err.message : String(err));

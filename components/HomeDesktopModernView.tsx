@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { renderRich } from "@/components/i18n/RichText";
 import { preload } from "react-dom";
 import { HERO_BANNER, HERO_OVERLAY } from "@/lib/heroBanner";
 import HeroBannerImage from "@/components/HeroBannerImage";
 import DownloadAppCard from "@/components/DownloadAppCard";
-import Link from "@/components/i18n/LocaleLink";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
@@ -17,7 +17,6 @@ import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
 import Alert from "@mui/material/Alert";
-import type { FieldErrors, UseFormHandleSubmit, UseFormRegister, UseFormSetValue } from "react-hook-form";
 
 // Icons
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -36,7 +35,7 @@ import LinkIcon from "@mui/icons-material/Link";
 import BadgeIcon from "@mui/icons-material/Badge";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
-
+import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import HourglassTopIcon from "@mui/icons-material/HourglassTop";
 import BoltIcon from "@mui/icons-material/Bolt";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
@@ -50,17 +49,10 @@ import {
   hasAnyDrawResult,
   PostponedDraw,
 } from "@/lib/supabase";
-import { LotteryItem } from "@/app/[lang]/HomeLiveClient";
+import { LotteryItem } from "@/app/HomeLiveClient";
 import DrawStatusBadge from "@/components/DrawStatusBadge";
 import type { DrawStatus } from "@/lib/drawStatus";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
-import { useLocale, useLocalizedRouter, useT } from "@/lib/i18n/client";
-import { formatIsoDate, formatIstTime, formatWeekday } from "@/lib/i18n/format";
-import type { Locale } from "@/lib/i18n/config";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { localizeAmountUnits } from "@/lib/i18n/format";
-
-type TicketSearchForm = { ticketNumber: string };
 
 interface HomeDesktopModernViewProps {
   todayLottery: LotteryItem;
@@ -70,7 +62,7 @@ interface HomeDesktopModernViewProps {
   bumperLotteriesList: LotteryItem[];
   todayDayName: string;
   isTodayBumper: boolean;
-  todayBumperInfo: unknown;
+  todayBumperInfo: any;
   todayDrawResult: StructuredDrawResult | null;
   todayPostponement: PostponedDraw | null;
   allDraws: StructuredDrawResult[];
@@ -89,79 +81,74 @@ interface HomeDesktopModernViewProps {
   yesterdayISTDate: string;
   onSearchSubmit: (data: { ticketNumber: string }) => void;
   isSearching: boolean;
-  register: UseFormRegister<TicketSearchForm>;
-  handleSubmit: UseFormHandleSubmit<TicketSearchForm>;
-  setValue: UseFormSetValue<TicketSearchForm>;
-  errors: FieldErrors<TicketSearchForm>;
+  register: any;
+  handleSubmit: any;
+  setValue: any;
+  errors: any;
   heroSlideIndex: number;
   setHeroSlideIndex: (index: number) => void;
 }
 
-/** "Wednesday, 23 September 2026" in the page language. */
-const FULL_DATE: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
-const SHORT_DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+// Format: "Wednesday, 23 September 2026"
+function formatFullDate(dateStr?: string): string {
+  if (!dateStr) return "";
+  try {
+    const parts = dateStr.split("T")[0].split("-");
+    if (parts.length === 3) {
+      const d = new Date(
+        parseInt(parts[0]),
+        parseInt(parts[1]) - 1,
+        parseInt(parts[2]),
+      );
+      return d.toLocaleDateString("en-US", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    }
+  } catch {}
+  return dateStr;
+}
 
-/** A known Sunday (4 Jan 2026): + 0…6 days gives the calendar's weekday headers. */
-const WEEK_START_ISO_DAY = 4;
+// Format: "23 Sep 2026"
+function formatShortDate(dateStr?: string): string {
+  if (!dateStr) return "";
+  try {
+    const parts = dateStr.split("T")[0].split("-");
+    if (parts.length === 3) {
+      const d = new Date(
+        parseInt(parts[0]),
+        parseInt(parts[1]) - 1,
+        parseInt(parts[2]),
+      );
+      return d.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    }
+  } catch {}
+  return dateStr;
+}
 
-/** "3:00 PM" from the schedule data → the page language's clock ("பிற்பகல் 3:00"); English is kept as is. */
-const localizeClock = (locale: Locale, clock: string): string => {
-  const match = clock.trim().match(/^(\d{1,2}):(\d{2})\s*([AP])\.?M\.?$/i);
-  if (locale === "en" || !match) return clock;
-  const [, hourText = "0", minute = "00", meridiem = "A"] = match;
-  const hour = (Number(hourText) % 12) + (meridiem.toUpperCase() === "P" ? 12 : 0);
-  return formatIstTime(locale, new Date(`2026-01-01T${String(hour).padStart(2, "0")}:${minute}:00+05:30`)) || clock;
-};
-
-/** Lets MUI chips wrap long translated labels instead of cutting them with an ellipsis. */
-const WRAP_CHIP_SX = {
-  height: "auto",
-  maxWidth: "100%",
-  "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere", py: 0.4 },
-} as const;
-
-/** Renders a translated sentence with its {placeholders} filled in bold. */
-/** Fills {placeholders} with bold values (the draw facts inside a translated sentence). */
-const renderBoldValues = (template: string, values: Record<string, string>): React.ReactNode[] =>
-  renderRich(template, { values: Object.fromEntries(Object.entries(values).map(([key, value]) => [key, <strong key={key}>{value}</strong>])) });
-
-/** One label / value line of the sidebar's draw details; wraps instead of overflowing. */
-const SpecRow = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) => (
-  <Box
-    sx={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      flexWrap: "wrap",
-      columnGap: 1.5,
-      rowGap: 0.25,
-    }}
-  >
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-      {icon}
-      <Typography sx={{ color: "#64748B", fontSize: "0.9rem", fontWeight: 600 }}>{label}</Typography>
-    </Box>
-    <Typography
-      sx={{
-        fontWeight: 800,
-        fontSize: "0.95rem",
-        color: "#0F172A",
-        ml: "auto",
-        textAlign: "right",
-        minWidth: 0,
-        overflowWrap: "anywhere",
-      }}
-    >
-      {value}
-    </Typography>
-  </Box>
-);
+// Format Draw Code e.g. "DL-70"
+function formatDrawCode(code?: string, num?: string): string {
+  const c = (code || "").toUpperCase();
+  const n = (num || "").toUpperCase();
+  if (!n) return c;
+  if (n.startsWith(c)) return n;
+  return `${c}-${n}`;
+}
 
 
 export default function HomeDesktopModernView({
   todayLottery,
   lotteriesList,
+  bumperLotteriesList,
+  todayDayName,
   isTodayBumper,
+  todayBumperInfo,
   todayDrawResult,
   todayPostponement,
   todayDrawStatus = null,
@@ -170,6 +157,7 @@ export default function HomeDesktopModernView({
   latestPreviousDraw,
   isLoading,
   isAfter3PM,
+  socketStatus,
   countdown,
   todayISTDate,
   yesterdayISTDate,
@@ -177,6 +165,7 @@ export default function HomeDesktopModernView({
   isSearching,
   register,
   handleSubmit,
+  setValue,
   errors,
   heroSlideIndex,
   setHeroSlideIndex,
@@ -190,19 +179,19 @@ export default function HomeDesktopModernView({
     imageSizes: HERO_BANNER.sizes,
     media: HERO_BANNER.media,
   });
-  const router = useLocalizedRouter();
-  const locale = useLocale();
-  const t = useT("homeViews");
-  const tc = useT("common");
-  const amountUnits = useMemo(() => ({ crore: tc("crore"), lakh: tc("lakh") }), [tc]);
-  const formatFullDate = (dateStr?: string): string => (dateStr ? formatIsoDate(locale, dateStr, FULL_DATE) : "");
+  const router = useRouter();
   const [selectedCalendarDate, setSelectedCalendarDate] =
     useState<string>(todayISTDate);
 
   // Calendar View Month State (Full Month Navigation)
   const [calendarViewDate, setCalendarViewDate] = useState<Date>(() => {
-    const [year = 0, month = 0] = todayISTDate.split("-").map(Number);
-    return year && month ? new Date(year, month - 1, 1) : new Date();
+    try {
+      const parts = todayISTDate.split("-");
+      if (parts.length === 3) {
+        return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+      }
+    } catch {}
+    return new Date();
   });
 
   // The homepage only loads recent draws, so the calendar fetches the viewed month's draws
@@ -315,8 +304,6 @@ export default function HomeDesktopModernView({
     );
   }, [isToday, todayLottery, activeDraw]);
 
-  const displayLotteryName = getLotteryName(locale, currentLotteryCode, currentLotteryName);
-
   const currentDrawNumber = useMemo(() => {
     if (activeDraw?.draw_code) {
       return activeDraw.draw_code;
@@ -333,9 +320,9 @@ export default function HomeDesktopModernView({
   }, [isToday, todayISTDate, activeDraw, yesterdayISTDate]);
 
   const currentDrawTime = useMemo(() => {
-    const fallback = isTodayBumper && isToday ? "2:00 PM" : "3:00 PM";
-    return localizeClock(locale, todayLottery.drawTime || fallback);
-  }, [isTodayBumper, isToday, todayLottery, locale]);
+    if (isTodayBumper && isToday) return todayLottery.drawTime || "2:00 PM";
+    return todayLottery.drawTime || "3:00 PM";
+  }, [isTodayBumper, isToday, todayLottery]);
 
   const currentJackpotAmount = useMemo(() => {
     if (isToday) {
@@ -348,21 +335,16 @@ export default function HomeDesktopModernView({
     );
   }, [isToday, todayLottery, currentLotteryCode]);
 
-  const jackpotLabel = localizeAmountUnits(locale, currentJackpotAmount, amountUnits);
-
   const currentJackpotInWords = useMemo(() => {
-    if (currentJackpotAmount.includes("25")) return t("jackpotWords25Cr");
-    if (currentJackpotAmount.includes("20")) return t("jackpotWords20Cr");
-    if (currentJackpotAmount.includes("12")) return t("jackpotWords12Cr");
-    if (currentJackpotAmount.includes("10")) return t("jackpotWords10Cr");
-    if (currentJackpotAmount.includes("80")) return t("jackpotWords80L");
-    if (currentJackpotAmount.includes("75")) return t("jackpotWords75L");
-    if (currentJackpotAmount.includes("70")) return t("jackpotWords70L");
-    return t("jackpotWords1Cr");
-  }, [currentJackpotAmount, t]);
-
-  // Bumper results come out at 2:10 PM, weekly ones at 3:10 PM.
-  const resultTime = localizeClock(locale, isTodayBumper ? "2:10 PM" : "3:10 PM");
+    if (currentJackpotAmount.includes("25")) return "(Twenty Five Crores Only)";
+    if (currentJackpotAmount.includes("20")) return "(Twenty Crores Only)";
+    if (currentJackpotAmount.includes("12")) return "(Twelve Crores Only)";
+    if (currentJackpotAmount.includes("10")) return "(Ten Crores Only)";
+    if (currentJackpotAmount.includes("80")) return "(Eighty Lakhs Only)";
+    if (currentJackpotAmount.includes("75")) return "(Seventy Five Lakhs Only)";
+    if (currentJackpotAmount.includes("70")) return "(Seventy Lakhs Only)";
+    return "(One Crore Only)";
+  }, [currentJackpotAmount]);
 
   const firstPrizeTicket = useMemo(() => {
     if (
@@ -399,7 +381,9 @@ export default function HomeDesktopModernView({
 
   // Dynamic Consolation Prize amount directly from active draw prizes amounts API
   const consolationAmount = useMemo(() => {
-    const raw = activeDraw?.prizes?.amounts?.["consolation"];
+    const raw =
+      activeDraw?.prizes?.amounts?.["consolation"] ||
+      (activeDraw?.prizes?.amounts as any)?.consolation;
     if (raw && typeof raw === "string" && raw.trim().length > 0) {
       let formatted = raw.trim();
       if (!formatted.startsWith("₹")) {
@@ -435,56 +419,56 @@ export default function HomeDesktopModernView({
     const tierConfigs = [
       {
         key: "2nd",
-        label: tc("prize2nd"),
+        label: "2nd Prize",
         dotBg: "#D97706",
         badgeBg: "#FEF3C7",
         badgeColor: "#B45309",
       },
       {
         key: "3rd",
-        label: tc("prize3rd"),
+        label: "3rd Prize",
         dotBg: "#0B3C5D",
         badgeBg: "#EFF6FF",
         badgeColor: "#1D4ED8",
       },
       {
         key: "4th",
-        label: tc("prize4th"),
+        label: "4th Prize",
         dotBg: "#2563EB",
         badgeBg: "#EFF6FF",
         badgeColor: "#1D4ED8",
       },
       {
         key: "5th",
-        label: tc("prize5th"),
+        label: "5th Prize",
         dotBg: "#059669",
         badgeBg: "#ECFDF5",
         badgeColor: "#047857",
       },
       {
         key: "6th",
-        label: tc("prize6th"),
+        label: "6th Prize",
         dotBg: "#0284C7",
         badgeBg: "#E0F2FE",
         badgeColor: "#0369A1",
       },
       {
         key: "7th",
-        label: tc("prize7th"),
+        label: "7th Prize",
         dotBg: "#7C3AED",
         badgeBg: "#F5F3FF",
         badgeColor: "#6D28D9",
       },
       {
         key: "8th",
-        label: tc("prize8th"),
+        label: "8th Prize",
         dotBg: "#475569",
         badgeBg: "#F1F5F9",
         badgeColor: "#334155",
       },
       {
         key: "9th",
-        label: tc("prize9th"),
+        label: "9th Prize",
         dotBg: "#64748B",
         badgeBg: "#F1F5F9",
         badgeColor: "#334155",
@@ -493,14 +477,14 @@ export default function HomeDesktopModernView({
 
     return tierConfigs
       .map((tier) => {
-        const numbers: unknown = (activeDraw.prizes as Record<string, unknown> | undefined)?.[tier.key];
+        const numbers = (activeDraw.prizes as any)?.[tier.key];
         if (!numbers || !Array.isArray(numbers) || numbers.length === 0) {
           return null;
         }
-        const amount = localizeAmountUnits(
-          locale, activeDraw.prizes?.amounts?.[tier.key] || defaultAmounts[tier.key] || "",
-          amountUnits,
-        );
+        const amount =
+          activeDraw.prizes?.amounts?.[tier.key] ||
+          defaultAmounts[tier.key] ||
+          "";
         return {
           ...tier,
           numbers,
@@ -516,7 +500,7 @@ export default function HomeDesktopModernView({
       numbers: string[];
       amount: string;
     }>;
-  }, [activeDraw, tc, amountUnits, locale]);
+  }, [activeDraw]);
 
   // Set of dates that have an actual lottery result
   const availableResultDatesSet = useMemo(() => {
@@ -547,18 +531,12 @@ export default function HomeDesktopModernView({
   ]);
 
   // Full Month Calendar Generation
-  const currentMonthYearHeader = formatIsoDate(locale, `${calendarMonthKey}-01`, {
-    month: "long",
-    year: "numeric",
-  });
-
-  // Malayalam and Tamil short weekdays are wide; their one-letter forms fit the 7-column grid.
-  const weekdayHeaders = useMemo(() => {
-    const style = locale === "ml" || locale === "ta" ? "narrow" : "short";
-    return Array.from({ length: 7 }, (_, idx) =>
-      formatIsoDate(locale, `2026-01-${String(WEEK_START_ISO_DAY + idx).padStart(2, "0")}`, { weekday: style }),
-    );
-  }, [locale]);
+  const currentMonthYearHeader = useMemo(() => {
+    return calendarViewDate.toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+  }, [calendarViewDate]);
 
   const fullMonthGridDays = useMemo(() => {
     const year = calendarViewDate.getFullYear();
@@ -661,10 +639,25 @@ export default function HomeDesktopModernView({
       if (existingDraw?.lottery_code) {
         router.push(getLotteryUrl(existingDraw.lottery_code, dateStr));
       } else {
-        // Schedule days in the data are English weekday names.
-        const dayName = formatWeekday("en", dateStr).toLowerCase();
-        const matchingLottery = lotteriesList.find((l) => l.day?.toLowerCase() === dayName);
-        router.push(matchingLottery?.code ? getLotteryUrl(matchingLottery.code, dateStr) : `/search?date=${dateStr}`);
+        try {
+          const parts = dateStr.split("-");
+          const d = new Date(
+            parseInt(parts[0]),
+            parseInt(parts[1]) - 1,
+            parseInt(parts[2]),
+          );
+          const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+          const matchingLottery = lotteriesList.find(
+            (l) => l.day?.toLowerCase() === dayName.toLowerCase(),
+          );
+          if (matchingLottery?.code) {
+            router.push(getLotteryUrl(matchingLottery.code, dateStr));
+          } else {
+            router.push(`/search?date=${dateStr}`);
+          }
+        } catch {
+          router.push(`/search?date=${dateStr}`);
+        }
       }
     }
   };
@@ -788,7 +781,7 @@ export default function HomeDesktopModernView({
                   lineHeight: 1,
                 }}
               >
-                {t("keralaBadge")}
+                Kerala
               </Typography>
             </Box>
             <Typography
@@ -800,7 +793,7 @@ export default function HomeDesktopModernView({
                 mt: 0.3,
               }}
             >
-              {t("godsOwnLand")}
+              God&apos;s Own Land
             </Typography>
             <Box
               sx={{
@@ -874,7 +867,7 @@ export default function HomeDesktopModernView({
                   },
                 }}
               >
-                {t("tabToday")}
+                Today&apos;s Draw
               </Button>
 
               <Button
@@ -912,7 +905,7 @@ export default function HomeDesktopModernView({
                   },
                 }}
               >
-                {t("tabYesterday")}
+                Yesterday&apos;s Result
               </Button>
             </Box>
 
@@ -937,11 +930,12 @@ export default function HomeDesktopModernView({
                 mb: 1,
               }}
             >
-              {t(isToday ? "heroTitleToday" : "heroTitleYesterday", {
-                date: formatDrawDateDotted(
-                  (isToday ? todayISTDate : activeDraw?.draw_date) || todayISTDate,
-                ).replace(/\./g, "-"),
-              })}
+              {isToday
+                ? "Kerala Lottery Result Today Live"
+                : "Kerala Lottery Result Yesterday"}{" "}
+              {formatDrawDateDotted(
+                (isToday ? todayISTDate : activeDraw?.draw_date) || todayISTDate,
+              ).replace(/\./g, "-")}
             </Typography>
 
             {/* Subtitle with dynamic name, code, date & draw time in Frosted Pill */}
@@ -983,7 +977,7 @@ export default function HomeDesktopModernView({
                     textAlign: "center",
                   }}
                 >
-                  {displayLotteryName}{" "}
+                  {currentLotteryName}{" "}
                   {currentDrawNumber ? `(${currentDrawNumber})` : ""} •{" "}
                   {formatFullDate(currentDrawDate)} • {currentDrawTime}
                 </Typography>
@@ -1018,14 +1012,8 @@ export default function HomeDesktopModernView({
               >
                 <WarningAmberIcon sx={{ fontSize: 16, color: "#D97706" }} />
                 <Typography sx={{ fontWeight: 800, fontSize: "0.78rem" }}>
-                  {t(
-                    todayPostponement?.status === "cancelled"
-                      ? "drawCancelledOn"
-                      : todayPostponement?.status === "no_draw" || todayPostponement?.status === "holiday"
-                        ? "noDrawOn"
-                        : "drawPostponedOn",
-                    { date: formatIsoDate(locale, todayISTDate, SHORT_DATE) },
-                  )}
+                  Draw {todayPostponement?.status?.toUpperCase() || "POSTPONED"}{" "}
+                  ({todayISTDate})
                 </Typography>
               </Box>
             ) : isToday && todayDrawStatus ? (
@@ -1048,7 +1036,8 @@ export default function HomeDesktopModernView({
               >
                 <AccessTimeIcon sx={{ fontSize: 16, color: "#2563EB" }} />
                 <Typography sx={{ fontWeight: 800, fontSize: "0.78rem" }}>
-                  {t("liveDrawTodayAt", { time: currentDrawTime, resultTime })}
+                  Live Draw Today at {currentDrawTime} • Results at{" "}
+                  {isTodayBumper ? "2:10 PM" : "3:10 PM"}
                 </Typography>
               </Box>
             ) : isLiveInProgress ? (
@@ -1081,7 +1070,7 @@ export default function HomeDesktopModernView({
                   }}
                 />
                 <Typography sx={{ fontWeight: 800, fontSize: "0.78rem" }}>
-                  {t("liveDrawNow")}
+                  Live Draw In Progress • Drawing Now
                 </Typography>
               </Box>
             ) : (
@@ -1101,7 +1090,7 @@ export default function HomeDesktopModernView({
               >
                 <CheckCircleIcon sx={{ fontSize: 16, color: "#059669" }} />
                 <Typography sx={{ fontWeight: 800, fontSize: "0.78rem" }}>
-                  {t(isToday ? "resultUpdated" : "resultConfirmed")}
+                  {isToday ? "Result Updated" : "Result Confirmed"}
                 </Typography>
               </Box>
             )}
@@ -1138,7 +1127,6 @@ export default function HomeDesktopModernView({
                 alignItems: "center",
                 gap: 1.8,
                 minWidth: { xs: "100%", sm: 260 },
-                flex: { sm: "0 1 320px" },
                 pl: 0.5,
               }}
             >
@@ -1160,7 +1148,7 @@ export default function HomeDesktopModernView({
                   sx={{ fontSize: 26, transform: "rotate(-10deg)" }}
                 />
               </Box>
-              <Box sx={{ minWidth: 0 }}>
+              <Box>
                 <Typography
                   sx={{
                     fontWeight: 900,
@@ -1169,7 +1157,9 @@ export default function HomeDesktopModernView({
                     lineHeight: 1.2,
                   }}
                 >
-                  {t("checkTicketTitle")}
+                  Check Your
+                  <br />
+                  Ticket Number
                 </Typography>
                 <Typography
                   sx={{
@@ -1180,21 +1170,21 @@ export default function HomeDesktopModernView({
                   }}
                 >
                   {hasTodayResult
-                    ? t("checkTicketHint")
-                    : t("checkerActivatesAt", { time: resultTime })}
+                    ? "Enter your ticket number to view the result"
+                    : `Activates at ${isTodayBumper ? "2:10 PM" : "3:10 PM"} once results are drawn`}
                 </Typography>
               </Box>
             </Box>
 
             {/* Search Input Box */}
-            <Box sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}>
+            <Box sx={{ flex: 1, width: { xs: "100%", sm: "auto" } }}>
               <TextField
                 fullWidth
                 disabled={!hasTodayResult || isSearching}
                 placeholder={
                   hasTodayResult
-                    ? t("ticketPlaceholder", { example: firstPrizeTicket || `${currentLotteryCode} 123456` })
-                    : t("ticketPlaceholderDisabled", { time: resultTime })
+                    ? `Enter ticket number (e.g. ${firstPrizeTicket || `${currentLotteryCode} 123456`})`
+                    : `Ticket checker activates at ${isTodayBumper ? "2:10 PM" : "3:10 PM"} once results are published`
                 }
                 {...register("ticketNumber")}
                 error={!!errors.ticketNumber}
@@ -1239,11 +1229,8 @@ export default function HomeDesktopModernView({
                 <ArrowForwardIcon sx={{ fontSize: "20px !important" }} />
               }
               sx={{
-                minHeight: "50px",
+                height: "50px",
                 width: { xs: "100%", sm: "auto" },
-                maxWidth: { sm: 240 },
-                flexShrink: 0,
-                lineHeight: 1.25,
                 bgcolor: hasTodayResult ? "#0A3C64" : "#94A3B8",
                 color: "#FFFFFF",
                 fontWeight: 800,
@@ -1251,6 +1238,7 @@ export default function HomeDesktopModernView({
                 borderRadius: "8px",
                 textTransform: "none",
                 fontSize: "0.95rem",
+                whiteSpace: "nowrap",
                 boxShadow: hasTodayResult
                   ? "0 4px 14px rgba(10, 60, 100, 0.25)"
                   : "none",
@@ -1263,12 +1251,12 @@ export default function HomeDesktopModernView({
               }}
             >
               {isSearching
-                ? t("checking")
+                ? "Checking..."
                 : hasTodayResult
-                  ? t("checkResult")
+                  ? "Check Result"
                   : isLiveInProgress
-                    ? t("drawingInProgressShort")
-                    : t("resultComingSoonShort")}
+                    ? "Drawing in Progress"
+                    : "Result Coming Soon"}
             </Button>
           </Paper>
         </Box>
@@ -1363,9 +1351,9 @@ export default function HomeDesktopModernView({
                     mb: 2.5,
                   }}
                 >
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                     <EmojiEventsIcon sx={{ color: "#EAB308", fontSize: 36 }} />
-                    <Box sx={{ minWidth: 0 }}>
+                    <Box>
                       <Typography
                         variant="h5"
                         sx={{
@@ -1376,14 +1364,14 @@ export default function HomeDesktopModernView({
                         }}
                       >
                         {hasTodayResult
-                          ? tc("winningNumbers")
-                          : t("todaysDrawStatus")}
+                          ? "Winning Numbers"
+                          : "Today's Draw Status"}
                       </Typography>
                       <Typography
                         variant="body2"
                         sx={{ color: "#64748B", fontWeight: 600, mt: 0.2 }}
                       >
-                        {displayLotteryName}{" "}
+                        {currentLotteryName}{" "}
                         {currentDrawNumber ? `(${currentDrawNumber})` : ""} |{" "}
                         {formatFullDate(currentDrawDate)}
                       </Typography>
@@ -1398,10 +1386,9 @@ export default function HomeDesktopModernView({
                           sx={{ fontSize: "14px !important", color: "#D97706" }}
                         />
                       }
-                      label={t("drawPostponed")}
+                      label="Draw Postponed"
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#FEF3C7",
                         color: "#92400E",
                         border: "1px solid #FCD34D",
@@ -1417,10 +1404,9 @@ export default function HomeDesktopModernView({
                           sx={{ fontSize: "14px !important", color: "#2563EB" }}
                         />
                       }
-                      label={t("drawScheduledAt", { time: currentDrawTime })}
+                      label={`Draw Scheduled ${currentDrawTime}`}
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#EFF6FF",
                         color: "#1D4ED8",
                         border: "1px solid #BFDBFE",
@@ -1447,10 +1433,9 @@ export default function HomeDesktopModernView({
                           }}
                         />
                       }
-                      label={t("liveDrawInProgress")}
+                      label="Live Draw In Progress"
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#FEF2F2",
                         color: "#991B1B",
                         border: "1px solid #FECACA",
@@ -1471,10 +1456,9 @@ export default function HomeDesktopModernView({
                           }}
                         />
                       }
-                      label={t("resultPublishedAt", { time: currentDrawTime })}
+                      label={`Result Published ${currentDrawTime}`}
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#ECFDF5",
                         color: "#065F46",
                         border: "1px solid #A7F3D0",
@@ -1505,17 +1489,15 @@ export default function HomeDesktopModernView({
                       variant="subtitle1"
                       sx={{ fontWeight: 800, mb: 0.5 }}
                     >
-                      📢 {t("officialNotice", { reason: todayPostponement.reason })}
+                      📢 Official Notice: {todayPostponement.reason}
                     </Typography>
                     {todayPostponement.rescheduled_date && (
                       <Typography
                         variant="body2"
                         sx={{ fontWeight: 700, mt: 0.5 }}
                       >
-                        🗓️{" "}
-                        {t("rescheduledDate", {
-                          date: formatIsoDate(locale, todayPostponement.rescheduled_date),
-                        })}
+                        🗓️ Rescheduled Draw Date:{" "}
+                        {todayPostponement.rescheduled_date}
                       </Typography>
                     )}
                   </Alert>
@@ -1552,7 +1534,7 @@ export default function HomeDesktopModernView({
                         }}
                       >
                         <Box
-                          sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}
+                          sx={{ display: "flex", alignItems: "center", gap: 1 }}
                         >
                           <HourglassTopIcon
                             sx={{ color: "#FBBF24", fontSize: 22 }}
@@ -1566,14 +1548,13 @@ export default function HomeDesktopModernView({
                               textTransform: "uppercase",
                             }}
                           >
-                            {t("liveCountdown", { time: currentDrawTime })}
+                            Live Draw Countdown ({currentDrawTime})
                           </Typography>
                         </Box>
                         <Chip
-                          label={t("officialIstTime")}
+                          label="Official IST Time"
                           size="small"
                           sx={{
-                            ...WRAP_CHIP_SX,
                             bgcolor: "rgba(255, 255, 255, 0.15)",
                             color: "#FFFFFF",
                             fontWeight: 700,
@@ -1626,7 +1607,7 @@ export default function HomeDesktopModernView({
                               letterSpacing: "0.08em",
                             }}
                           >
-                            {t("hours")}
+                            Hours
                           </Typography>
                         </Box>
 
@@ -1674,7 +1655,7 @@ export default function HomeDesktopModernView({
                               letterSpacing: "0.08em",
                             }}
                           >
-                            {t("minutes")}
+                            Minutes
                           </Typography>
                         </Box>
 
@@ -1722,7 +1703,7 @@ export default function HomeDesktopModernView({
                               letterSpacing: "0.08em",
                             }}
                           >
-                            {t("seconds")}
+                            Seconds
                           </Typography>
                         </Box>
                       </Box>
@@ -1762,7 +1743,7 @@ export default function HomeDesktopModernView({
                               color: "#0F172A",
                             }}
                           >
-                            {`${tc("prize1st")}: ${jackpotLabel}`}
+                            1st Prize: {currentJackpotAmount}
                           </Typography>
                         </Box>
                         <Typography
@@ -1773,11 +1754,17 @@ export default function HomeDesktopModernView({
                             maxWidth: 520,
                           }}
                         >
-                          {renderBoldValues(t("preDrawInfo"), {
-                            lottery: `${getLotteryName(locale, todayLottery.code, todayLottery.name)} (${todayLottery.code})`,
-                            time: currentDrawTime,
-                            resultTime,
-                          })}
+                          Today&apos;s official draw for{" "}
+                          <strong>
+                            {todayLottery.name} ({todayLottery.code})
+                          </strong>{" "}
+                          will take place at <strong>{currentDrawTime}</strong>.
+                          Full winning results will be published automatically
+                          right here at{" "}
+                          <strong>
+                            {isTodayBumper ? "2:10 PM" : "3:10 PM"}
+                          </strong>
+                          .
                         </Typography>
                       </Box>
 
@@ -1803,14 +1790,14 @@ export default function HomeDesktopModernView({
                             textTransform: "none",
                             py: 1,
                             px: 2,
-                            lineHeight: 1.3,
+                            whiteSpace: "nowrap",
                             "&:hover": {
                               bgcolor: "#DBEAFE",
                               borderColor: "#60A5FA",
                             },
                           }}
                         >
-                          {t("viewYesterdayResults")}
+                          View Yesterday&apos;s Results
                         </Button>
                       </Box>
                     </Paper>
@@ -1838,12 +1825,14 @@ export default function HomeDesktopModernView({
                       }}
                     >
                       <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }}>
-                        {t("liveAtGorky")}
+                        Drawing is currently in progress at Gorky Bhavan,
+                        Thiruvananthapuram...
                       </Typography>
                       <Typography
                         sx={{ fontSize: "0.84rem", mt: 0.3, color: "#7F1D1D" }}
                       >
-                        {t("liveAutoUpdate")}
+                        Results will update automatically on this page as each
+                        prize tier is drawn.
                       </Typography>
                     </Alert>
 
@@ -1870,7 +1859,6 @@ export default function HomeDesktopModernView({
                           alignItems: "center",
                           gap: 2.5,
                           flex: 1,
-                          minWidth: 0,
                         }}
                       >
                         <Box
@@ -1900,7 +1888,7 @@ export default function HomeDesktopModernView({
                               textTransform: "uppercase",
                             }}
                           >
-                            {`${tc("prize1st")} (${jackpotLabel})`}
+                            1st Prize ({currentJackpotAmount})
                           </Typography>
                           <Typography
                             sx={{
@@ -1915,7 +1903,7 @@ export default function HomeDesktopModernView({
                           >
                             {hasFirstPrize
                               ? firstPrizeTicket
-                              : t("drawingInProgressBig")}
+                              : "DRAWING IN PROGRESS..."}
                           </Typography>
                         </Box>
                       </Box>
@@ -1953,7 +1941,6 @@ export default function HomeDesktopModernView({
                           alignItems: "center",
                           gap: 2.5,
                           flex: 1,
-                          minWidth: 0,
                         }}
                       >
                         <Box
@@ -1990,7 +1977,7 @@ export default function HomeDesktopModernView({
                                 textTransform: "uppercase",
                               }}
                             >
-                              {tc("prize1st")}
+                              1st Prize
                             </Typography>
                           </Box>
 
@@ -2011,7 +1998,7 @@ export default function HomeDesktopModernView({
                               userSelect: "text",
                             }}
                           >
-                            {hasFirstPrize ? firstPrizeTicket : t("pending")}
+                            {hasFirstPrize ? firstPrizeTicket : "PENDING"}
                           </Typography>
 
                           {/* Winner Location & Agent info if available */}
@@ -2064,7 +2051,7 @@ export default function HomeDesktopModernView({
                                       fontWeight: 700,
                                     }}
                                   >
-                                    {t("agent", { name: firstPrizeAgent })}
+                                    Agent: {firstPrizeAgent}
                                   </Typography>
                                 </Box>
                               )}
@@ -2097,7 +2084,7 @@ export default function HomeDesktopModernView({
                             fontSize: "0.92rem",
                           }}
                         >
-                          {t("prizeAmount")}
+                          Prize Amount
                         </Typography>
                         <Typography
                           sx={{
@@ -2113,7 +2100,7 @@ export default function HomeDesktopModernView({
                             lineHeight: 1.15,
                           }}
                         >
-                          {jackpotLabel}
+                          {currentJackpotAmount}
                         </Typography>
                         <Typography
                           sx={{
@@ -2136,8 +2123,6 @@ export default function HomeDesktopModernView({
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: 1,
                             mb: 1.8,
                           }}
                         >
@@ -2146,7 +2131,6 @@ export default function HomeDesktopModernView({
                               display: "flex",
                               alignItems: "center",
                               gap: 1,
-                              minWidth: 0,
                             }}
                           >
                             <CardGiftcardIcon
@@ -2159,7 +2143,7 @@ export default function HomeDesktopModernView({
                                 color: "#0F172A",
                               }}
                             >
-                              {t("consolationPrizes")}{" "}
+                              Consolation Prizes{" "}
                               {consolationAmount && (
                                 <Box
                                   component="span"
@@ -2169,7 +2153,7 @@ export default function HomeDesktopModernView({
                                     fontSize: "0.9rem",
                                   }}
                                 >
-                                  {t("eachAmount", { amount: localizeAmountUnits(locale, consolationAmount, amountUnits) })}
+                                  ({consolationAmount} each)
                                 </Box>
                               )}
                             </Typography>
@@ -2181,7 +2165,7 @@ export default function HomeDesktopModernView({
                               color: "#64748B",
                             }}
                           >
-                            {t("prizeCountMany", { count: consolationPrizesList.length })}
+                            {consolationPrizesList.length} Prizes
                           </Typography>
                         </Box>
 
@@ -2318,9 +2302,10 @@ export default function HomeDesktopModernView({
                                         color: "#64748B",
                                       }}
                                     >
-                                      {t(tier.numbers.length === 1 ? "prizeCountOne" : "prizeCountMany", {
-                                        count: tier.numbers.length,
-                                      })}
+                                      {tier.numbers.length}{" "}
+                                      {tier.numbers.length === 1
+                                        ? "Prize"
+                                        : "Prizes"}
                                     </Typography>
                                   </Box>
 
@@ -2469,12 +2454,10 @@ export default function HomeDesktopModernView({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 1,
                     mb: 2.5,
                   }}
                 >
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, minWidth: 0 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
                     <CalendarMonthIcon
                       sx={{ color: "#0B3C5D", fontSize: 26 }}
                     />
@@ -2485,7 +2468,7 @@ export default function HomeDesktopModernView({
                         color: "#0F172A",
                       }}
                     >
-                      {t(isToday ? "todaysLottery" : "drawDetails")}
+                      {isToday ? "Today's Lottery" : "Draw Details"}
                     </Typography>
                   </Box>
 
@@ -2496,10 +2479,9 @@ export default function HomeDesktopModernView({
                           sx={{ fontSize: "14px !important", color: "#D97706" }}
                         />
                       }
-                      label={tc("postponed")}
+                      label="Postponed"
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#FEF3C7",
                         color: "#92400E",
                         border: "1px solid #FCD34D",
@@ -2515,10 +2497,9 @@ export default function HomeDesktopModernView({
                           sx={{ fontSize: "14px !important", color: "#2563EB" }}
                         />
                       }
-                      label={t("upcomingDrawShort")}
+                      label="Upcoming Draw"
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#EFF6FF",
                         color: "#1D4ED8",
                         border: "1px solid #BFDBFE",
@@ -2540,10 +2521,9 @@ export default function HomeDesktopModernView({
                           }}
                         />
                       }
-                      label={t("liveDrawShort")}
+                      label="Live Draw"
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#FEF2F2",
                         color: "#991B1B",
                         border: "1px solid #FECACA",
@@ -2564,10 +2544,9 @@ export default function HomeDesktopModernView({
                           }}
                         />
                       }
-                      label={t(isToday ? "resultUpdated" : "officialResultShort")}
+                      label={isToday ? "Result Updated" : "Official Result"}
                       size="small"
                       sx={{
-                        ...WRAP_CHIP_SX,
                         bgcolor: "#ECFDF5",
                         color: "#065F46",
                         border: "1px solid #A7F3D0",
@@ -2588,26 +2567,133 @@ export default function HomeDesktopModernView({
                     mb: 3,
                   }}
                 >
-                  <SpecRow
-                    icon={<BadgeIcon sx={{ color: "#64748B", fontSize: 19 }} />}
-                    label={t("lotteryName")}
-                    value={`${displayLotteryName} (${currentLotteryCode})`}
-                  />
-                  <SpecRow
-                    icon={<TrackChangesIcon sx={{ color: "#64748B", fontSize: 19 }} />}
-                    label={t("drawNo")}
-                    value={currentDrawNumber || currentLotteryCode}
-                  />
-                  <SpecRow
-                    icon={<CalendarMonthIcon sx={{ color: "#64748B", fontSize: 19 }} />}
-                    label={tc("drawDate")}
-                    value={formatFullDate(currentDrawDate)}
-                  />
-                  <SpecRow
-                    icon={<AccessTimeIcon sx={{ color: "#64748B", fontSize: 19 }} />}
-                    label={tc("drawTime")}
-                    value={currentDrawTime}
-                  />
+                  {/* Row 1: Lottery Name */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <BadgeIcon sx={{ color: "#64748B", fontSize: 19 }} />
+                      <Typography
+                        sx={{
+                          color: "#64748B",
+                          fontSize: "0.9rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Lottery Name
+                      </Typography>
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: "0.95rem",
+                        color: "#0F172A",
+                      }}
+                    >
+                      {currentLotteryName} ({currentLotteryCode})
+                    </Typography>
+                  </Box>
+
+                  {/* Row 2: Draw No */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <TrackChangesIcon
+                        sx={{ color: "#64748B", fontSize: 19 }}
+                      />
+                      <Typography
+                        sx={{
+                          color: "#64748B",
+                          fontSize: "0.9rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Draw No.
+                      </Typography>
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: "0.95rem",
+                        color: "#0F172A",
+                      }}
+                    >
+                      {currentDrawNumber || `${currentLotteryCode}`}
+                    </Typography>
+                  </Box>
+
+                  {/* Row 3: Draw Date */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <CalendarMonthIcon
+                        sx={{ color: "#64748B", fontSize: 19 }}
+                      />
+                      <Typography
+                        sx={{
+                          color: "#64748B",
+                          fontSize: "0.9rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Draw Date
+                      </Typography>
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: "0.95rem",
+                        color: "#0F172A",
+                      }}
+                    >
+                      {formatFullDate(currentDrawDate)}
+                    </Typography>
+                  </Box>
+
+                  {/* Row 4: Draw Time */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <AccessTimeIcon sx={{ color: "#64748B", fontSize: 19 }} />
+                      <Typography
+                        sx={{
+                          color: "#64748B",
+                          fontSize: "0.9rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Draw Time
+                      </Typography>
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: "0.95rem",
+                        color: "#0F172A",
+                      }}
+                    >
+                      {currentDrawTime}
+                    </Typography>
+                  </Box>
                 </Box>
 
                 {/* Divider */}
@@ -2631,7 +2717,7 @@ export default function HomeDesktopModernView({
                         color: "#0F172A",
                       }}
                     >
-                      {t("quickLinks")}
+                      Quick Links
                     </Typography>
                   </Box>
 
@@ -2658,7 +2744,7 @@ export default function HomeDesktopModernView({
                         },
                       }}
                     >
-                      {t("allResultsShort")}
+                      All Results
                     </Button>
 
                     <Button
@@ -2683,7 +2769,7 @@ export default function HomeDesktopModernView({
                         },
                       }}
                     >
-                      {t("downloadAppShort")}
+                      Download App
                     </Button>
 
                     <Button
@@ -2711,7 +2797,7 @@ export default function HomeDesktopModernView({
                         },
                       }}
                     >
-                      {t("todaysPdfShort")}
+                      Today&apos;s PDF
                     </Button>
                   </Box>
                 </Box>
@@ -2743,7 +2829,7 @@ export default function HomeDesktopModernView({
 
                     <Box sx={{ display: "flex", gap: 0.5 }}>
                       <IconButton
-                        aria-label={t("prevMonth")}
+                        aria-label="Previous month"
                         size="small"
                         onClick={() =>
                           setCalendarViewDate(
@@ -2765,7 +2851,7 @@ export default function HomeDesktopModernView({
                         <ChevronLeftIcon fontSize="small" />
                       </IconButton>
                       <IconButton
-                        aria-label={t("nextMonth")}
+                        aria-label="Next month"
                         size="small"
                         onClick={() =>
                           setCalendarViewDate(
@@ -2799,20 +2885,20 @@ export default function HomeDesktopModernView({
                       mb: 1.2,
                     }}
                   >
-                    {weekdayHeaders.map((day, idx) => (
-                      <Typography
-                        key={idx}
-                        sx={{
-                          fontSize: "0.78rem",
-                          fontWeight: 700,
-                          color: "#64748B",
-                          minWidth: 0,
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {day}
-                      </Typography>
-                    ))}
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                      (day, idx) => (
+                        <Typography
+                          key={idx}
+                          sx={{
+                            fontSize: "0.78rem",
+                            fontWeight: 700,
+                            color: "#64748B",
+                          }}
+                        >
+                          {day}
+                        </Typography>
+                      ),
+                    )}
                   </Box>
 
                   {/* Full Month Grid Days */}

@@ -28,26 +28,14 @@ import {
   getLotteryMalayalamName,
 } from "@/lib/lotteryVideoGenerator";
 import SocialPostMetadataBox from "@/components/SocialPostMetadataBox";
-import type { LotteryRecord, StructuredDrawResult } from "@/lib/supabase";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { formatIsoDate } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 
 interface LotteryVideoPostModalProps {
   open: boolean;
   onClose: () => void;
-  drawResult?: StructuredDrawResult | null;
-  lotteryInfo?: (LotteryRecord & { nameMl?: string }) | null;
+  drawResult?: any;
+  lotteryInfo?: any;
   siteUrl?: string;
 }
-
-/** Vertical 9:16 (Reels / Shorts). The video and the YouTube copy stay English + Malayalam; the UI is translated. */
-const FORMAT: LotteryVideoFormat = "vertical";
-const YOUTUBE_UPLOAD_URL = "https://studio.youtube.com/channel/UC/videos/upload?d=ud";
-
-const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
-type CopyField = "title" | "desc" | "tags";
 
 export default function LotteryVideoPostModal({
   open,
@@ -56,10 +44,7 @@ export default function LotteryVideoPostModal({
   lotteryInfo,
   siteUrl,
 }: LotteryVideoPostModalProps) {
-  const locale = useLocale();
-  const t = useT("widgets");
-  const tc = useT("common");
-  const format = FORMAT;
+  const [format, setFormat] = useState<LotteryVideoFormat>("vertical");
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("");
@@ -68,23 +53,32 @@ export default function LotteryVideoPostModal({
   const [videoExt, setVideoExt] = useState<string>("mp4");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [ytModalOpen, setYtModalOpen] = useState(false);
-  const [copiedField, setCopiedField] = useState<CopyField | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Release the object URL on unmount or when a new video replaces it.
+  // Clean up object URL on unmount or new video
   useEffect(() => {
     return () => {
-      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      if (videoUrl) {
+        URL.revokeObjectURL(videoUrl);
+      }
     };
   }, [videoUrl]);
+
+  // Reset when dialog opens
+  useEffect(() => {
+    if (open && !videoUrl && !isGenerating) {
+      // Auto-start video generation when opened
+      startGeneration();
+    }
+  }, [open, format]);
 
   const startGeneration = async () => {
     if (isGenerating) return;
     setIsGenerating(true);
     setProgress(0);
-    // The generator reports English progress text; other languages show a translated generic line.
-    setStatusText(locale === "en" ? t("videoPreparing") : "");
+    setStatusText("Preparing video animation engine...");
 
     if (videoUrl) {
       URL.revokeObjectURL(videoUrl);
@@ -100,87 +94,86 @@ export default function LotteryVideoPostModal({
         siteUrl: siteUrl || (typeof window !== "undefined" ? window.location.origin : undefined),
         onProgress: (p, text) => {
           setProgress(p);
-          if (locale === "en") setStatusText(text);
+          setStatusText(text);
         },
       });
 
+      const url = URL.createObjectURL(blob);
       setVideoBlob(blob);
-      setVideoUrl(URL.createObjectURL(blob));
+      setVideoUrl(url);
       setVideoExt(mimeType.includes("mp4") ? "mp4" : "webm");
-      setProgress(100);
-      setToastMsg(t("toastVideoCreated"));
-    } catch (err: unknown) {
-      console.error("[LotteryVideoPostModal] video generation failed:", errorMessage(err));
-      setToastMsg(t("toastVideoFailed"));
-    } finally {
       setIsGenerating(false);
+      setProgress(100);
+      setToastMsg("HD Video created! Ready to download and share.");
+    } catch (err: any) {
+      console.error("Video generation failed:", err);
+      setIsGenerating(false);
+      setToastMsg("Failed to generate video. Please try again.");
     }
   };
-
-  // Start rendering automatically when the dialog opens (once per video).
-  const handleDialogEnter = () => {
-    if (!videoUrl && !isGenerating) void startGeneration();
-  };
-
-  const code = drawResult?.lottery_code || lotteryInfo?.code || "lottery";
-  const fileDate = drawResult?.draw_date || "today";
 
   const handleDownload = () => {
     if (!videoBlob || !videoUrl) return;
     const a = document.createElement("a");
+    const code = drawResult?.lottery_code || lotteryInfo?.code || "lottery";
+    const date = drawResult?.draw_date || "today";
     const formatName = format === "vertical" ? "reels-shorts" : "youtube";
     a.href = videoUrl;
-    a.download = `kerala-lottery-${code.toLowerCase()}-${fileDate}-${formatName}-result.${videoExt}`;
+    a.download = `kerala-lottery-${code.toLowerCase()}-${date}-${formatName}-result.${videoExt}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setToastMsg(t("toastVideoDownloaded"));
+    setToastMsg("Video downloaded successfully!");
   };
-
-  const drawTitle = drawResult?.draw_name || lotteryInfo?.name || "Kerala Lottery";
-  const drawDate = drawResult?.draw_date || "Today";
-  const localName = getLotteryName(locale, drawResult?.draw_code ?? code, drawTitle);
-  const localDate = drawResult?.draw_date ? formatIsoDate(locale, drawResult.draw_date) : tc("today");
 
   const handleShare = async () => {
     if (!videoBlob) return;
-    const filename = `kerala-lottery-${code.toLowerCase()}-${fileDate}-result.${videoExt}`;
+    const code = drawResult?.lottery_code || lotteryInfo?.code || "lottery";
+    const date = drawResult?.draw_date || "today";
+    const filename = `kerala-lottery-${code.toLowerCase()}-${date}-result.${videoExt}`;
 
     try {
       const file = new File([videoBlob], filename, {
         type: videoExt === "mp4" ? "video/mp4" : "video/webm",
       });
 
-      if (navigator.canShare?.({ files: [file] })) {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: t("shareVideoTitle", { lottery: localName, date: localDate }),
-          text: t("shareVideoText", { lottery: localName }),
+          title: `${drawResult?.draw_name || "Kerala Lottery"} Result Video - ${date}`,
+          text: `Official Kerala State Lottery ${drawResult?.draw_name || ""} results video. Watch all winners!`,
           files: [file],
         });
-        setToastMsg(t("toastVideoShared"));
+        setToastMsg("Video shared successfully!");
       } else {
         handleDownload();
       }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      console.error("[LotteryVideoPostModal] share failed:", errorMessage(err));
-      handleDownload();
+    } catch (err: any) {
+      if (err.name !== "AbortError") {
+        console.error("Share error:", err);
+        handleDownload();
+      }
     }
   };
 
-  const codeParam = drawResult?.lottery_code || lotteryInfo?.code || "kerala-lottery";
+  const drawTitle =
+    drawResult?.draw_name || lotteryInfo?.name || "Kerala Lottery";
+  const drawDate = drawResult?.draw_date || "Today";
+
+  const codeParam =
+    drawResult?.lottery_code || lotteryInfo?.code || "kerala-lottery";
   const nameMl = getLotteryMalayalamName(
     codeParam,
     drawTitle,
-    lotteryInfo?.nameMl || lotteryInfo?.name_ml,
+    lotteryInfo?.nameMl || drawResult?.name_ml || drawResult?.nameMl,
   );
-  const jackpotAmt = drawResult?.prizes?.amounts?.["1st"] || lotteryInfo?.jackpot || "₹1 CRORE";
-  const firstTicket = drawResult?.first?.ticket?.trim() || "Announced at 3:00 PM";
+  const jackpotAmt =
+    drawResult?.prizes?.amounts?.["1st"] || lotteryInfo?.jackpot || "₹1 CRORE";
+  const firstTicket =
+    drawResult?.first?.ticket?.trim() || "Announced at 3:00 PM";
   const location = drawResult?.first?.location;
   const agent = drawResult?.first?.agent;
   const resultUrl = `${siteUrl}/${codeParam.toLowerCase()}/${drawDate}`;
 
-  // YouTube copy is channel content: it stays English + Malayalam like the video itself.
   const ytTitle = `Kerala Lottery ${drawTitle} (${drawResult?.draw_code || ""}) Result Today ${drawDate} | ${nameMl} ലോട്ടറി ഫലം #Shorts`;
   const nameHashtag = drawTitle.replace(/[^a-zA-Z0-9]/g, "");
   const codeHashtag = (drawResult?.draw_code || "").replace(/[^a-zA-Z0-9]/g, "");
@@ -201,40 +194,44 @@ export default function LotteryVideoPostModal({
     `സമ്മാനാർഹമായ ടിക്കറ്റുകൾ ഔദ്യോഗിക കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി 30 ദിവസത്തിനകം സമ്മാനം മാറേണ്ടതാണ്.`,
     ``,
     `🌐 Check Live Results & Ticket Checker:`,
-    resultUrl,
+    `${resultUrl}`,
     ``,
     ytHashtags,
   ].join("\n");
 
-  const writeClipboard = async (text: string): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (err: unknown) {
-      console.error("[LotteryVideoPostModal] copy failed:", errorMessage(err));
-      setToastMsg(t("copyFailed"));
-      return false;
-    }
-  };
-
-  const handleDirectYouTubeUpload = async () => {
+  const handleDirectYouTubeUpload = () => {
     if (!videoBlob || !videoUrl) {
-      setToastMsg(t("toastVideoWait"));
+      setToastMsg("Please wait for video generation to complete.");
       return;
     }
 
-    // 1. Download the video file, 2. copy title + description, 3. open YouTube Studio, 4. show the helper dialog.
+    // 1. Download video file automatically
     handleDownload();
-    const copied = await writeClipboard(`${ytTitle}\n\n${ytDescription}`);
-    window.open(YOUTUBE_UPLOAD_URL, "_blank", "noopener,noreferrer");
+
+    // 2. Automatically copy Title + Description to clipboard
+    const fullPost = `${ytTitle}\n\n${ytDescription}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(fullPost).catch(() => {});
+    }
+
+    // 3. Open YouTube Upload Studio in new tab
+    window.open(
+      "https://studio.youtube.com/channel/UC/videos/upload?d=ud",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    // 4. Open Helper Dialog
     setYtModalOpen(true);
-    if (copied) setToastMsg(t("toastYoutubeReady"));
+    setToastMsg("Video downloaded & Title/Description copied! YouTube Studio opening...");
   };
 
-  const copyFieldToClipboard = async (text: string, fieldKey: CopyField) => {
-    if (!(await writeClipboard(text))) return;
-    setCopiedField(fieldKey);
-    setTimeout(() => setCopiedField(null), 2000);
+  const copyFieldToClipboard = (text: string, fieldKey: string) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedField(fieldKey);
+      setTimeout(() => setCopiedField(null), 2000);
+    }
   };
 
   return (
@@ -246,7 +243,6 @@ export default function LotteryVideoPostModal({
         fullWidth
         scroll="paper"
         slotProps={{
-          transition: { onEnter: handleDialogEnter },
           paper: {
             sx: {
               borderRadius: "20px",
@@ -290,17 +286,16 @@ export default function LotteryVideoPostModal({
                 variant="subtitle1"
                 sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "1.1rem" }}
               >
-                {t("videoTitle")}
+                HD Result Video (Reels, Shorts & YouTube)
               </Typography>
               <Typography variant="caption" sx={{ color: "#94A3B8", display: "block" }}>
-                {`${localName}${drawResult?.draw_code ? ` (${drawResult.draw_code})` : ""} • ${localDate}`}
+                {drawTitle} ({drawResult?.draw_code || ""}) • {drawDate}
               </Typography>
             </Box>
           </Box>
 
           <IconButton
             onClick={onClose}
-            aria-label={tc("close")}
             sx={{
               color: "#94A3B8",
               "&:hover": { color: "#FFFFFF", bgcolor: "rgba(255,255,255,0.1)" },
@@ -334,10 +329,10 @@ export default function LotteryVideoPostModal({
                   variant="h6"
                   sx={{ fontWeight: 800, color: "#FDE047", mb: 1.5 }}
                 >
-                  {t("videoRendering", { progress })}
+                  Rendering HD Result Video ({progress}%)
                 </Typography>
                 <Typography variant="body2" sx={{ color: "#94A3B8", mb: 3 }}>
-                  {statusText || t("videoAssembling")}
+                  {statusText || "Assembling animated scenes and audio chimes..."}
                 </Typography>
                 <LinearProgress
                   variant="determinate"
@@ -390,7 +385,7 @@ export default function LotteryVideoPostModal({
                     "&:hover": { bgcolor: "#059669" },
                   }}
                 >
-                  {t("videoGenerate")}
+                  Generate HD Result Video
                 </Button>
               </Box>
             )}
@@ -431,7 +426,7 @@ export default function LotteryVideoPostModal({
               "&:hover": { bgcolor: "rgba(255, 255, 255, 0.15)" },
             }}
           >
-            {t("videoRegenerate")}
+            Regenerate
           </Button>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
@@ -453,7 +448,7 @@ export default function LotteryVideoPostModal({
                 "&:hover": { bgcolor: "#CC0000" },
               }}
             >
-              {t("videoUploadYoutube")}
+              Upload to YouTube
             </Button>
 
             <Button
@@ -475,7 +470,7 @@ export default function LotteryVideoPostModal({
                 },
               }}
             >
-              {t("videoShare")}
+              Share Video
             </Button>
 
             <Button
@@ -495,7 +490,7 @@ export default function LotteryVideoPostModal({
                 "&:hover": { bgcolor: "#059669" },
               }}
             >
-              {t("videoDownload")}
+              Download HD Video
             </Button>
           </Box>
         </DialogActions>
@@ -546,14 +541,14 @@ export default function LotteryVideoPostModal({
             </Box>
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#FFFFFF" }}>
-                {t("ytReadyTitle")}
+                Ready for YouTube Upload
               </Typography>
               <Typography variant="caption" sx={{ color: "#86EFAC" }}>
-                {t("ytReadySub")}
+                ✓ Video file downloaded & Title/Description copied!
               </Typography>
             </Box>
           </Box>
-          <IconButton onClick={() => setYtModalOpen(false)} aria-label={tc("close")} sx={{ color: "#94A3B8" }}>
+          <IconButton onClick={() => setYtModalOpen(false)} sx={{ color: "#94A3B8" }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
@@ -573,7 +568,7 @@ export default function LotteryVideoPostModal({
           >
             <CheckIcon sx={{ color: "#10B981", fontSize: 20 }} />
             <Typography variant="body2" sx={{ color: "#D1FAE5", fontWeight: 600 }}>
-              {t("ytDownloadsHint")}
+              The HD video is saved in your <strong>Downloads</strong> folder. Drag it into YouTube Studio!
             </Typography>
           </Box>
 
@@ -581,7 +576,7 @@ export default function LotteryVideoPostModal({
           <Box sx={{ mb: 2 }}>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.8 }}>
               <Typography variant="caption" sx={{ color: "#38BDF8", fontWeight: 700 }}>
-                {t("ytFieldTitle")}
+                1️⃣ Video Title (YouTube Title)
               </Typography>
               <Button
                 size="small"
@@ -594,7 +589,7 @@ export default function LotteryVideoPostModal({
                   textTransform: "none",
                 }}
               >
-                {copiedField === "title" ? tc("copied") : t("copyTitle")}
+                {copiedField === "title" ? "Copied!" : "Copy Title"}
               </Button>
             </Box>
             <Box
@@ -615,7 +610,7 @@ export default function LotteryVideoPostModal({
           <Box sx={{ mb: 2 }}>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.8 }}>
               <Typography variant="caption" sx={{ color: "#38BDF8", fontWeight: 700 }}>
-                {t("ytFieldDesc")}
+                2️⃣ Video Description (With Malayalam & Details)
               </Typography>
               <Button
                 size="small"
@@ -628,7 +623,7 @@ export default function LotteryVideoPostModal({
                   textTransform: "none",
                 }}
               >
-                {copiedField === "desc" ? tc("copied") : t("copyDescription")}
+                {copiedField === "desc" ? "Copied!" : "Copy Description"}
               </Button>
             </Box>
             <Box
@@ -653,7 +648,7 @@ export default function LotteryVideoPostModal({
           <Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.8 }}>
               <Typography variant="caption" sx={{ color: "#38BDF8", fontWeight: 700 }}>
-                {t("ytFieldTags")}
+                3️⃣ Tags / Hashtags
               </Typography>
               <Button
                 size="small"
@@ -666,7 +661,7 @@ export default function LotteryVideoPostModal({
                   textTransform: "none",
                 }}
               >
-                {copiedField === "tags" ? tc("copied") : t("copyTags")}
+                {copiedField === "tags" ? "Copied!" : "Copy Tags"}
               </Button>
             </Box>
             <Box
@@ -687,7 +682,7 @@ export default function LotteryVideoPostModal({
         <DialogActions sx={{ p: 2, borderTop: "1px solid rgba(255, 255, 255, 0.1)", justifyContent: "space-between" }}>
           <Button
             component="a"
-            href={YOUTUBE_UPLOAD_URL}
+            href="https://studio.youtube.com/channel/UC/videos/upload?d=ud"
             target="_blank"
             rel="noopener noreferrer"
             variant="contained"
@@ -701,7 +696,7 @@ export default function LotteryVideoPostModal({
               "&:hover": { bgcolor: "#CC0000" },
             }}
           >
-            {t("openYoutubeStudio")}
+            Open YouTube Studio
           </Button>
 
           <Button
@@ -715,7 +710,7 @@ export default function LotteryVideoPostModal({
               borderRadius: "8px",
             }}
           >
-            {t("done")}
+            Done
           </Button>
         </DialogActions>
       </Dialog>

@@ -8,7 +8,6 @@
  *     prizes: { consolation: [], "2nd": [] … "9th": [], amounts: {} } }
  */
 import { supabaseServer, updateCronConfigInSupabase } from "./supabase";
-import { getISTToday } from "./homeInitialData";
 
 export interface ApiSource {
   id: string;
@@ -161,30 +160,15 @@ export interface SourcesFetchResult {
 }
 
 /**
- * Sources only publish the latest draw, so a sync saves only TODAY's (IST) result: a response
- * still showing an earlier (or later) draw is never written to that date.
- */
-export const isTodaysAttempt = ({ drawDate }: SourceAttempt): boolean => (drawDate ?? "").trim().slice(0, 10) === getISTToday();
-
-/** "backup1 shows 2026-12-11, India Lottery API shows 2026-12-11" (sources that answered with another day). */
-export const describeOtherDates = (attempts: SourceAttempt[]): string =>
-  attempts
-    .filter((a) => a.ok && !isTodaysAttempt(a))
-    .map(({ source, drawDate }) => `${source.name} shows ${drawDate ?? "no date"}`)
-    .join(", ");
-
-/**
- * Calls all enabled sources in parallel (a dead source can't slow the cron down) and, among the
- * responses dated today (IST), picks:
+ * Calls all enabled sources in parallel (a dead source can't slow the cron down) and picks:
  *  1. the highest-priority source whose response has prize numbers, else
- *  2. the highest-priority one (draw announced, numbers not out yet).
- * No response dated today → nothing chosen.
+ *  2. the highest-priority valid response (draw announced, numbers not out yet).
  */
 export const fetchFromSources = async (sources: ApiSource[]): Promise<SourcesFetchResult> => {
   const enabled = sources.filter((s) => s.enabled);
   const attempts = await Promise.all(enabled.map((source) => fetchSource(source)));
-  const todays = attempts.filter((a) => a.ok && isTodaysAttempt(a));
-  return { chosen: todays.find((a) => a.tickets > 0) ?? todays[0], attempts };
+  const valid = attempts.filter((a) => a.ok);
+  return { chosen: valid.find((a) => a.tickets > 0) ?? valid[0], attempts };
 };
 
 export const describeAttempts = (attempts: SourceAttempt[]): string =>

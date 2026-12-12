@@ -39,23 +39,6 @@ export interface LotteryPayoutInput {
   regime: TaxRegime;
 }
 
-/** Explanation lines under the calculator; the UI turns them into sentences (taxCalculator messages). */
-export type LotteryTaxNoteKey =
-  | "noteTaxFree"
-  | "noteEstimate"
-  | "noteCommission"
-  | "noteTds"
-  | "noteSurcharge"
-  | "noteNoSurcharge"
-  | "noteOnlyIncome"
-  | "noteEstimateSections";
-
-export interface LotteryTaxNote {
-  key: LotteryTaxNoteKey;
-  /** Percentage the sentence quotes (commission, TDS or surcharge rate). */
-  rate?: number;
-}
-
 export interface LotteryPayout {
   /** Gross prize (rupees, rounded, never negative). */
   prize: number;
@@ -75,7 +58,7 @@ export interface LotteryPayout {
   paidAfterTds: number;
   /** Net after the full tax (surcharge and cess are settled when the return is filed). */
   net: number;
-  notes: LotteryTaxNote[];
+  notes: string[];
 }
 
 export const getSurchargeRate = (winnings: number, regime: TaxRegime): number =>
@@ -98,7 +81,10 @@ export const computeLotteryPayout = ({ prize: prizeInput, regime }: LotteryPayou
       totalTax: 0,
       paidAfterTds: prize,
       net: prize,
-      notes: [{ key: "noteTaxFree" }, { key: "noteEstimate" }],
+      notes: [
+        "Prizes up to ₹10,000 are paid in full: no agent commission and no tax is deducted.",
+        "This is an estimate only; check with a tax professional.",
+      ],
     };
   }
 
@@ -106,6 +92,7 @@ export const computeLotteryPayout = ({ prize: prizeInput, regime }: LotteryPayou
   const surcharge = Math.round(tds * surchargeRate);
   const cess = Math.round((tds + surcharge) * CESS_RATE);
   const totalTax = tds + surcharge + cess;
+  const regimeName = regime === "new" ? "new tax regime" : "old tax regime";
 
   return {
     prize,
@@ -119,13 +106,13 @@ export const computeLotteryPayout = ({ prize: prizeInput, regime }: LotteryPayou
     paidAfterTds: afterCommission - tds,
     net: Math.max(0, afterCommission - totalTax),
     notes: [
-      { key: "noteCommission", rate: AGENT_COMMISSION_RATE * 100 },
-      { key: "noteTds", rate: TDS_RATE * 100 },
+      `The selling agent's ${AGENT_COMMISSION_RATE * 100}% commission is deducted first.`,
+      `${TDS_RATE * 100}% tax (TDS) is deducted at source from the amount left after commission.`,
       surchargeRate > 0
-        ? { key: "noteSurcharge", rate: Math.round(surchargeRate * 100) }
-        : { key: "noteNoSurcharge" },
-      { key: "noteOnlyIncome" },
-      { key: "noteEstimateSections" },
+        ? `Surcharge of ${Math.round(surchargeRate * 100)}% on the tax applies under the ${regimeName}, plus 4% health & education cess; these are usually settled when you file your income tax return.`
+        : "No surcharge applies at this amount; 4% health & education cess is added on the tax.",
+      "Assumes the prize is your only income for the year. Marginal relief near the surcharge limits is ignored.",
+      "This is an estimate only; check with a tax professional. Current Income-tax Act section numbers may differ.",
     ],
   };
 };
@@ -136,18 +123,10 @@ export const formatRupees = (amount: number): string =>
 
 const trimDecimals = (value: number): string => value.toFixed(2).replace(/\.?0+$/, "");
 
-/** Words for crore / lakh in the page language (English by default). */
-export interface RupeeUnits {
-  crore: string;
-  lakh: string;
-}
-
-const ENGLISH_UNITS: RupeeUnits = { crore: "crore", lakh: "lakh" };
-
 /** Indian words: 10000000 → "₹1 crore", 250000 → "₹2.5 lakh", 5000 → "₹5,000". */
-export const formatRupeesInWords = (amount: number, units: RupeeUnits = ENGLISH_UNITS): string => {
+export const formatRupeesInWords = (amount: number): string => {
   const value = Math.round(amount);
-  if (value >= 10_000_000) return `₹${trimDecimals(value / 10_000_000)} ${units.crore}`;
-  if (value >= 100_000) return `₹${trimDecimals(value / 100_000)} ${units.lakh}`;
+  if (value >= 10_000_000) return `₹${trimDecimals(value / 10_000_000)} crore`;
+  if (value >= 100_000) return `₹${trimDecimals(value / 100_000)} lakh`;
   return formatRupees(value);
 };

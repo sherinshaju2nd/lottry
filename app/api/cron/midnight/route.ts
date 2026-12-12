@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { PREFIXED_LOCALES } from "@/lib/i18n/config";
-import { localizePath } from "@/lib/i18n/paths";
-import { revalidatePageInAllLocales, revalidateSitemaps } from "@/lib/i18n/revalidate";
 import { isAuthorizedCronRequest } from "@/lib/cronAuth";
 import { getTodayIST } from "@/lib/drawIndexing";
 import { submitUrlsToIndexNow, SITE_URL } from "@/lib/indexNow";
@@ -68,10 +65,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
   const revalidated: string[] = [];
   for (const path of paths) {
     try {
-      // Pages in every language (app/[lang]); route handlers (sitemaps, feed) by their own path.
-      if (path === "/sitemap.xml") revalidateSitemaps();
-      else if (path.endsWith(".xml")) revalidatePath(path);
-      else revalidatePageInAllLocales(path);
+      revalidatePath(path);
       revalidated.push(path);
     } catch (err: unknown) {
       console.error(`[midnight] revalidatePath(${path}) failed:`, err instanceof Error ? err.message : String(err));
@@ -80,12 +74,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
 
   // Two passes: the first visit after revalidatePath renders the new day; the second confirms
   // the cached copy (and covers a visit that raced the invalidation).
-  const englishUrls = paths.map((path) => `${SITE_URL}${path === "/" ? "" : path}`);
-  // The language homepages and yesterday pages carry the date in their titles too.
-  const languageUrls = PREFIXED_LOCALES.flatMap((locale) =>
-    ["/", "/kerala-lottery-result-yesterday"].map((path) => `${SITE_URL}${localizePath(locale, path)}`),
-  );
-  const urls = [...englishUrls, ...languageUrls];
+  const urls = paths.map((path) => `${SITE_URL}${path === "/" ? "" : path}`);
   const firstPass = await Promise.all(urls.map(warm));
   await new Promise((resolve) => setTimeout(resolve, 3000));
   const secondPass = await Promise.all(urls.map(warm));

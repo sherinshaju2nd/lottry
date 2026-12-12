@@ -4,21 +4,6 @@ import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
-/**
- * Renders `**bold**` markers inside one line of text (AI answers and translated UI strings).
- * `boldColor` defaults to the surrounding text colour.
- */
-export const renderInlineBold = (text: string, boldColor?: string): React.ReactNode[] =>
-  text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-    part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
-      <Box key={idx} component="strong" sx={{ fontWeight: 800, ...(boldColor ? { color: boldColor } : {}) }}>
-        {part.slice(2, -2)}
-      </Box>
-    ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    ),
-  );
-
 // Helper to format structured AI response with bold text and clean paragraphs
 export default function FormattedMessageText({ text, isUser }: { text: string; isUser: boolean }) {
   const lines = text.split("\n");
@@ -35,7 +20,27 @@ export default function FormattedMessageText({ text, isUser }: { text: string; i
         const isBullet = trimmed.startsWith("•") || trimmed.startsWith("- ") || trimmed.startsWith("* ");
         const content = isBullet ? trimmed.replace(/^(\s*[-•*]\s*)/, "") : trimmed;
 
-        const renderedLine = renderInlineBold(content, isUser ? "#FEF08A" : "#0F172A");
+        // Parse markdown bold `**text**`
+        const parts = content.split(/(\*\*[^*]+\*\*)/g);
+
+        const renderedLine = parts.map((part, pIdx) => {
+          if (part.startsWith("**") && part.endsWith("**")) {
+            const boldText = part.slice(2, -2);
+            return (
+              <Box
+                key={pIdx}
+                component="span"
+                sx={{
+                  fontWeight: 800,
+                  color: isUser ? "#FEF08A" : "#0F172A",
+                }}
+              >
+                {boldText}
+              </Box>
+            );
+          }
+          return <React.Fragment key={pIdx}>{part}</React.Fragment>;
+        });
 
         if (isBullet) {
           return (

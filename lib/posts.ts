@@ -1,5 +1,4 @@
-import { getBlogBySlug, getBlogPath, type BlogPost } from "@/data/blogs";
-import type { MessageKey } from "@/lib/i18n/messages";
+import { getBlogPath, type BlogPost } from "@/data/blogs";
 import {
   ARTICLE_CATEGORIES,
   SITE_URL,
@@ -50,16 +49,6 @@ export const POST_FILTERS: { value: PostFilter; label: string }[] = [
   ...ARTICLE_CATEGORIES.map(({ value, label }) => ({ value, label })),
 ];
 
-/** "blog" namespace key of each filter / category label (translated UI; `label` above stays English). */
-export const POST_CATEGORY_KEYS = {
-  all: "catAll",
-  news: "catNews",
-  guide: "catGuide",
-  tips: "catTips",
-  announcement: "catAnnouncement",
-  bumper: "catBumper",
-} as const satisfies Record<PostFilter, MessageKey<"blog">>;
-
 /** Guide categories (free text in data/blogs.ts) → shared article categories. */
 const GUIDE_CATEGORY_MAP: Record<string, ArticleCategory> = {
   "Bumper Guide": "bumper",
@@ -68,14 +57,8 @@ const GUIDE_CATEGORY_MAP: Record<string, ArticleCategory> = {
 
 const parseReadMinutes = (readTime: string): number => Number.parseInt(readTime, 10) || 5;
 
-/**
- * Card for a guide. Accepts the English post or a translated one (lib/i18n/blog localizeBlogPost):
- * category and read time come from the English source, the visible text from `post`.
- */
 export const guideToPostCard = (post: BlogPost): PostCardItem => {
-  const english = getBlogBySlug(post.slug) ?? post;
-  const category = GUIDE_CATEGORY_MAP[english.category] ?? "guide";
-  const englishText = english === post ? "" : ` ${english.title} ${english.description}`;
+  const category = GUIDE_CATEGORY_MAP[post.category] ?? "guide";
   return {
     id: `guide:${post.slug}`,
     kind: "guide",
@@ -87,12 +70,11 @@ export const guideToPostCard = (post: BlogPost): PostCardItem => {
     categoryLabel: getCategoryMeta(category).label,
     coverImage: post.coverImage,
     coverAlt: post.coverAlt ?? post.title,
-    readMinutes: parseReadMinutes(english.readTime),
+    readMinutes: parseReadMinutes(post.readTime),
     featured: post.featured,
     authorName: post.author.name,
     authorAvatar: post.author.avatar,
-    // Translated posts stay findable by their English words too.
-    searchText: `${post.title} ${post.description} ${post.category}${englishText}`.toLowerCase(),
+    searchText: `${post.title} ${post.description} ${post.category}`.toLowerCase(),
   };
 };
 

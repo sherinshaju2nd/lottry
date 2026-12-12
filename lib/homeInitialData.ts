@@ -1,7 +1,4 @@
-import { WEEKLY_LOTTERIES, hasAnyDrawResult, type StructuredDrawResult } from "@/lib/supabase";
-import type { Locale } from "@/lib/i18n/config";
-import { formatWeekday } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import { hasAnyDrawResult, type StructuredDrawResult } from "@/lib/supabase";
 
 /**
  * Pure helpers for the homepage's draw state, shared by the server (first render) and the
@@ -44,30 +41,3 @@ export const INITIAL_DRAW_COUNT = 16;
 
 /** Rows per homepage list page (first load and every "Load more" request). */
 export const HOME_DRAWS_PAGE_SIZE = 20;
-
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-
-export interface WeeklyScheduleEntry {
-  /** Localized weekday ("Monday", "തിങ്കളാഴ്‌ച"). */
-  weekday: string;
-  /** Localized lottery name. */
-  name: string;
-  code: string;
-}
-
-/**
- * The weekly draws Monday to Sunday in a language (homepage FAQ JSON-LD and roster note).
- * Weekday names come from Intl via a reference week (5–11 January 2026 runs Monday to Sunday).
- */
-export const getWeeklyScheduleEntries = (locale: Locale): WeeklyScheduleEntry[] =>
-  WEEKDAYS.flatMap((day, index) => {
-    const lottery = WEEKLY_LOTTERIES.find((l) => l.day === day);
-    if (!lottery) return [];
-    return [
-      {
-        weekday: formatWeekday(locale, `2026-01-${String(5 + index).padStart(2, "0")}`),
-        name: getLotteryName(locale, lottery.code, lottery.name),
-        code: lottery.code,
-      },
-    ];
-  });

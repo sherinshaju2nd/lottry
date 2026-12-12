@@ -13,16 +13,10 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import ClearIcon from "@mui/icons-material/Clear";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { formatIsoDate } from "@/lib/i18n/format";
-
-/** 4–10 Jan 2026 runs Sunday to Saturday: used for the localized weekday headers. */
-const WEEK_DATES = ["2026-01-04", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10"];
 
 interface ModernDatePickerProps {
   value: string; // YYYY-MM-DD or ""
   onChange: (dateStr: string) => void;
-  /** Field label. Defaults to the translated "Select draw date". */
   label?: string;
   publishedDates?: string[]; // List of YYYY-MM-DD dates with draw results
 }
@@ -30,12 +24,9 @@ interface ModernDatePickerProps {
 export default function ModernDatePicker({
   value,
   onChange,
-  label,
+  label = "Select Draw Date",
   publishedDates = [],
 }: ModernDatePickerProps) {
-  const locale = useLocale();
-  const t = useT("widgets");
-  const tc = useT("common");
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
   // Calendar navigation state
@@ -71,6 +62,21 @@ export default function ModernDatePicker({
   yesterdayObj.setDate(yesterdayObj.getDate() - 1);
   const yesterdayStr = yesterdayObj.toISOString().split("T")[0];
 
+  // Month navigation
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -107,24 +113,20 @@ export default function ModernDatePicker({
     calendarCells.push({ day: d, dateStr });
   }
 
-  const formatDisplay = (dStr: string) =>
-    dStr ? formatIsoDate(locale, dStr, { day: "2-digit", month: "short", year: "numeric" }) : "";
-
-  const monthLabel = formatIsoDate(locale, `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-01`, {
-    month: "long",
-    year: "numeric",
-  });
-  // Short weekday names fit 36 px cells in English; other scripts use the narrow form.
-  const weekdayStyle = locale === "en" ? "short" : "narrow";
-  const weekdayNames = WEEK_DATES.map((iso) => formatIsoDate(locale, iso, { weekday: weekdayStyle }));
+  const formatDisplay = (dStr: string) => {
+    if (!dStr) return "";
+    const [y, m, dayNum] = dStr.split("-");
+    const monthNameShort = monthNames[parseInt(m, 10) - 1]?.slice(0, 3) || m;
+    return `${dayNum} ${monthNameShort} ${y}`;
+  };
 
   return (
     <Box sx={{ width: "100%" }}>
       <TextField
         onClick={handleClickField}
-        label={label ?? t("dpLabel")}
+        label={label}
         value={formatDisplay(value)}
-        placeholder={t("dpAllDates")}
+        placeholder="All Published Dates"
         fullWidth
         variant="outlined"
         slotProps={{
@@ -137,7 +139,7 @@ export default function ModernDatePicker({
             },
             startAdornment: <CalendarMonthIcon sx={{ color: "#0B3C5D", mr: 1, cursor: "pointer" }} />,
             endAdornment: value ? (
-              <IconButton size="small" onClick={handleClear} aria-label={t("dpClearAria")} sx={{ color: "#6B7280" }}>
+              <IconButton size="small" onClick={handleClear} sx={{ color: "#6B7280" }}>
                 <ClearIcon fontSize="small" />
               </IconButton>
             ) : null,
@@ -166,7 +168,6 @@ export default function ModernDatePicker({
           paper: {
             sx: {
               width: 330,
-              maxWidth: "calc(100vw - 24px)",
               borderRadius: "16px",
               boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
               overflow: "hidden",
@@ -185,17 +186,17 @@ export default function ModernDatePicker({
           }}
         >
           <Typography variant="caption" sx={{ opacity: 0.8, textTransform: "uppercase", fontWeight: 700, letterSpacing: 0.5 }}>
-            {label ?? t("dpLabel")}
+            Select Draw Date
           </Typography>
           <Typography variant="h6" sx={{ fontWeight: 900, mt: 0.5 }}>
-            {value ? formatDisplay(value) : t("dpAllDates")}
+            {value ? formatDisplay(value) : "All Published Dates"}
           </Typography>
         </Box>
 
         {/* Quick Shortcut Buttons */}
         <Box sx={{ p: 1.5, bgcolor: "#F9FAFB", display: "flex", gap: 1, flexWrap: "wrap", borderBottom: "1px solid #E5E7EB" }}>
           <Chip
-            label={`⚡ ${tc("today")}`}
+            label="⚡ Today"
             size="small"
             onClick={() => handleSelectDate(todayStr)}
             sx={{
@@ -208,7 +209,7 @@ export default function ModernDatePicker({
             }}
           />
           <Chip
-            label={`⏮ ${tc("yesterday")}`}
+            label="⏮ Yesterday"
             size="small"
             onClick={() => handleSelectDate(yesterdayStr)}
             sx={{
@@ -221,7 +222,7 @@ export default function ModernDatePicker({
             }}
           />
           <Chip
-            label={t("dpAllShort")}
+            label="All Dates"
             size="small"
             onClick={() => handleSelectDate("")}
             sx={{
@@ -240,35 +241,33 @@ export default function ModernDatePicker({
         {/* Calendar Navigation Controls */}
         <Box sx={{ p: 2 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-            <IconButton size="small" onClick={handlePrevMonth} aria-label={t("dpPrevMonth")} sx={{ border: "1px solid #E5E7EB" }}>
+            <IconButton size="small" onClick={handlePrevMonth} sx={{ border: "1px solid #E5E7EB" }}>
               <ChevronLeftIcon fontSize="small" />
             </IconButton>
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#111827" }}>
-              {monthLabel}
+              {monthNames[viewMonth]} {viewYear}
             </Typography>
-            <IconButton size="small" onClick={handleNextMonth} aria-label={t("dpNextMonth")} sx={{ border: "1px solid #E5E7EB" }}>
+            <IconButton size="small" onClick={handleNextMonth} sx={{ border: "1px solid #E5E7EB" }}>
               <ChevronRightIcon fontSize="small" />
             </IconButton>
           </Box>
 
           {/* Days Header */}
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.5, mb: 1, textAlign: "center" }}>
-            {weekdayNames.map((dayName, idx) => (
+            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((dayName) => (
               <Typography
-                key={WEEK_DATES[idx]}
+                key={dayName}
                 variant="caption"
                 sx={{
                   color: "#9CA3AF",
                   fontWeight: 800,
-                  width: "100%",
-                  maxWidth: 40,
-                  minHeight: 24,
+                  width: 36,
+                  height: 24,
                   mx: "auto",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: "0.75rem",
-                  lineHeight: 1.1,
                 }}
               >
                 {dayName}
@@ -340,7 +339,7 @@ export default function ModernDatePicker({
             onClick={() => handleSelectDate("")}
             sx={{ color: "#6B7280", fontWeight: 700 }}
           >
-            {t("dpClear")}
+            Clear Selected Date Filter
           </Button>
         </Box>
       </Popover>

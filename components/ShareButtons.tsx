@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -19,234 +19,184 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import LotteryImagePostModal from "@/components/LotteryImagePostModal";
 import { trackEvent } from "@/lib/analytics";
-import { fixAmountSeparators } from "@/lib/drawInsights";
-import type { LotteryPostImageOptions } from "@/lib/lotteryImageGenerator";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { SITE_URL, type Locale } from "@/lib/i18n/config";
-import { formatIsoDate } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { localizedUrl, stripLocale } from "@/lib/i18n/paths";
-
-type ShareDrawResult = LotteryPostImageOptions["drawResult"];
-type ShareLotteryInfo = LotteryPostImageOptions["lotteryInfo"];
 
 interface ShareButtonsProps {
-  /** Share title. Omit it to build a localized one from drawResult, or to use the page title. */
   title?: string;
-  /** Share text. Omit it to build a localized one from drawResult, or to use a generic line. */
   text?: string;
-  /** Page to share. Paths and site URLs are moved to the page language. Defaults to the current URL. */
   url?: string;
   pdfUrl?: string;
   variant?: "compact" | "full" | "inline";
-  drawResult?: ShareDrawResult;
-  lotteryInfo?: ShareLotteryInfo;
+  drawResult?: any;
+  lotteryInfo?: any;
 }
 
-/**
- * A path ("/karunya/2026-12-12") or a site URL ("https://www.keralalotteryresultstoday.in/karunya")
- * → the absolute URL of that page in `locale`. Other URLs are returned unchanged.
- */
-export const localizeShareUrl = (locale: Locale, url: string): string => {
-  const isPath = url.startsWith("/") && !url.startsWith("//");
-  if (!isPath && !url.startsWith(SITE_URL)) return url;
-  const rest = isPath ? url : url.slice(SITE_URL.length);
-  return localizedUrl(locale, stripLocale(rest.startsWith("/") ? rest : `/${rest}`));
-};
-
-const noopSubscribe = () => () => undefined;
-
-/** Localized share title/text for a draw, or null when there is no draw. */
-const useDrawShareCopy = (drawResult: ShareDrawResult, lotteryInfo: ShareLotteryInfo) => {
-  const locale = useLocale();
-  const t = useT("widgets");
-  const tc = useT("common");
-  if (!drawResult?.draw_code && !drawResult?.draw_name) return null;
-  const code = drawResult.draw_code ?? "";
-  const lottery = getLotteryName(locale, code || drawResult.lottery_code, drawResult.draw_name ?? lotteryInfo?.name);
-  const date = drawResult.draw_date ? formatIsoDate(locale, drawResult.draw_date) : tc("today");
-  const amount = fixAmountSeparators(drawResult.prizes?.amounts?.["1st"]) ?? `₹1 ${tc("crore")}`;
-  const ticket = drawResult.first?.ticket?.trim() || tc("resultPending");
-  return {
-    title: t("shareDrawTitle", { lottery, code, date }),
-    text: t("shareDrawText", { lottery, code, date, amount, ticket }),
-  };
-};
-
-const fullButtonSx = (bgcolor: string, hover: string, shadow?: string) => ({
-  bgcolor,
-  color: "#FFFFFF",
-  fontWeight: 800,
-  fontSize: "0.825rem",
-  lineHeight: 1.25,
-  textTransform: "none",
-  borderRadius: "10px",
-  py: 1,
-  ...(shadow ? { boxShadow: shadow } : {}),
-  "&:hover": { bgcolor: hover },
-});
-
-const compactButtonSx = (bgcolor: string, hover: string) => ({
-  bgcolor,
-  color: "#FFFFFF",
-  "&:hover": { bgcolor: hover },
-  width: 36,
-  height: 36,
-});
-
 export default function ShareButtons({
-  title,
-  text,
+  title = "Kerala Lottery Result Today - Live Results & Ticket Checker",
+  text = "Check Kerala State Lottery live 3:10 PM results & search winning tickets instantly!",
   url,
   pdfUrl,
   variant = "full",
   drawResult,
   lotteryInfo,
 }: ShareButtonsProps) {
-  const locale = useLocale();
-  const t = useT("widgets");
-  const tc = useT("common");
   const [copied, setCopied] = useState(false);
-  const [toast, setToast] = useState<{ message: string; severity: "success" | "error" } | null>(null);
+  const [toastOpen, setToastOpen] = useState(false);
+  const [currentUrl, setCurrentUrl] = useState(url || "https://www.keralalotteryresultstoday.in");
+  const [currentTitle, setCurrentTitle] = useState(title);
   const [imageModalOpen, setImageModalOpen] = useState(false);
 
-  const drawCopy = useDrawShareCopy(drawResult, lotteryInfo);
-  const pageUrl = useSyncExternalStore(
-    noopSubscribe,
-    () => window.location.href,
-    () => "",
-  );
-  const pageTitle = useSyncExternalStore(
-    noopSubscribe,
-    () => document.title,
-    () => "",
-  );
-
-  const currentUrl = url ? localizeShareUrl(locale, url) : pageUrl || localizedUrl(locale, "/");
-  const shareTitle = title ?? drawCopy?.title ?? (pageTitle || t("shareDefaultTitle"));
-  const shareText = text ?? drawCopy?.text ?? t("shareDefaultText");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setCurrentUrl(url || window.location.href);
+      if (title === "Kerala Lottery Result Today - Live Results & Ticket Checker") {
+        setCurrentTitle(document.title || title);
+      }
+    }
+  }, [url, title]);
 
   const handleCopyLink = async () => {
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(currentUrl);
       } else {
+        // Fallback
         const textField = document.createElement("textarea");
-        textField.value = currentUrl;
+        textField.innerText = currentUrl;
         document.body.appendChild(textField);
         textField.select();
         document.execCommand("copy");
         textField.remove();
       }
       setCopied(true);
-      setToast({ message: t("linkCopied"), severity: "success" });
+      setToastOpen(true);
       setTimeout(() => setCopied(false), 3000);
-    } catch (err: unknown) {
-      console.error("[ShareButtons] copy link failed:", err instanceof Error ? err.message : String(err));
-      setToast({ message: t("copyLinkFailed"), severity: "error" });
+    } catch (err) {
+      console.error("Failed to copy link: ", err);
     }
   };
 
   const handleNativeShare = async () => {
-    if (!navigator.share) {
-      await handleCopyLink();
-      return;
-    }
-    try {
-      await navigator.share({ title: shareTitle, text: `${shareText}\n${shareTitle}`, url: currentUrl });
-      trackEvent({ name: "share", params: { method: "native", content_type: "page", item_id: currentUrl } });
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      console.error("[ShareButtons] native share failed:", err instanceof Error ? err.message : String(err));
-      await handleCopyLink();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title,
+          text: `${text}\n${title}`,
+          url: currentUrl,
+        });
+        trackEvent({ name: "share", params: { method: "native", content_type: "page", item_id: currentUrl } });
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          console.error("Error sharing:", err);
+        }
+      }
+    } else {
+      handleCopyLink();
     }
   };
 
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `📢 *${shareTitle}*\n${shareText}\n\n${t("shareWhatsappCta", { url: currentUrl })}`,
-  )}`;
-  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(
-    `📢 ${shareTitle}\n${shareText}`,
-  )}`;
-  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`;
-  const twitterUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(
-    `📢 ${shareTitle}\n${shareText}`,
+    `📢 *${title}*\n${text}\n\n👉 Check live result now: ${currentUrl}`
   )}`;
 
-  const imageModal = (
-    <LotteryImagePostModal
-      open={imageModalOpen}
-      onClose={() => setImageModalOpen(false)}
-      drawResult={drawResult}
-      lotteryInfo={lotteryInfo}
-      siteUrl={currentUrl}
-    />
-  );
+  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(
+    currentUrl
+  )}&text=${encodeURIComponent(`📢 ${title}\n${text}`)}`;
 
-  const toastBar = (
-    <Snackbar
-      open={Boolean(toast)}
-      autoHideDuration={2500}
-      onClose={() => setToast(null)}
-      anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-    >
-      <Alert severity={toast?.severity ?? "success"} sx={{ width: "100%", fontWeight: 700 }}>
-        {toast?.message}
-      </Alert>
-    </Snackbar>
-  );
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+    currentUrl
+  )}`;
+
+  const twitterUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(
+    currentUrl
+  )}&text=${encodeURIComponent(`📢 ${title}\n${text}`)}`;
 
   if (variant === "compact") {
     return (
       <>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 1, flexWrap: "wrap" }}>
-          <Tooltip title={t("shareOnWhatsapp")}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 1,
+            flexWrap: "wrap",
+          }}
+        >
+
+          {/* WhatsApp */}
+          <Tooltip title="Share on WhatsApp">
             <IconButton
               component="a"
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              sx={compactButtonSx("#25D366", "#1EBE5D")}
+              sx={{
+                bgcolor: "#25D366",
+                color: "#FFFFFF",
+                "&:hover": { bgcolor: "#1EBE5D" },
+                width: 36,
+                height: 36,
+              }}
               size="small"
-              aria-label={t("shareOnWhatsapp")}
+              aria-label="Share on WhatsApp"
             >
               <WhatsAppIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
-          <Tooltip title={t("shareOnTelegram")}>
+          {/* Telegram */}
+          <Tooltip title="Share on Telegram">
             <IconButton
               component="a"
               href={telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              sx={compactButtonSx("#229ED9", "#1B87BA")}
+              sx={{
+                bgcolor: "#229ED9",
+                color: "#FFFFFF",
+                "&:hover": { bgcolor: "#1B87BA" },
+                width: 36,
+                height: 36,
+              }}
               size="small"
-              aria-label={t("shareOnTelegram")}
+              aria-label="Share on Telegram"
             >
               <TelegramIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
+          {/* PDF Download */}
           {pdfUrl && (
-            <Tooltip title={t("downloadResultPdf")}>
+            <Tooltip title="Download Result PDF">
               <IconButton
                 component="a"
                 href={pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 download
-                sx={compactButtonSx("#DC2626", "#B91C1C")}
+                sx={{
+                  bgcolor: "#DC2626",
+                  color: "#FFFFFF",
+                  "&:hover": { bgcolor: "#B91C1C" },
+                  width: 36,
+                  height: 36,
+                }}
                 size="small"
-                aria-label={t("downloadResultPdf")}
+                aria-label="Download Result PDF"
               >
                 <PictureAsPdfIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           )}
         </Box>
-        {toastBar}
-        {imageModal}
+
+        <LotteryImagePostModal
+          open={imageModalOpen}
+          onClose={() => setImageModalOpen(false)}
+          drawResult={drawResult}
+          lotteryInfo={lotteryInfo}
+          siteUrl={currentUrl}
+        />
       </>
     );
   }
@@ -273,14 +223,20 @@ export default function ShareButtons({
             mb: 2,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-            <ShareIcon sx={{ color: "#0B3C5D", fontSize: "1.3rem", flexShrink: 0 }} />
-            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 800, color: "#111827", fontSize: "1rem" }}>
-              {t("shareSectionTitle")}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <ShareIcon sx={{ color: "#0B3C5D", fontSize: "1.3rem" }} />
+            <Typography
+              variant="subtitle1"
+              sx={{ fontWeight: 800, color: "#111827", fontSize: "1rem" }}
+            >
+              Share Today's Result With Friends & Social Media
             </Typography>
           </Box>
-          <Typography variant="caption" sx={{ color: "#6B7280", fontWeight: 600 }}>
-            {t("shareSectionHint")}
+          <Typography
+            variant="caption"
+            sx={{ color: "#6B7280", fontWeight: 600 }}
+          >
+            Click to download image or share directly
           </Typography>
         </Box>
 
@@ -288,100 +244,183 @@ export default function ShareButtons({
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "repeat(3, minmax(0, 1fr))",
-              md: "repeat(4, minmax(0, 1fr))",
-              lg: "repeat(7, minmax(0, 1fr))",
+              xs: "repeat(2, 1fr)",
+              sm: "repeat(3, 1fr)",
+              md: "repeat(4, 1fr)",
+              lg: "repeat(7, 1fr)",
             },
             gap: 1.25,
           }}
         >
-          {/* Instagram & FB post JPG generator: desktop only */}
+          {/* Instagram & FB Post JPG Generator - Desktop only */}
           <Button
             onClick={() => setImageModalOpen(true)}
             startIcon={<InstagramIcon />}
             sx={{
-              ...fullButtonSx("transparent", "transparent", "0 2px 8px rgba(221,42,123,0.3)"),
               display: { xs: "none", md: "inline-flex" },
               background: "linear-gradient(45deg, #F58529, #DD2A7B, #8134AF)",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 8px rgba(221,42,123,0.3)",
               "&:hover": {
                 background: "linear-gradient(45deg, #E0731E, #C8206C, #6E2A96)",
                 transform: "translateY(-1px)",
               },
             }}
           >
-            {t("shareInstaFbJpg")}
+            Insta & FB JPG
           </Button>
 
+          {/* WhatsApp */}
           <Button
             component="a"
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             startIcon={<WhatsAppIcon />}
-            sx={fullButtonSx("#25D366", "#1EBE5D", "0 2px 6px rgba(37,211,102,0.25)")}
+            sx={{
+              bgcolor: "#25D366",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 6px rgba(37,211,102,0.25)",
+              "&:hover": { bgcolor: "#1EBE5D" },
+            }}
           >
             WhatsApp
           </Button>
 
+          {/* Telegram */}
           <Button
             component="a"
             href={telegramUrl}
             target="_blank"
             rel="noopener noreferrer"
             startIcon={<TelegramIcon />}
-            sx={fullButtonSx("#229ED9", "#1B87BA", "0 2px 6px rgba(34,158,217,0.25)")}
+            sx={{
+              bgcolor: "#229ED9",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 6px rgba(34,158,217,0.25)",
+              "&:hover": { bgcolor: "#1B87BA" },
+            }}
           >
             Telegram
           </Button>
 
+          {/* Facebook */}
           <Button
             component="a"
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
             startIcon={<FacebookIcon />}
-            sx={fullButtonSx("#1877F2", "#0C63D4", "0 2px 6px rgba(24,119,242,0.25)")}
+            sx={{
+              bgcolor: "#1877F2",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 6px rgba(24,119,242,0.25)",
+              "&:hover": { bgcolor: "#0C63D4" },
+            }}
           >
             Facebook
           </Button>
 
+          {/* X / Twitter */}
           <Button
             component="a"
             href={twitterUrl}
             target="_blank"
             rel="noopener noreferrer"
             startIcon={<XIcon />}
-            sx={fullButtonSx("#000000", "#333333", "0 2px 6px rgba(0,0,0,0.25)")}
+            sx={{
+              bgcolor: "#000000",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
+              "&:hover": { bgcolor: "#333333" },
+            }}
           >
             X (Twitter)
           </Button>
 
+          {/* Copy Link */}
           <Button
             onClick={handleCopyLink}
             startIcon={copied ? <CheckIcon /> : <ContentCopyIcon />}
             sx={{
-              ...fullButtonSx(copied ? "#0B3C5D" : "#FFFFFF", copied ? "#0F2C59" : "#F3F4F6"),
+              bgcolor: copied ? "#0B3C5D" : "#FFFFFF",
               color: copied ? "#FFFFFF" : "#374151",
               border: "1px solid #D1D5DB",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              "&:hover": { bgcolor: copied ? "#0F2C59" : "#F3F4F6" },
             }}
           >
-            {copied ? tc("copied") : t("copyLink")}
+            {copied ? "Copied!" : "Copy Link"}
           </Button>
 
+          {/* Native Web Share */}
           <Button
             onClick={handleNativeShare}
             startIcon={<ShareIcon />}
-            sx={fullButtonSx("#0B3C5D", "#0F2C59", "0 2px 6px rgba(11,60,93,0.25)")}
+            sx={{
+              bgcolor: "#0B3C5D",
+              color: "#FFFFFF",
+              fontWeight: 800,
+              fontSize: "0.825rem",
+              textTransform: "none",
+              borderRadius: "10px",
+              py: 1,
+              boxShadow: "0 2px 6px rgba(11,60,93,0.25)",
+              "&:hover": { bgcolor: "#0F2C59" },
+            }}
           >
-            {t("moreShare")}
+            More Share
           </Button>
         </Box>
 
-        {toastBar}
+        <Snackbar
+          open={toastOpen}
+          autoHideDuration={2500}
+          onClose={() => setToastOpen(false)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        >
+          <Alert severity="success" sx={{ width: "100%", fontWeight: 700 }}>
+            Link copied to clipboard!
+          </Alert>
+        </Snackbar>
       </Box>
 
-      {imageModal}
+      <LotteryImagePostModal
+        open={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        drawResult={drawResult}
+        lotteryInfo={lotteryInfo}
+        siteUrl={currentUrl}
+      />
     </>
   );
 }

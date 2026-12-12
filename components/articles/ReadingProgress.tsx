@@ -2,15 +2,13 @@
 
 import React, { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
-import { useT } from "@/lib/i18n/client";
 
 /**
  * Thin reading-progress bar pinned to the top edge of the window. Tracks scroll through the element
  * with `targetId` (the article). Uses a ref + rAF instead of state so scrolling never
- * re-renders React. Needs the "blog" namespace (aria label).
+ * re-renders React.
  */
 export default function ReadingProgress({ targetId }: { targetId: string }) {
-  const t = useT("blog");
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -42,7 +40,7 @@ export default function ReadingProgress({ targetId }: { targetId: string }) {
   return (
     <Box
       role="progressbar"
-      aria-label={t("readingProgress")}
+      aria-label="Reading progress"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={0}
