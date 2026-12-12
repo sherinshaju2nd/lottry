@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 
+import { useLocale, useT } from "@/lib/i18n/client";
 import AiQuickAskPanel, { type QuickAskQuery, type QuickAskSection } from "@/components/AiQuickAskPanel";
 
 type CountEntry = [string, number];
@@ -22,7 +23,8 @@ export interface AnalyticsDistrictStats {
 export type AnalyticsTab = "hot-picks" | "lucky-locations";
 
 interface Props {
-  lang: "en" | "ml";
+  /** @deprecated The page locale is used; kept so existing callers still compile. */
+  lang?: string;
   /** Human label of the selected time window, e.g. "last 90 draws". */
   horizonLabel: string;
   drawsCount: number;
@@ -30,6 +32,8 @@ interface Props {
   districtStats: AnalyticsDistrictStats;
   onShowTab: (tab: AnalyticsTab) => void;
 }
+
+type AiT = ReturnType<typeof useT<"ai">>;
 
 /** Section ids set in app/analytics/page.tsx. */
 export const ANALYTICS_SECTION_IDS = {
@@ -49,6 +53,7 @@ const pct = (part: number, total: number) => (total > 0 ? `${((part / total) * 1
 const digitEntries = (map: Record<number, number>) =>
   Object.entries(map).map(([digit, count]) => ({ digit: Number(digit), count }));
 
+/** English context for the AI only (never shown). */
 const buildContext = ({ horizonLabel, drawsCount, numberStats, districtStats }: Props): string => {
   const { hot4, hot2, cold2, singleDigitMap, totalPrizesCounted } = numberStats;
   return [
@@ -66,56 +71,47 @@ const buildContext = ({ horizonLabel, drawsCount, numberStats, districtStats }: 
   ].join("\n");
 };
 
-const buildQueries = ({ drawsCount, numberStats, districtStats }: Props): QuickAskQuery[] => {
+const buildQueries = ({ drawsCount, numberStats, districtStats }: Props, t: AiT, isEnglish: boolean): QuickAskQuery[] => {
   const { hot4, hot2, cold2, singleDigitMap, totalPrizesCounted } = numberStats;
   const digits = digitEntries(singleDigitMap).sort((a, b) => b.count - a.count);
   const digitTotal = digits.reduce((sum, { count }) => sum + count, 0);
+  const times = (count: number) => t(count === 1 ? "timesOne" : "timesMany", { count });
+  const pairList = (entries: CountEntry[]) => `- ${entries.slice(0, 5).map(([n, c]) => `**${n}** (${c})`).join(", ")}`;
 
   return [
     {
       id: "hot4",
       emoji: "🔥",
-      label: { en: "Most common 4-digit endings", ml: "കൂടുതൽ വന്ന 4 അക്കങ്ങൾ" },
-      prompt: { en: "", ml: "" },
-      instant: (isMl) =>
+      label: t("qHot4"),
+      prompt: "",
+      instant: () =>
         [
-          isMl
-            ? `${drawsCount} നറുക്കെടുപ്പുകളിൽ ഏറ്റവും കൂടുതൽ വന്ന അവസാന 4 അക്കങ്ങൾ:`
-            : `Most frequent 4-digit endings across ${drawsCount} draws:`,
-          ...hot4.slice(0, 5).map(([n, c]) => `- **${n}** → ${c} ${isMl ? "തവണ" : c === 1 ? "time" : "times"}`),
-          isMl
-            ? `ആകെ ${totalPrizesCounted} സമ്മാന നമ്പറുകൾ പരിശോധിച്ചു.`
-            : `Out of ${totalPrizesCounted} prize numbers counted.`,
+          t("hot4Intro", { count: drawsCount }),
+          ...hot4.slice(0, 5).map(([n, c]) => `- **${n}** → ${times(c)}`),
+          t("prizeNumbersCounted", { count: totalPrizesCounted }),
         ].join("\n"),
     },
     {
       id: "pairs",
       emoji: "🔢",
-      label: { en: "Hot & cold 2-digit pairs", ml: "2 അക്ക ജോഡികൾ" },
-      prompt: { en: "", ml: "" },
-      instant: (isMl) =>
-        [
-          isMl ? "**കൂടുതൽ വന്നവ:**" : "**Most frequent:**",
-          `- ${hot2.slice(0, 5).map(([n, c]) => `**${n}** (${c})`).join(", ")}`,
-          isMl ? "**കുറവ് വന്നവ:**" : "**Least frequent:**",
-          `- ${cold2.slice(0, 5).map(([n, c]) => `**${n}** (${c})`).join(", ")}`,
-        ].join("\n"),
+      label: t("qPairs"),
+      prompt: "",
+      instant: () =>
+        [`**${t("mostFrequent")}**`, pairList(hot2), `**${t("leastFrequent")}**`, pairList(cold2)].join("\n"),
     },
     {
       id: "last-digit",
       emoji: "📊",
-      label: { en: "Last-digit (0–9) spread", ml: "അവസാന അക്കം (0–9)" },
-      prompt: { en: "", ml: "" },
-      instant: (isMl) => {
-        const top = digits[0];
+      label: t("qLastDigit"),
+      prompt: "",
+      instant: () => {
+        const [top] = digits;
         const bottom = digits.at(-1);
         return [
-          isMl ? `${digitTotal} അവസാന അക്കങ്ങളുടെ വിതരണം:` : `Spread of ${digitTotal} last digits:`,
-          top ? `- ${isMl ? "ഏറ്റവും കൂടുതൽ" : "Most"}: **${top.digit}** → ${top.count} (${pct(top.count, digitTotal)})` : "",
-          bottom ? `- ${isMl ? "ഏറ്റവും കുറവ്" : "Least"}: **${bottom.digit}** → ${bottom.count} (${pct(bottom.count, digitTotal)})` : "",
-          isMl
-            ? "- തികച്ചും ക്രമരഹിതമെങ്കിൽ ഓരോ അക്കവും ഏകദേശം 10% വരും."
-            : "- With purely random draws each digit lands near 10%.",
+          t("lastDigitIntro", { count: digitTotal }),
+          top ? `- ${t("most")}: **${top.digit}** → ${top.count} (${pct(top.count, digitTotal)})` : "",
+          bottom ? `- ${t("least")}: **${bottom.digit}** → ${bottom.count} (${pct(bottom.count, digitTotal)})` : "",
+          `- ${t("randomNote")}`,
         ]
           .filter(Boolean)
           .join("\n");
@@ -124,84 +120,73 @@ const buildQueries = ({ drawsCount, numberStats, districtStats }: Props): QuickA
     {
       id: "districts",
       emoji: "📍",
-      label: { en: "Top winning districts", ml: "കൂടുതൽ ജയിച്ച ജില്ലകൾ" },
-      prompt: { en: "", ml: "" },
-      instant: (isMl) => {
+      label: t("qDistricts"),
+      prompt: "",
+      instant: () => {
         const top = districtStats.ranked.filter((d) => d.count > 0).slice(0, 3);
-        if (top.length === 0) return isMl ? "ഈ കാലയളവിൽ ജില്ലാ വിവരങ്ങൾ ലഭ്യമല്ല." : "No district data in this time window.";
+        if (top.length === 0) return t("noDistrictData");
         return [
-          isMl
-            ? `${districtStats.totalJackpotDraws} ഒന്നാം സമ്മാനങ്ങളിൽ:`
-            : `Out of ${districtStats.totalJackpotDraws} 1st prizes with a location:`,
+          t("districtIntro", { count: districtStats.totalJackpotDraws }),
           ...top.map((d, i) => `${i + 1}. **${d.name}** → ${d.count} (${pct(d.count, districtStats.totalJackpotDraws)})`),
-          isMl
-            ? "കൂടുതൽ ടിക്കറ്റ് വിൽക്കുന്ന ജില്ലകളിൽ കൂടുതൽ വിജയികൾ ഉണ്ടാകുന്നത് സ്വാഭാവികം."
-            : "Districts that sell more tickets naturally produce more winners.",
+          t("districtNote"),
         ].join("\n");
       },
     },
     {
       id: "summary",
       emoji: "📝",
-      label: { en: "3-line summary", ml: "3 വരി സംഗ്രഹം" },
-      prompt: { en: "Summarize these statistics in 3 short lines.", ml: "ഈ സ്ഥിതിവിവരക്കണക്കുകൾ 3 ചെറിയ വരികളിൽ സംഗ്രഹിക്കൂ." },
+      label: t("qSummary"),
+      prompt: "Summarize these statistics in 3 short lines.",
     },
     {
       id: "random",
       emoji: "📈",
-      label: { en: "Is any digit unusual?", ml: "എന്തെങ്കിലും അസാധാരണമുണ്ടോ?" },
-      prompt: {
-        en: "Looking at the last-digit counts and endings, is anything unusually frequent, or is it within normal random variation? Explain simply.",
-        ml: "അവസാന അക്കങ്ങളിലും എൻഡിങ്ങുകളിലും എന്തെങ്കിലും അസാധാരണമായി കൂടുതലാണോ, അതോ സാധാരണ ക്രമരഹിത വ്യതിയാനമാണോ? ലളിതമായി വിശദീകരിക്കൂ.",
-      },
+      label: t("qUnusual"),
+      prompt:
+        "Looking at the last-digit counts and endings, is anything unusually frequent, or is it within normal random variation? Explain simply.",
     },
     {
       id: "odds",
       emoji: "🎲",
-      label: { en: "Do past numbers change my odds?", ml: "മുൻ ഫലങ്ങൾ സാധ്യത മാറ്റുമോ?" },
-      prompt: {
-        en: "Do these past frequencies change my chances of winning the next draw? Explain honestly with the odds of matching a 4-digit ending.",
-        ml: "ഈ മുൻകാല ആവൃത്തികൾ അടുത്ത നറുക്കെടുപ്പിൽ ജയിക്കാനുള്ള സാധ്യത മാറ്റുമോ? 4 അക്ക എൻഡിങ് ഒത്തുവരാനുള്ള സാധ്യതയോടെ സത്യസന്ധമായി വിശദീകരിക്കൂ.",
-      },
+      label: t("qOdds"),
+      prompt:
+        "Do these past frequencies change my chances of winning the next draw? Explain honestly with the odds of matching a 4-digit ending.",
     },
     {
       id: "translate",
       emoji: "🗣️",
-      label: { en: "Explain in Malayalam", ml: "Explain in English" },
-      prompt: {
-        en: "Explain the key points of these statistics in simple Malayalam.",
-        ml: "Explain the key points of these statistics in simple English.",
-      },
+      label: t("qTranslate"),
+      // English pages offer Malayalam; every other language offers English.
+      prompt: `Explain the key points of these statistics in simple ${isEnglish ? "Malayalam" : "English"}.`,
+      answerIn: isEnglish ? "Malayalam" : "English",
     },
   ];
 };
 
 /** Default questions + section navigator for the /analytics statistics page. */
 export default function AnalyticsAiQuickAsk(props: Props) {
-  const { lang, onShowTab } = props;
+  const { onShowTab } = props;
+  const t = useT("ai");
+  const isEnglish = useLocale() === "en";
   const context = useMemo(() => buildContext(props), [props]);
-  const queries = useMemo(() => buildQueries(props), [props]);
+  const queries = useMemo(() => buildQueries(props, t, isEnglish), [props, t, isEnglish]);
 
   const sections = useMemo<QuickAskSection[]>(() => {
     const onTrends = () => onShowTab("hot-picks");
     return [
-      { id: ANALYTICS_SECTION_IDS.explorer, emoji: "🔍", label: { en: "Number explorer", ml: "നമ്പർ പരിശോധന" }, beforeJump: onTrends },
-      { id: ANALYTICS_SECTION_IDS.hot4, emoji: "🔥", label: { en: "Hot 4-digit endings", ml: "4 അക്ക എൻഡിങ്" }, beforeJump: onTrends },
-      { id: ANALYTICS_SECTION_IDS.pairs, emoji: "🔢", label: { en: "2-digit pairs", ml: "2 അക്ക ജോഡി" }, beforeJump: onTrends },
-      { id: ANALYTICS_SECTION_IDS.lastDigit, emoji: "📊", label: { en: "Last-digit chart", ml: "അവസാന അക്ക ചാർട്ട്" }, beforeJump: onTrends },
-      { id: ANALYTICS_SECTION_IDS.districts, emoji: "📍", label: { en: "District leaderboard", ml: "ജില്ലാ പട്ടിക" }, beforeJump: () => onShowTab("lucky-locations") },
+      { id: ANALYTICS_SECTION_IDS.explorer, emoji: "🔍", label: t("secExplorer"), beforeJump: onTrends },
+      { id: ANALYTICS_SECTION_IDS.hot4, emoji: "🔥", label: t("secHot4"), beforeJump: onTrends },
+      { id: ANALYTICS_SECTION_IDS.pairs, emoji: "🔢", label: t("secPairs"), beforeJump: onTrends },
+      { id: ANALYTICS_SECTION_IDS.lastDigit, emoji: "📊", label: t("secLastDigit"), beforeJump: onTrends },
+      { id: ANALYTICS_SECTION_IDS.districts, emoji: "📍", label: t("secDistricts"), beforeJump: () => onShowTab("lucky-locations") },
     ];
-  }, [onShowTab]);
+  }, [onShowTab, t]);
 
   return (
     <AiQuickAskPanel
       id="analytics-quick-ask"
-      lang={lang}
-      title={{ en: "Ask about these statistics", ml: "ഈ കണക്കുകളെക്കുറിച്ച് ചോദിക്കൂ" }}
-      subtitle={{
-        en: "Tap a question. ⚡ ones answer instantly from this page; the rest stream from Gemini in about a second.",
-        ml: "ഒരു ചോദ്യം ടാപ്പ് ചെയ്യൂ. ⚡ ഉള്ളവ ഈ പേജിൽ നിന്ന് ഉടൻ ഉത്തരം നൽകും; മറ്റുള്ളവ AI തത്സമയം എഴുതും.",
-      }}
+      title={t("statsTitle")}
+      subtitle={t("statsSubtitle")}
       context={context}
       queries={queries}
       sections={sections}

@@ -9,9 +9,12 @@ import CloseIcon from "@mui/icons-material/Close";
 import IosShareIcon from "@mui/icons-material/IosShare";
 import AddBoxOutlinedIcon from "@mui/icons-material/AddBoxOutlined";
 import { AppleIcon } from "./DownloadAppModal";
+import { useT } from "@/lib/i18n/client";
 
 export default function IosInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
+  const t = useT("footer");
+  const tn = useT("nav");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -46,7 +49,9 @@ export default function IosInstallPrompt() {
     setShowPrompt(false);
     try {
       localStorage.setItem("ios_pwa_dismissed_time", Date.now().toString());
-    } catch {}
+    } catch (err: unknown) {
+      console.warn("[IosInstallPrompt] could not save the dismissal:", err instanceof Error ? err.message : String(err));
+    }
   };
 
   const handleOpenGuide = () => {
@@ -85,7 +90,7 @@ export default function IosInstallPrompt() {
       <Box
         component="img"
         src="/logo-round-192.png"
-        alt="Kerala Lottery Logo"
+        alt={tn("logoAlt")}
         sx={{
           width: 44,
           height: 44,
@@ -104,10 +109,10 @@ export default function IosInstallPrompt() {
               fontWeight: 800,
               fontSize: "0.85rem",
               color: "#FFFFFF",
-              lineHeight: 1.2,
+              lineHeight: 1.35,
             }}
           >
-            Install on iPhone / iPad
+            {t("iosTitle")}
           </Typography>
           <Box sx={{ color: "#38BDF8", display: "inline-flex" }}>
             <AppleIcon size={14} />
@@ -119,11 +124,11 @@ export default function IosInstallPrompt() {
             display: "block",
             color: "#94A3B8",
             fontSize: "0.725rem",
-            lineHeight: 1.3,
+            lineHeight: 1.45,
             mt: 0.25,
           }}
         >
-          Tap Share <IosShareIcon sx={{ fontSize: 11, verticalAlign: "middle", color: "#38BDF8" }} /> then &quot;Add to Home Screen&quot; <AddBoxOutlinedIcon sx={{ fontSize: 11, verticalAlign: "middle", color: "#10B981" }} />
+          {t("iosTapShare")} <IosShareIcon sx={{ fontSize: 11, verticalAlign: "middle", color: "#38BDF8" }} /> {t("iosThenAdd")} <AddBoxOutlinedIcon sx={{ fontSize: 11, verticalAlign: "middle", color: "#10B981" }} />
         </Typography>
       </Box>
 
@@ -141,16 +146,20 @@ export default function IosInstallPrompt() {
           px: 1.5,
           borderRadius: "10px",
           textTransform: "none",
-          whiteSpace: "nowrap",
+          // Translated label: may wrap to two short lines instead of squeezing the text column.
+          flexShrink: 0,
+          maxWidth: 120,
+          lineHeight: 1.25,
           "&:hover": { bgcolor: "#059669" },
         }}
       >
-        How to Install
+        {t("iosHowTo")}
       </Button>
 
       {/* Dismiss Button */}
       <IconButton
         onClick={handleDismiss}
+        aria-label={t("iosDismiss")}
         size="small"
         sx={{
           color: "#94A3B8",

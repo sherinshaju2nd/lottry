@@ -20,6 +20,30 @@ export const GA_MEASUREMENT_IDS = [
 /** Primary ID used to load gtag.js. */
 export const GA_MEASUREMENT_ID = GA_MEASUREMENT_IDS[0] ?? DEFAULT_GA_MEASUREMENT_ID;
 
+/** EEA + UK + Switzerland: regions where Google requires consent before ad/analytics cookies. */
+const CONSENT_REGIONS = [
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV",
+  "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "CH",
+];
+
+/**
+ * Google Consent Mode v2 defaults. Must run before gtag.js, GTM and adsbygoogle.js: storage is
+ * denied in CONSENT_REGIONS until Google's certified CMP (AdSense → Privacy & messaging) updates
+ * it; everywhere else Google's normal defaults apply. Matches the privacy policy's EEA section.
+ */
+export const getConsentDefaultsScript = (): string => `
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  region: ${JSON.stringify(CONSENT_REGIONS)},
+  wait_for_update: 500
+});
+`;
+
 /** Inline bootstrap for gtag.js — configures every measurement ID once. */
 export const getGtagInitScript = (): string => `
 window.dataLayer = window.dataLayer || [];

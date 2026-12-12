@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import type { BlogRenderContext } from "@/data/blogs";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+
+/** Data an article body renders with, plus the page language (each body holds its own translations). */
+export type BlogBodyContext = BlogRenderContext & { locale: Locale };
 import AgentCommissionGuideContent from "./AgentCommissionGuideContent";
 import BankSurrenderGuideContent from "./BankSurrenderGuideContent";
 import ClaimDocumentsGuideContent from "./ClaimDocumentsGuideContent";
@@ -15,35 +19,42 @@ import DrawScheduleGuideContent from "./DrawScheduleGuideContent";
 import DigitalPlatformsGuideContent from "./DigitalPlatformsGuideContent";
 import ResponsibleSharingGuideContent from "./ResponsibleSharingGuideContent";
 import BumperDrawsGuideContent from "./BumperDrawsGuideContent";
+import HistoricalRecordsGuideContent from "./HistoricalRecordsGuideContent";
+import TicketPrintingGuideContent from "./TicketPrintingGuideContent";
+import InformationSharingGuideContent from "./InformationSharingGuideContent";
 
 /** Maps a blog slug (from data/blogs.ts) to its article body. */
-const BLOG_CONTENT: Record<string, (ctx: BlogRenderContext) => ReactNode> = {
-  "how-kerala-lottery-draw-dates-are-decided": () => <DrawScheduleGuideContent />,
-  "how-digital-platforms-help-access-lottery-information": () => <DigitalPlatformsGuideContent />,
-  "responsible-online-lottery-information-sharing": () => <ResponsibleSharingGuideContent />,
-  "why-kerala-lottery-bumper-draws-attract-attention": () => <BumperDrawsGuideContent />,
-  "kerala-lottery-agent-commission-on-winning-tickets": () => <AgentCommissionGuideContent />,
-  "kerala-lottery-social-impact-karunya-benevolent-fund": () => <SocialImpactGuideContent />,
-  "minimum-age-to-buy-kerala-lottery-ticket": () => <MinimumAgeGuideContent />,
-  "kerala-lottery-tax-deduction-on-winnings": () => <LotteryTaxGuideContent />,
-  "how-to-claim-kerala-lottery-prize": () => <ClaimPrizeGuideContent />,
-  "pooja-bumper-lottery-2026": ({ draw }) => <PoojaBumper2026GuideContent draw={draw} />,
-  "what-happens-if-you-lose-kerala-lottery-ticket": () => <LostTicketGuideContent />,
-  "how-to-find-fake-kerala-lottery-tickets": ({ recentDraws }) => <FakeTicketGuideContent recentDraws={recentDraws} />,
-  "documents-required-to-claim-kerala-lottery-prize": ({ recentDraws }) => (
-    <ClaimDocumentsGuideContent recentDraws={recentDraws} />
+const BLOG_CONTENT: Record<string, (ctx: BlogBodyContext) => ReactNode> = {
+  "importance-of-responsible-lottery-information-sharing": ({ locale }) => <InformationSharingGuideContent locale={locale} />,
+  "why-government-lottery-tickets-follow-standardised-printing": ({ locale }) => <TicketPrintingGuideContent locale={locale} />,
+  "how-historical-kerala-lottery-records-are-preserved": ({ locale }) => <HistoricalRecordsGuideContent locale={locale} />,
+  "how-kerala-lottery-draw-dates-are-decided": ({ locale }) => <DrawScheduleGuideContent locale={locale} />,
+  "how-digital-platforms-help-access-lottery-information": ({ locale }) => <DigitalPlatformsGuideContent locale={locale} />,
+  "responsible-online-lottery-information-sharing": ({ locale }) => <ResponsibleSharingGuideContent locale={locale} />,
+  "why-kerala-lottery-bumper-draws-attract-attention": ({ locale }) => <BumperDrawsGuideContent locale={locale} />,
+  "kerala-lottery-agent-commission-on-winning-tickets": ({ locale }) => <AgentCommissionGuideContent locale={locale} />,
+  "kerala-lottery-social-impact-karunya-benevolent-fund": ({ locale }) => <SocialImpactGuideContent locale={locale} />,
+  "minimum-age-to-buy-kerala-lottery-ticket": ({ locale }) => <MinimumAgeGuideContent locale={locale} />,
+  "kerala-lottery-tax-deduction-on-winnings": ({ locale }) => <LotteryTaxGuideContent locale={locale} />,
+  "how-to-claim-kerala-lottery-prize": ({ locale }) => <ClaimPrizeGuideContent locale={locale} />,
+  "pooja-bumper-lottery-2026": ({ draw, locale }) => <PoojaBumper2026GuideContent draw={draw} locale={locale} />,
+  "what-happens-if-you-lose-kerala-lottery-ticket": ({ locale }) => <LostTicketGuideContent locale={locale} />,
+  "how-to-find-fake-kerala-lottery-tickets": ({ recentDraws, locale }) => <FakeTicketGuideContent recentDraws={recentDraws} locale={locale} />,
+  "documents-required-to-claim-kerala-lottery-prize": ({ recentDraws, locale }) => (
+    <ClaimDocumentsGuideContent recentDraws={recentDraws} locale={locale} />
   ),
-  "surrender-kerala-lottery-winning-ticket-through-bank": ({ recentDraws }) => (
-    <BankSurrenderGuideContent recentDraws={recentDraws} />
+  "surrender-kerala-lottery-winning-ticket-through-bank": ({ recentDraws, locale }) => (
+    <BankSurrenderGuideContent recentDraws={recentDraws} locale={locale} />
   ),
-  "why-online-kerala-lottery-ticket-sales-are-illegal": ({ recentDraws }) => (
-    <OnlineSalesIllegalGuideContent recentDraws={recentDraws} />
+  "why-online-kerala-lottery-ticket-sales-are-illegal": ({ recentDraws, locale }) => (
+    <OnlineSalesIllegalGuideContent recentDraws={recentDraws} locale={locale} />
   ),
 };
 
+/** Article body in the page language. Render it on the server and pass it to the client layout. */
 export const renderBlogContent = (
   slug: string,
-  ctx: BlogRenderContext = { draw: null, recentDraws: [] },
+  ctx: BlogBodyContext = { draw: null, recentDraws: [], locale: DEFAULT_LOCALE },
 ): ReactNode => {
   const render = BLOG_CONTENT[slug];
   if (!render) {

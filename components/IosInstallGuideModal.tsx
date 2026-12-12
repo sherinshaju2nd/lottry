@@ -23,6 +23,9 @@ import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 
+import { useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { renderInlineBold } from "./AiFormattedText";
 import { AppleIcon } from "./DownloadAppModal";
 
 interface IosInstallGuideModalProps {
@@ -30,10 +33,29 @@ interface IosInstallGuideModalProps {
   onClose?: () => void;
 }
 
+interface GuideStep {
+  title: MessageKey<"ai">;
+  text: MessageKey<"ai">;
+  color: string;
+  icon: React.ReactElement;
+}
+
+const STEPS: GuideStep[] = [
+  { title: "iosStep1Title", text: "iosStep1Text", color: "56, 189, 248", icon: <IosShareIcon sx={{ fontSize: 16, color: "#38BDF8" }} /> },
+  { title: "iosStep2Title", text: "iosStep2Text", color: "129, 140, 248", icon: <AddBoxOutlinedIcon sx={{ fontSize: 16, color: "#818CF8" }} /> },
+  { title: "iosStep3Title", text: "iosStep3Text", color: "52, 211, 153", icon: <CheckCircleIcon sx={{ fontSize: 16, color: "#34D399" }} /> },
+];
+
+const FEATURES: MessageKey<"ai">[] = ["installLiveSync", "iosFullScreen", "installNoStorage"];
+
+const videoButtonSx = { color: "#FFFFFF", p: 0.4, "&:hover": { bgcolor: "rgba(255, 255, 255, 0.2)" } } as const;
+
 export default function IosInstallGuideModal({
   open: controlledOpen,
   onClose: controlledOnClose,
 }: IosInstallGuideModalProps) {
+  const t = useT("ai");
+  const tc = useT("common");
   const [internalOpen, setInternalOpen] = useState(false);
 
   // Video Player state
@@ -42,7 +64,7 @@ export default function IosInstallGuideModal({
   const [isMuted, setIsMuted] = useState<boolean>(true);
 
   // Allow both controlled prop and global event bus
-  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const isOpen = controlledOpen ?? internalOpen;
 
   const handleClose = () => {
     if (controlledOnClose) {
@@ -53,41 +75,44 @@ export default function IosInstallGuideModal({
   };
 
   useEffect(() => {
-    const handleOpenEvent = () => {
-      setInternalOpen(true);
-    };
-
+    const handleOpenEvent = () => setInternalOpen(true);
     window.addEventListener("open-ios-install-guide", handleOpenEvent);
-    return () => {
-      window.removeEventListener("open-ios-install-guide", handleOpenEvent);
-    };
+    return () => window.removeEventListener("open-ios-install-guide", handleOpenEvent);
   }, []);
 
+  const playVideo = async (video: HTMLVideoElement) => {
+    try {
+      await video.play();
+      setIsPlaying(true);
+    } catch (err: unknown) {
+      console.warn("[IosInstallGuideModal] video play failed:", err instanceof Error ? err.message : String(err));
+      setIsPlaying(false);
+    }
+  };
+
   const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-        setIsPlaying(false);
-      } else {
-        videoRef.current.play();
-        setIsPlaying(true);
-      }
+    const video = videoRef.current;
+    if (!video) return;
+    if (isPlaying) {
+      video.pause();
+      setIsPlaying(false);
+    } else {
+      void playVideo(video);
     }
   };
 
   const restartVideo = () => {
-    if (videoRef.current) {
-      videoRef.current.currentTime = 0;
-      videoRef.current.play();
-      setIsPlaying(true);
-    }
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = 0;
+    void playVideo(video);
   };
 
   const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !videoRef.current.muted;
-      setIsMuted(videoRef.current.muted);
-    }
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    setIsMuted(video.muted);
   };
 
   return (
@@ -100,7 +125,9 @@ export default function IosInstallGuideModal({
         paper: {
           sx: {
             borderRadius: { xs: "24px", sm: "28px" },
-            p: { xs: 2.5, sm: 3.5 },
+            p: { xs: 2, sm: 3.5 },
+            m: { xs: 1.5, sm: 4 },
+            width: { xs: "calc(100% - 24px)", sm: "calc(100% - 64px)" },
             background: "linear-gradient(160deg, #090D16 0%, #0F172A 100%)",
             color: "#FFFFFF",
             border: "1px solid rgba(255, 255, 255, 0.12)",
@@ -142,6 +169,7 @@ export default function IosInstallGuideModal({
       <IconButton
         onClick={handleClose}
         size="small"
+        aria-label={tc("close")}
         sx={{
           position: "absolute",
           right: 16,
@@ -158,7 +186,7 @@ export default function IosInstallGuideModal({
 
       <DialogContent sx={{ p: { xs: 0.5, sm: 1 }, zIndex: 1 }}>
         {/* Header with App Title & Badges */}
-        <Box sx={{ textAlign: "center", mb: 3 }}>
+        <Box sx={{ textAlign: "center", mb: 3, px: { xs: 3, sm: 4 } }}>
           <Box sx={{ display: "flex", justifyContent: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
             <Chip
               icon={<AppleIcon size={16} />}
@@ -174,29 +202,35 @@ export default function IosInstallGuideModal({
             />
             <Chip
               icon={<ShieldOutlinedIcon sx={{ "&&": { color: "#34D399", fontSize: 14 } }} />}
-              label="0 MB Storage • 1-Tap Access"
+              label={t("iosBadge")}
               size="small"
               sx={{
+                height: "auto",
+                minHeight: 24,
+                maxWidth: "100%",
                 bgcolor: "rgba(52, 211, 153, 0.1)",
                 color: "#A7F3D0",
                 fontWeight: 700,
                 fontSize: "0.75rem",
                 border: "1px solid rgba(52, 211, 153, 0.2)",
+                "& .MuiChip-label": { whiteSpace: "normal", py: 0.3 },
               }}
             />
           </Box>
 
           <Typography
             variant="h4"
+            component="h2"
             sx={{
               fontWeight: 900,
-              fontSize: { xs: "1.4rem", sm: "1.8rem" },
+              fontSize: { xs: "1.3rem", sm: "1.8rem" },
               letterSpacing: "-0.02em",
+              lineHeight: 1.3,
               color: "#FFFFFF",
               mb: 0.5,
             }}
           >
-            How to Install on iPhone / iPad
+            {t("iosTitle")}
           </Typography>
 
           <Typography
@@ -208,7 +242,7 @@ export default function IosInstallGuideModal({
               mx: "auto",
             }}
           >
-            Watch the video or follow the 3 quick steps below in <strong>Safari</strong> to add the app icon to your home screen.
+            {renderInlineBold(t("iosIntro"))}
           </Typography>
         </Box>
 
@@ -216,172 +250,80 @@ export default function IosInstallGuideModal({
         <Grid container spacing={3} sx={{ alignItems: "center", mb: 3 }}>
           {/* Left Column: 3 Step Cards */}
           <Grid size={{ xs: 12, md: 7 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-              {/* Step 1 */}
-              <Box
-                sx={{
-                  bgcolor: "rgba(255, 255, 255, 0.04)",
-                  borderRadius: "16px",
-                  p: 2,
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 1.8,
-                  transition: "all 0.2s ease",
-                  "&:hover": {
-                    bgcolor: "rgba(255, 255, 255, 0.07)",
-                    borderColor: "rgba(56, 189, 248, 0.4)",
-                  },
-                }}
-              >
+            <Box component="ol" sx={{ display: "flex", flexDirection: "column", gap: 1.5, m: 0, p: 0, listStyle: "none" }}>
+              {STEPS.map((step, idx) => (
                 <Box
+                  component="li"
+                  key={step.title}
                   sx={{
-                    bgcolor: "rgba(56, 189, 248, 0.15)",
-                    border: "1px solid rgba(56, 189, 248, 0.3)",
-                    color: "#38BDF8",
-                    width: 34,
-                    height: 34,
-                    borderRadius: "10px",
+                    bgcolor: "rgba(255, 255, 255, 0.04)",
+                    borderRadius: "16px",
+                    p: 2,
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 900,
-                    fontSize: "0.95rem",
-                    flexShrink: 0,
+                    alignItems: "flex-start",
+                    gap: 1.8,
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      bgcolor: "rgba(255, 255, 255, 0.07)",
+                      borderColor: `rgba(${step.color}, 0.4)`,
+                    },
                   }}
                 >
-                  1
-                </Box>
-                <Box sx={{ flex: 1 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.925rem" }}>
-                      Tap Share (📤) in Safari
-                    </Typography>
-                    <IosShareIcon sx={{ fontSize: 16, color: "#38BDF8" }} />
+                  <Box
+                    aria-hidden
+                    sx={{
+                      bgcolor: `rgba(${step.color}, 0.15)`,
+                      border: `1px solid rgba(${step.color}, 0.3)`,
+                      color: `rgb(${step.color})`,
+                      width: 34,
+                      height: 34,
+                      borderRadius: "10px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 900,
+                      fontSize: "0.95rem",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {idx + 1}
                   </Box>
-                  <Typography variant="body2" sx={{ color: "#94A3B8", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                    Open in Safari and tap the <strong>Share</strong> button (📤) in the bottom bar.
-                  </Typography>
-                </Box>
-              </Box>
-
-              {/* Step 2 */}
-              <Box
-                sx={{
-                  bgcolor: "rgba(255, 255, 255, 0.04)",
-                  borderRadius: "16px",
-                  p: 2,
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 1.8,
-                  transition: "all 0.2s ease",
-                  "&:hover": {
-                    bgcolor: "rgba(255, 255, 255, 0.07)",
-                    borderColor: "rgba(129, 140, 248, 0.4)",
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    bgcolor: "rgba(129, 140, 248, 0.15)",
-                    border: "1px solid rgba(129, 140, 248, 0.3)",
-                    color: "#818CF8",
-                    width: 34,
-                    height: 34,
-                    borderRadius: "10px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 900,
-                    fontSize: "0.95rem",
-                    flexShrink: 0,
-                  }}
-                >
-                  2
-                </Box>
-                <Box sx={{ flex: 1 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.925rem" }}>
-                      Select &quot;Add to Home Screen&quot;
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
+                      <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.925rem", lineHeight: 1.35 }}>
+                        {t(step.title)}
+                      </Typography>
+                      <Box sx={{ display: "inline-flex", flexShrink: 0 }}>{step.icon}</Box>
+                    </Box>
+                    <Typography variant="body2" sx={{ color: "#94A3B8", fontSize: "0.825rem", lineHeight: 1.5 }}>
+                      {renderInlineBold(t(step.text), "#E2E8F0")}
                     </Typography>
-                    <AddBoxOutlinedIcon sx={{ fontSize: 16, color: "#818CF8" }} />
                   </Box>
-                  <Typography variant="body2" sx={{ color: "#94A3B8", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                    Scroll down and tap <strong>&quot;Add to Home Screen&quot; (ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക)</strong>.
-                  </Typography>
                 </Box>
-              </Box>
-
-              {/* Step 3 */}
-              <Box
-                sx={{
-                  bgcolor: "rgba(255, 255, 255, 0.04)",
-                  borderRadius: "16px",
-                  p: 2,
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 1.8,
-                  transition: "all 0.2s ease",
-                  "&:hover": {
-                    bgcolor: "rgba(255, 255, 255, 0.07)",
-                    borderColor: "rgba(52, 211, 153, 0.4)",
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    bgcolor: "rgba(52, 211, 153, 0.15)",
-                    border: "1px solid rgba(52, 211, 153, 0.3)",
-                    color: "#34D399",
-                    width: 34,
-                    height: 34,
-                    borderRadius: "10px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 900,
-                    fontSize: "0.95rem",
-                    flexShrink: 0,
-                  }}
-                >
-                  3
-                </Box>
-                <Box sx={{ flex: 1 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#FFFFFF", fontSize: "0.925rem" }}>
-                      Tap &quot;Add&quot; in Top-Right
-                    </Typography>
-                    <CheckCircleIcon sx={{ fontSize: 16, color: "#34D399" }} />
-                  </Box>
-                  <Typography variant="body2" sx={{ color: "#94A3B8", fontSize: "0.825rem", lineHeight: 1.5 }}>
-                    Tap <strong>&quot;Add&quot;</strong> in the top-right corner. The app icon appears instantly on your iPhone!
-                  </Typography>
-                </Box>
-              </Box>
+              ))}
             </Box>
 
             {/* Micro Feature Highlights */}
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
-              <Chip
-                icon={<CheckCircleIcon sx={{ "&&": { color: "#38BDF8", fontSize: 14 } }} />}
-                label="Instant 3 PM Live Sync"
-                size="small"
-                sx={{ bgcolor: "rgba(255, 255, 255, 0.05)", color: "#E2E8F0", fontSize: "0.75rem", fontWeight: 700 }}
-              />
-              <Chip
-                icon={<CheckCircleIcon sx={{ "&&": { color: "#38BDF8", fontSize: 14 } }} />}
-                label="Full-Screen Web App"
-                size="small"
-                sx={{ bgcolor: "rgba(255, 255, 255, 0.05)", color: "#E2E8F0", fontSize: "0.75rem", fontWeight: 700 }}
-              />
-              <Chip
-                icon={<CheckCircleIcon sx={{ "&&": { color: "#38BDF8", fontSize: 14 } }} />}
-                label="0 MB Storage Used"
-                size="small"
-                sx={{ bgcolor: "rgba(255, 255, 255, 0.05)", color: "#E2E8F0", fontSize: "0.75rem", fontWeight: 700 }}
-              />
+              {FEATURES.map((key) => (
+                <Chip
+                  key={key}
+                  icon={<CheckCircleIcon sx={{ "&&": { color: "#38BDF8", fontSize: 14 } }} />}
+                  label={t(key)}
+                  size="small"
+                  sx={{
+                    height: "auto",
+                    minHeight: 24,
+                    maxWidth: "100%",
+                    bgcolor: "rgba(255, 255, 255, 0.05)",
+                    color: "#E2E8F0",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    "& .MuiChip-label": { whiteSpace: "normal", py: 0.3 },
+                  }}
+                />
+              ))}
             </Box>
           </Grid>
 
@@ -391,6 +333,7 @@ export default function IosInstallGuideModal({
               <Box
                 sx={{
                   width: { xs: 220, sm: 240 },
+                  maxWidth: "100%",
                   borderRadius: "36px",
                   p: "8px",
                   bgcolor: "#1E293B",
@@ -459,32 +402,20 @@ export default function IosInstallGuideModal({
                       zIndex: 5,
                     }}
                   >
-                    <Tooltip title={isPlaying ? "Pause" : "Play"}>
-                      <IconButton
-                        size="small"
-                        onClick={togglePlay}
-                        sx={{ color: "#FFFFFF", p: 0.4, "&:hover": { bgcolor: "rgba(255, 255, 255, 0.2)" } }}
-                      >
+                    <Tooltip title={isPlaying ? t("videoPause") : t("videoPlay")}>
+                      <IconButton size="small" onClick={togglePlay} aria-label={isPlaying ? t("videoPause") : t("videoPlay")} sx={videoButtonSx}>
                         {isPlaying ? <PauseIcon sx={{ fontSize: 14 }} /> : <PlayArrowIcon sx={{ fontSize: 14 }} />}
                       </IconButton>
                     </Tooltip>
 
-                    <Tooltip title="Replay">
-                      <IconButton
-                        size="small"
-                        onClick={restartVideo}
-                        sx={{ color: "#FFFFFF", p: 0.4, "&:hover": { bgcolor: "rgba(255, 255, 255, 0.2)" } }}
-                      >
+                    <Tooltip title={t("videoReplay")}>
+                      <IconButton size="small" onClick={restartVideo} aria-label={t("videoReplay")} sx={videoButtonSx}>
                         <ReplayIcon sx={{ fontSize: 14 }} />
                       </IconButton>
                     </Tooltip>
 
-                    <Tooltip title={isMuted ? "Unmute" : "Mute"}>
-                      <IconButton
-                        size="small"
-                        onClick={toggleMute}
-                        sx={{ color: "#FFFFFF", p: 0.4, "&:hover": { bgcolor: "rgba(255, 255, 255, 0.2)" } }}
-                      >
+                    <Tooltip title={isMuted ? t("videoUnmute") : t("videoMute")}>
+                      <IconButton size="small" onClick={toggleMute} aria-label={isMuted ? t("videoUnmute") : t("videoMute")} sx={videoButtonSx}>
                         {isMuted ? <VolumeOffIcon sx={{ fontSize: 14 }} /> : <VolumeUpIcon sx={{ fontSize: 14 }} />}
                       </IconButton>
                     </Tooltip>
@@ -501,9 +432,10 @@ export default function IosInstallGuideModal({
                   fontSize: "0.7rem",
                   letterSpacing: "0.04em",
                   textTransform: "uppercase",
+                  textAlign: "center",
                 }}
               >
-                ▶ 3-Step Visual Video Guide
+                {t("iosVideoCaption")}
               </Typography>
             </Box>
           </Grid>
@@ -519,6 +451,7 @@ export default function IosInstallGuideModal({
             color: "#FFFFFF",
             fontWeight: 800,
             fontSize: "0.95rem",
+            lineHeight: 1.35,
             py: 1.3,
             borderRadius: "14px",
             textTransform: "none",
@@ -532,7 +465,7 @@ export default function IosInstallGuideModal({
             },
           }}
         >
-          Got It! I&apos;ll Add to Home Screen
+          {t("iosDone")}
         </Button>
       </DialogContent>
     </Dialog>

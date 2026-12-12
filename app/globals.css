@@ -33,7 +33,7 @@ html {
 
 body {
   color: var(--foreground);
-  font-family: var(--font-geist-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-family: var(--font-inter), var(--font-script, -apple-system), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -202,4 +202,39 @@ html[data-ui-mode="modern"] .home-modern-view {
   text-transform: uppercase;
   color: #64748b;
   margin-bottom: 8px;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Indic languages (/ml, /ta, /hi, /te, /kn, /bn). Their scripts have taller glyphs (stacked
+   vowel signs above and below the line), long compound words and no capital letters, so:
+   more line height, word breaking only where a word would overflow, and no forced uppercase
+   or wide letter-spacing (which breaks the joined glyphs apart).
+   --------------------------------------------------------------------------------------------- */
+html:not([lang="en"]) body {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+html:not([lang="en"]) :is(h1, h2, h3, h4, h5, h6, .MuiTypography-h1, .MuiTypography-h2, .MuiTypography-h3, .MuiTypography-h4, .MuiTypography-h5, .MuiTypography-h6) {
+  line-height: 1.45 !important;
+}
+html:not([lang="en"]) :is(p, li, td, th, label, .MuiTypography-body1, .MuiTypography-body2) {
+  line-height: 1.65;
+}
+html:not([lang="en"]) :is(.MuiButton-root, .MuiChip-label, .MuiTab-root, .MuiTypography-caption, .MuiTypography-overline) {
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html:not([lang="en"]) .MuiChip-root {
+  height: auto;
+  min-height: 24px;
+}
+html:not([lang="en"]) .MuiChip-label {
+  white-space: normal;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+html:not([lang="en"]) .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
 }

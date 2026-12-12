@@ -144,6 +144,13 @@ export async function POST(req: NextRequest) {
       const syncResult = await fetchAndSyncLatestLottery("admin-sync");
       const duration_ms = Date.now() - startTime;
 
+      // Sources still show an earlier draw: shown as a yellow "skipped", not a failure.
+      if (syncResult.skipped) {
+        const message = syncResult.error ?? "No source has today's result yet. Nothing saved.";
+        await logCronExecutionInSupabase({ trigger_source: "admin_test_run", status: "skipped", message, duration_ms });
+        return NextResponse.json({ success: true, skipped: true, message, duration_ms });
+      }
+
       if (!syncResult.success) {
         await logCronExecutionInSupabase({
           trigger_source: "admin_test_run",

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import Link from "next/link";
+import { renderRich } from "@/components/i18n/RichText";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
@@ -10,7 +11,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Skeleton from "@mui/material/Skeleton";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+
 import BoltIcon from "@mui/icons-material/Bolt";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
@@ -19,12 +20,15 @@ import {
   hasAnyDrawResult,
   getLotteryJackpot,
 } from "@/lib/supabase";
-import { LotteryItem } from "@/app/HomeLiveClient";
+import { LotteryItem } from "@/app/[lang]/HomeLiveClient";
 import DrawStatusBadge from "@/components/DrawStatusBadge";
 import type { DrawStatus } from "@/lib/drawStatus";
 import HeroBannerImage from "@/components/HeroBannerImage";
 import { HERO_CARD_OVERLAY } from "@/lib/heroBanner";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { localizeAmountUnits } from "@/lib/i18n/format";
+import { getLotteryName } from "@/lib/i18n/lotteryNames";
 
 interface HomeNormalViewProps {
   todayLottery: LotteryItem;
@@ -99,10 +103,12 @@ export default function HomeNormalView({
   hasMoreDraws = false,
   onLoadMoreDraws,
   isLoading,
-  isTodayBumper,
   isAfter3PM,
   todayDrawStatus = null,
 }: HomeNormalViewProps) {
+  const locale = useLocale();
+  const t = useT("homeViews");
+  const tc = useT("common");
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -141,20 +147,16 @@ export default function HomeNormalView({
   }, [topFeaturedDraw, todayISTDate, isTopCompleted, isAfter3PM, todayDrawStatus]);
 
   const isTopPreDraw = useMemo(() => {
-    return topFeaturedDraw?.draw_date === todayISTDate && !isTopLive && !isTopCompleted;
-  }, [topFeaturedDraw?.draw_date, todayISTDate, isTopLive, isTopCompleted]);
-
-  const drawTimeDisplay = isTodayBumper ? "2:00 PM" : "3:00 PM";
+    return topFeaturedDraw.draw_date === todayISTDate && !isTopLive && !isTopCompleted;
+  }, [topFeaturedDraw.draw_date, todayISTDate, isTopLive, isTopCompleted]);
 
   const topJackpot = useMemo(() => {
-    return (
+    const raw =
       todayLottery.jackpot ||
-      getLotteryJackpot(
-        topFeaturedDraw.lottery_code || topFeaturedDraw.draw_code || todayLottery.code
-      ) ||
-      "₹1 Crore"
-    );
-  }, [todayLottery.jackpot, todayLottery.code, topFeaturedDraw]);
+      getLotteryJackpot(topFeaturedDraw.lottery_code || topFeaturedDraw.draw_code || todayLottery.code) ||
+      "₹1 Crore";
+    return localizeAmountUnits(locale, raw, { crore: tc("crore"), lakh: tc("lakh") });
+  }, [todayLottery.jackpot, todayLottery.code, topFeaturedDraw, tc, locale]);
 
   // Remaining past draws excluding top featured draw
   const remainingDraws = useMemo(() => {
@@ -195,6 +197,11 @@ export default function HomeNormalView({
 
   const topBadgeCode = formatDrawCodeBadge(topFeaturedDraw);
   const topDateFormatted = formatDDMMYYYY(topFeaturedDraw.draw_date);
+  const topLotteryName = getLotteryName(
+    locale,
+    topFeaturedDraw.lottery_code || todayLottery.code,
+    topFeaturedDraw.draw_name || todayLottery.name,
+  );
 
   return (
     <Box sx={{ width: "100%", maxWidth: 1100, mx: "auto", pb: 6 }}>
@@ -282,8 +289,8 @@ export default function HomeNormalView({
                       },
                     }}
                   />
-                  <Typography sx={{ fontSize: "0.72rem", fontWeight: 900, letterSpacing: "0.06em" }}>
-                    LIVE
+                  <Typography sx={{ fontSize: "0.72rem", fontWeight: 900, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                    {tc("live")}
                   </Typography>
                 </Box>
               )}
@@ -317,8 +324,8 @@ export default function HomeNormalView({
                       boxShadow: "0 2px 4px rgba(0,0,0,0.25)",
                     }}
                   >
-                    <Typography sx={{ color: "#FFFFFF", fontSize: "0.62rem", fontWeight: 900, letterSpacing: "0.08em" }}>
-                      NEW
+                    <Typography sx={{ color: "#FFFFFF", fontSize: "0.62rem", fontWeight: 900, letterSpacing: "0.08em", lineHeight: 1 }}>
+                      {t("newBadgeShort")}
                     </Typography>
                   </Box>
                 </Box>
@@ -360,8 +367,13 @@ export default function HomeNormalView({
                 }}
               >
                 {/* Keyword + date first: matches "kerala lottery result 11-12-2026" searches */}
-                Kerala Lottery Result Today Live {formatDrawDateDotted(todayISTDate).replace(/\./g, "-")} –{" "}
-                {topFeaturedDraw.draw_name || todayLottery.name}
+                {/* The date and the ticket never break inside (12-12-2026 split at a hyphen on phones). */}
+                {renderRich(t("normalH1"), {
+                  values: {
+                    date: <span className="whitespace-nowrap">{formatDrawDateDotted(todayISTDate).replace(/\./g, "-")}</span>,
+                    name: topLotteryName,
+                  },
+                })}
               </Typography>
 
               {todayDrawStatus && (
@@ -386,8 +398,10 @@ export default function HomeNormalView({
                   }}
                 >
                   <EmojiEventsIcon sx={{ fontSize: 15, color: "#FDE047" }} />
-                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.82rem", fontWeight: 800 }}>
-                    1st Prize ({topJackpot}): {topFeaturedDraw.first?.ticket}
+                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.82rem", fontWeight: 800, minWidth: 0 }}>
+                    {renderRich(t("firstPrizeWithTicket", { amount: topJackpot }), {
+                      values: { ticket: <span className="whitespace-nowrap">{topFeaturedDraw.first?.ticket}</span> },
+                    })}
                   </Typography>
                 </Box>
               ) : isTopLive && todayDrawStatus !== "live" ? (
@@ -406,8 +420,8 @@ export default function HomeNormalView({
                   }}
                 >
                   <BoltIcon sx={{ fontSize: 15, color: "#FDE047" }} />
-                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.8rem", fontWeight: 700 }}>
-                    Live Draw in Progress • 1st: {topJackpot}
+                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.8rem", fontWeight: 700, minWidth: 0 }}>
+                    {t("liveInProgressFirst", { amount: topJackpot })}
                   </Typography>
                 </Box>
               ) : isTopPreDraw ? (
@@ -425,8 +439,8 @@ export default function HomeNormalView({
                   }}
                 >
                   <EmojiEventsIcon sx={{ fontSize: 14, color: "#FDE047" }} />
-                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.78rem", fontWeight: 800 }}>
-                    1st Prize: {topJackpot}
+                  <Typography sx={{ color: "#FFFFFF", fontSize: "0.78rem", fontWeight: 800, minWidth: 0 }}>
+                    {`${tc("prize1st")}: ${topJackpot}`}
                   </Typography>
                 </Box>
               ) : null}
@@ -463,6 +477,8 @@ export default function HomeNormalView({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 1,
           mt: 3,
           mb: 1.5,
           px: 0.5,
@@ -477,11 +493,11 @@ export default function HomeNormalView({
             textTransform: "uppercase",
           }}
         >
-          RECENT DRAWS
+          {t("recentDraws")}
         </Typography>
 
         <Chip
-          label={isLoading ? "Loading..." : `${remainingDraws.length || 0} Draws`}
+          label={isLoading ? tc("loading") : t("drawsCountShort", { count: remainingDraws.length || 0 })}
           size="small"
           sx={{
             bgcolor: "#E2E8F0",
@@ -579,8 +595,8 @@ export default function HomeNormalView({
                             boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
                           }}
                         >
-                          <Typography sx={{ color: "#FFFFFF", fontSize: "0.55rem", fontWeight: 900, letterSpacing: "0.06em" }}>
-                            NEW
+                          <Typography sx={{ color: "#FFFFFF", fontSize: "0.55rem", fontWeight: 900, letterSpacing: "0.06em", lineHeight: 1 }}>
+                            {t("newBadgeShort")}
                           </Typography>
                         </Box>
                       </Box>
@@ -617,9 +633,11 @@ export default function HomeNormalView({
                         lineHeight: 1.3,
                         mt: 1.5,
                         px: 0.5,
+                        maxWidth: "100%",
+                        overflowWrap: "anywhere",
                       }}
                     >
-                      {item.draw_name}
+                      {getLotteryName(locale, item.lottery_code || item.draw_code, item.draw_name)}
                     </Typography>
                   </Box>
 
@@ -676,7 +694,7 @@ export default function HomeNormalView({
               },
             }}
           >
-            {loadingMore ? "Loading..." : `Load More Draws (${remainingCount} remaining)`}
+            {loadingMore ? tc("loading") : t("loadMoreDraws", { count: remainingCount })}
           </Button>
         </Box>
       )}

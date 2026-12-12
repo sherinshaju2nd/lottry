@@ -1,38 +1,101 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import type { KeyboardEvent, ReactNode } from "react";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
+import { usePathWithoutLocale, useT } from "@/lib/i18n/client";
 import { ALL_LOTTERIES, getLotteryUrl } from "@/lib/supabase";
 
-export default function MobileBottomNav() {
-  const pathname = usePathname();
-  const router = useRouter();
+const ACTIVE = "#0B3C5D";
+const IDLE = "#64748B";
 
-  const isHome = pathname === "/";
-  const isSearch = pathname === "/search";
+/** One short word per language (nav `bottom*` keys), centred under the icon; long words wrap, never clip. */
+const LABEL_SX = {
+  fontSize: "0.68rem",
+  mt: 0.2,
+  lineHeight: 1.2,
+  textAlign: "center",
+  maxWidth: "100%",
+  overflowWrap: "anywhere",
+} as const;
+
+interface TabProps {
+  href: string;
+  label: string;
+  active: boolean;
+  renderIcon: (color: string) => ReactNode;
+}
+
+const Tab = ({ href, label, active, renderIcon }: TabProps) => {
+  const color = active ? ACTIVE : IDLE;
+  return (
+    <Box
+      component={Link}
+      href={href}
+      prefetch={false}
+      aria-current={active ? "page" : undefined}
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        textDecoration: "none",
+        color,
+        py: 0.5,
+        position: "relative",
+        WebkitTapHighlightColor: "transparent",
+      }}
+    >
+      <Box
+        sx={{
+          px: 1.6,
+          py: 0.3,
+          borderRadius: "16px",
+          bgcolor: active ? "rgba(11, 60, 93, 0.12)" : "transparent",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transition: "all 0.15s ease",
+        }}
+      >
+        {renderIcon(color)}
+      </Box>
+      <Typography sx={{ ...LABEL_SX, fontWeight: active ? 800 : 600 }}>{label}</Typography>
+    </Box>
+  );
+};
+
+const openScanner = () => window.dispatchEvent(new CustomEvent("open-ai-ticket-scanner"));
+
+const handleScannerKey = (event: KeyboardEvent<HTMLElement>) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openScanner();
+  }
+};
+
+export default function MobileBottomNav() {
+  const pathname = usePathWithoutLocale();
+  const t = useT("nav");
+  const tc = useT("common");
+
   const isLotteries =
     pathname === "/lotteries" ||
     pathname === "/lottery" ||
     pathname.startsWith("/lottery/") ||
     ALL_LOTTERIES.some((l) => pathname.startsWith(getLotteryUrl(l.code)));
 
-  const handleOpenScanner = () => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("open-ai-ticket-scanner"));
-    }
-  };
-
   return (
     <Box
       component="nav"
-      aria-label="Mobile Navigation Bar"
+      aria-label={t("bottomNavLabel")}
       sx={{
         display: { xs: "flex", md: "none" },
         position: "fixed",
@@ -54,98 +117,24 @@ export default function MobileBottomNav() {
         height: "calc(58px + max(4px, env(safe-area-inset-bottom, 4px)))",
       }}
     >
-      {/* 1. Home Tab */}
-      <Box
-        component={Link}
+      <Tab
         href="/"
-        prefetch={false}
-        sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textDecoration: "none",
-          color: isHome ? "#0B3C5D" : "#64748B",
-          py: 0.5,
-          position: "relative",
-          WebkitTapHighlightColor: "transparent",
-        }}
-      >
-        <Box
-          sx={{
-            px: 1.6,
-            py: 0.3,
-            borderRadius: "16px",
-            bgcolor: isHome ? "rgba(11, 60, 93, 0.12)" : "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <HomeIcon sx={{ fontSize: 22, color: isHome ? "#0B3C5D" : "#64748B" }} />
-        </Box>
-        <Typography
-          sx={{
-            fontSize: "0.68rem",
-            fontWeight: isHome ? 800 : 600,
-            mt: 0.2,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Home
-        </Typography>
-      </Box>
-
-      {/* 2. Search Tab */}
-      <Box
-        component={Link}
+        label={tc("home")}
+        active={pathname === "/"}
+        renderIcon={(color) => <HomeIcon sx={{ fontSize: 22, color }} />}
+      />
+      <Tab
         href="/search"
-        prefetch={false}
-        sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textDecoration: "none",
-          color: isSearch ? "#0B3C5D" : "#64748B",
-          py: 0.5,
-          position: "relative",
-          WebkitTapHighlightColor: "transparent",
-        }}
-      >
-        <Box
-          sx={{
-            px: 1.6,
-            py: 0.3,
-            borderRadius: "16px",
-            bgcolor: isSearch ? "rgba(11, 60, 93, 0.12)" : "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <SearchIcon sx={{ fontSize: 22, color: isSearch ? "#0B3C5D" : "#64748B" }} />
-        </Box>
-        <Typography
-          sx={{
-            fontSize: "0.68rem",
-            fontWeight: isSearch ? 800 : 600,
-            mt: 0.2,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Search
-        </Typography>
-      </Box>
+        label={t("bottomSearch")}
+        active={pathname === "/search"}
+        renderIcon={(color) => <SearchIcon sx={{ fontSize: 22, color }} />}
+      />
 
-      {/* 3. Center Elevated Animated Scan Button */}
+      {/* Center Elevated Animated Scan Button */}
       <Box
         sx={{
           flex: 1,
+          minWidth: 0,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -155,10 +144,11 @@ export default function MobileBottomNav() {
         }}
       >
         <Box
-          onClick={handleOpenScanner}
+          onClick={openScanner}
+          onKeyDown={handleScannerKey}
           role="button"
           tabIndex={0}
-          aria-label="Open Ticket Camera Scanner"
+          aria-label={t("openScanner")}
           sx={{
             width: 50,
             height: 50,
@@ -179,64 +169,17 @@ export default function MobileBottomNav() {
         >
           <CameraAltIcon sx={{ fontSize: 24, color: "#FFFFFF" }} />
         </Box>
-        <Typography
-          sx={{
-            fontSize: "0.68rem",
-            fontWeight: 800,
-            color: "#0B3C5D",
-            mt: 0.3,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Scan
+        <Typography aria-hidden sx={{ ...LABEL_SX, fontWeight: 800, color: ACTIVE, mt: 0.3 }}>
+          {t("bottomScan")}
         </Typography>
       </Box>
 
-      {/* 4. Lotteries Tab */}
-      <Box
-        component={Link}
+      <Tab
         href="/lotteries"
-        prefetch={false}
-        sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textDecoration: "none",
-          color: isLotteries ? "#0B3C5D" : "#64748B",
-          py: 0.5,
-          position: "relative",
-          WebkitTapHighlightColor: "transparent",
-        }}
-      >
-        <Box
-          sx={{
-            px: 1.6,
-            py: 0.3,
-            borderRadius: "16px",
-            bgcolor: isLotteries ? "rgba(11, 60, 93, 0.12)" : "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <ConfirmationNumberIcon
-            sx={{ fontSize: 22, color: isLotteries ? "#0B3C5D" : "#64748B" }}
-          />
-        </Box>
-        <Typography
-          sx={{
-            fontSize: "0.68rem",
-            fontWeight: isLotteries ? 800 : 600,
-            mt: 0.2,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Lotteries
-        </Typography>
-      </Box>
+        label={t("bottomLotteries")}
+        active={isLotteries}
+        renderIcon={(color) => <ConfirmationNumberIcon sx={{ fontSize: 22, color }} />}
+      />
     </Box>
   );
 }

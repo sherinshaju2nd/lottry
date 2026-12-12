@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -13,6 +13,7 @@ import SeeAllPostsTile from "@/components/posts/SeeAllPostsTile";
 import { getAllBlogs } from "@/data/blogs";
 import { fetchPublishedArticles } from "@/lib/articles";
 import { POSTS_PATH, articleToPostCard, guideToPostCard, sortPostsNewestFirst, type PostCardItem } from "@/lib/posts";
+import { useT } from "@/lib/i18n/client";
 
 /** Max cards fetched: fills the widest row (5) + extra swipe items on phones. */
 const ARTICLE_COUNT = 6;
@@ -60,6 +61,7 @@ const rowSx = {
  * Loads only when scrolled near, so it never competes with the results above the fold.
  */
 export default function HomeLatestArticles() {
+  const t = useT("homeViews");
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [articles, setArticles] = useState<PostCardItem[] | null>(null);
@@ -120,15 +122,15 @@ export default function HomeLatestArticles() {
       sx={{ mb: 5, pt: 3, borderTop: "1px solid #F1F5F9" }}
     >
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between", gap: 2, mb: 2.5, flexDirection: { xs: "column", sm: "row" } }}>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
             <NewspaperIcon sx={{ color: "#0B3C5D", fontSize: 26 }} />
             <Typography id="home-latest-news-heading" variant="h5" component="h3" sx={{ fontWeight: 900, color: "#0A2540", letterSpacing: "-0.02em" }}>
-              Latest Kerala Lottery News &amp; Guides
+              {t("latestNewsTitle")}
             </Typography>
           </Box>
           <Typography sx={{ color: "#64748B", fontSize: "0.9rem", mt: 0.5 }}>
-            Bumper announcements, prize claim tips and weekly updates from our results desk.
+            {t("latestNewsSubtitle")}
           </Typography>
         </Box>
         <Button
@@ -136,14 +138,14 @@ export default function HomeLatestArticles() {
           href={POSTS_PATH}
           prefetch={false}
           endIcon={<ArrowForwardIcon />}
-          sx={{ fontWeight: 800, textTransform: "none", borderRadius: "10px", color: "#0B3C5D", bgcolor: "#EBF5FF", px: 2, flexShrink: 0, "&:hover": { bgcolor: "#DBEAFE" } }}
+          sx={{ fontWeight: 800, textTransform: "none", borderRadius: "10px", color: "#0B3C5D", bgcolor: "#EBF5FF", px: 2, flexShrink: 0, maxWidth: "100%", lineHeight: 1.3, "&:hover": { bgcolor: "#DBEAFE" } }}
         >
-          View all articles &amp; news
+          {t("viewAllArticles")}
         </Button>
       </Box>
 
       {isLoading ? (
-        <Box component="ul" sx={rowSx} aria-busy="true" aria-label="Loading latest articles">
+        <Box component="ul" sx={rowSx} aria-busy="true" aria-label={t("loadingArticles")}>
           {Array.from({ length: ARTICLE_COUNT }, (_, i) => (
             <li key={i}>
               <PostCardSkeleton />
@@ -154,12 +156,15 @@ export default function HomeLatestArticles() {
         <Box component="ul" sx={rowSx}>
           {articles?.map((article) => (
             <li key={article.id}>
-              <PostCard post={article} />
+              <PostCard
+                post={article}
+                ctaLabel={t(article.kind === "guide" ? "readGuideShort" : "readArticleShort")}
+              />
             </li>
           ))}
           {/* Hidden by the nth-of-type rules when the row is already full */}
           <li>
-            <SeeAllPostsTile />
+            <SeeAllPostsTile title={t("seeAllTitle")} text={t("seeAllText")} />
           </li>
         </Box>
       ) : null}

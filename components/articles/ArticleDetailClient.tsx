@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -11,8 +11,9 @@ import ReadingProgress from "./ReadingProgress";
 import PostDetailLayout from "@/components/posts/PostDetailLayout";
 import PostCard from "@/components/posts/PostCard";
 import SeeAllPostsTile from "@/components/posts/SeeAllPostsTile";
-import { POSTS_PATH, articleToPostCard } from "@/lib/posts";
-import { Article, ArticleSummary, formatArticleDate, getCategoryMeta } from "@/lib/articles";
+import { POST_CATEGORY_KEYS, POSTS_PATH, articleToPostCard } from "@/lib/posts";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { Article, ArticleSummary, formatArticleDateIn } from "@/lib/articles";
 import { extractToc, parseMarkdown } from "@/lib/articleMarkdown";
 import { FOUNDER, isFounderAuthor } from "@/lib/siteAuthor";
 import { supabase } from "@/lib/supabase";
@@ -50,6 +51,9 @@ const recordView = async (slug: string) => {
  * editorial guides: dark header, sticky table of contents, ticket-checker card, FAQ, author bio.
  */
 export default function ArticleDetailClient({ article, related }: ArticleDetailClientProps) {
+  const t = useT("blog");
+  const tc = useT("common");
+  const locale = useLocale();
   const byFounder = isFounderAuthor(article.author_name);
   const toc = useMemo(
     () =>
@@ -81,9 +85,9 @@ export default function ArticleDetailClient({ article, related }: ArticleDetailC
 
   const moreArticles = (
     <Box component="section" aria-labelledby="related-heading" sx={{ mt: { xs: 6, md: 8 } }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2.5 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2.5 }}>
         <Typography id="related-heading" component="h2" sx={{ fontWeight: 900, color: "#0B3C5D", fontSize: { xs: "1.3rem", md: "1.55rem" } }}>
-          {related.length > 0 ? "More articles" : "Explore more"}
+          {t(related.length > 0 ? "moreArticles" : "exploreMore")}
         </Typography>
         <Button
           component={Link}
@@ -91,7 +95,7 @@ export default function ArticleDetailClient({ article, related }: ArticleDetailC
           endIcon={<ArrowForwardIcon />}
           sx={{ fontWeight: 800, textTransform: "none", borderRadius: "10px", color: "#0B3C5D", bgcolor: "#EBF5FF", px: 2, "&:hover": { bgcolor: "#DBEAFE" } }}
         >
-          View all
+          {tc("viewAll")}
         </Button>
       </Box>
       <Box
@@ -109,12 +113,12 @@ export default function ArticleDetailClient({ article, related }: ArticleDetailC
       >
         {related.map((item) => (
           <li key={item.id}>
-            <PostCard post={articleToPostCard(item)} />
+            <PostCard post={articleToPostCard(item)} ctaLabel={t("readArticle")} />
           </li>
         ))}
         {related.length < RELATED_LIMIT && (
           <li>
-            <SeeAllPostsTile />
+            <SeeAllPostsTile title={t("seeAllTitle")} text={t("seeAllText")} />
           </li>
         )}
       </Box>
@@ -127,20 +131,20 @@ export default function ArticleDetailClient({ article, related }: ArticleDetailC
       <PostDetailLayout
         title={article.title}
         description={article.excerpt}
-        categoryLabel={getCategoryMeta(article.category).label}
+        categoryLabel={t(POST_CATEGORY_KEYS[article.category] ?? "catNews")}
         readMinutes={article.reading_minutes}
-        publishedLabel={formatArticleDate(article.published_at)}
+        publishedLabel={formatArticleDateIn(locale, article.published_at)}
         publishedIso={article.published_at ?? undefined}
         author={{
           name: article.author_name,
-          role: byFounder ? FOUNDER.role : "Contributor",
+          role: t(byFounder ? "founderRole" : "contributor"),
           avatar: byFounder ? FOUNDER.avatar : undefined,
         }}
         toc={toc}
         faqs={article.faqs}
-        authorBioLabel={byFounder ? "Written by" : "Reviewed by"}
+        authorBioLabel={byFounder ? "writtenBy" : "reviewedBy"}
         reviewedDate={article.updated_at}
-        kindLabel="Article"
+        kind="article"
         coverImage={article.cover_image_url ? { src: article.cover_image_url, alt: article.cover_image_alt ?? article.title } : undefined}
         bodyId={ARTICLE_ID}
         afterBody={tags}

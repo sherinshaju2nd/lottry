@@ -16,19 +16,27 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { StructuredDrawResult } from "@/lib/supabase";
+import type { PrizeTierKey } from "@/lib/drawTickets";
+import { PRIZE_TIER_MESSAGE_KEY } from "@/lib/liveStatus";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { formatIsoDate } from "@/lib/i18n/format";
+import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import type { MessageKey } from "@/lib/i18n/messages";
+import type { MessageVars } from "@/lib/i18n/format";
 
 export interface NearMissItem {
   id: string;
-  prizeTier: string;
+  /** Prize tier; its label is the `common` key PRIZE_TIER_MESSAGE_KEY[tier]. */
+  tier: PrizeTierKey;
   prizeAmount?: string;
   winningTicket: string;
   winningDigits: string;
   searchedDigits: string;
   matchType: "1_digit" | "2_digits" | "shuffled" | "neighbor";
-  tagEn: string;
-  tagMl: string;
-  diffExplanationEn: string;
-  diffExplanationMl: string;
+  /** `widgets` keys: the match badge and the explanation line (with its placeholders). */
+  tagKey: MessageKey<"widgets">;
+  explainKey: MessageKey<"widgets">;
+  explainVars?: MessageVars;
   diffIndices: number[];
 }
 
@@ -40,15 +48,6 @@ interface JustMissModalProps {
   onViewResult?: () => void;
 }
 
-function formatDisplayDate(dateStr?: string | null) {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-}
-
 export default function JustMissModal({
   open,
   onClose,
@@ -56,6 +55,9 @@ export default function JustMissModal({
   draw,
   onViewResult,
 }: JustMissModalProps) {
+  const locale = useLocale();
+  const t = useT("widgets");
+  const tc = useT("common");
   const [activeTab, setActiveTab] = useState<"all" | "1_digit" | "shuffled" | "2_digits">("all");
 
   const cleanQueryDigits = useMemo(() => {
@@ -68,11 +70,7 @@ export default function JustMissModal({
     const items: NearMissItem[] = [];
     const seenWinningTickets = new Set<string>();
 
-    const checkCandidate = (
-      winTicketStr: string,
-      tier: string,
-      amount?: string
-    ) => {
+    const checkCandidate = (winTicketStr: string, tier: PrizeTierKey, amount?: string) => {
       const winDigits = winTicketStr.replace(/\D/g, "");
       if (!winDigits || seenWinningTickets.has(winTicketStr)) return;
 
@@ -93,16 +91,14 @@ export default function JustMissModal({
           seenWinningTickets.add(winTicketStr);
           items.push({
             id: `${tier}-${winTicketStr}-neighbor`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w,
             searchedDigits: q,
             matchType: "neighbor",
-            tagEn: "Consecutive Serial (±1)",
-            tagMl: "തൊട്ടടുത്ത നമ്പർ (±1)",
-            diffExplanationEn: `Serial difference is only 1 number away from this winning ticket!`,
-            diffExplanationMl: `വിജയിച്ച ടിക്കറ്റിൽ നിന്നും വെറും 1 നമ്പറിന്റെ മാത്രം വ്യത്യാസം!`,
+            tagKey: "jmTagNeighbor",
+            explainKey: "jmExplainNeighbor",
             diffIndices,
           });
           return;
@@ -113,16 +109,15 @@ export default function JustMissModal({
           const idx = diffIndices[0];
           items.push({
             id: `${tier}-${winTicketStr}-1diff`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w,
             searchedDigits: q,
             matchType: "1_digit",
-            tagEn: "1 Digit Miss (5 of 6 Match)",
-            tagMl: "1 അക്ക വ്യത്യാസം (5 അക്കം ശരി)",
-            diffExplanationEn: `Position ${idx + 1}: Drawn '${w[idx]}' instead of your '${q[idx]}'. 5 digits matched exactly!`,
-            diffExplanationMl: `സ്ഥാനം ${idx + 1}: നിങ്ങളുടെ '${q[idx]}' ന് പകരം '${w[idx]}' വന്നു. 5 അക്കങ്ങൾ കൃത്യമായി ഒത്തുപോയി!`,
+            tagKey: "jmTagOneOfSix",
+            explainKey: "jmExplainOneOfSix",
+            explainVars: { position: idx + 1, drawn: w[idx], yours: q[idx] },
             diffIndices,
           });
           return;
@@ -132,16 +127,14 @@ export default function JustMissModal({
           seenWinningTickets.add(winTicketStr);
           items.push({
             id: `${tier}-${winTicketStr}-shuffled`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w,
             searchedDigits: q,
             matchType: "shuffled",
-            tagEn: "Shuffled Anagram (All Digits)",
-            tagMl: "ഷഫിൾഡ് (എല്ലാ അക്കങ്ങളും ഉണ്ട്)",
-            diffExplanationEn: `All 6 digits matched! The numbers appeared in a rearranged order.`,
-            diffExplanationMl: `എല്ലാ 6 അക്കങ്ങളും ലോട്ടറിയിൽ ഉണ്ടായിരുന്നു! ക്രമം മാറിയാണ് വന്നത്.`,
+            tagKey: "jmTagShuffledSix",
+            explainKey: "jmExplainShuffledSix",
             diffIndices: [0, 1, 2, 3, 4, 5],
           });
           return;
@@ -151,16 +144,15 @@ export default function JustMissModal({
           seenWinningTickets.add(winTicketStr);
           items.push({
             id: `${tier}-${winTicketStr}-2diff`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w,
             searchedDigits: q,
             matchType: "2_digits",
-            tagEn: "2 Digits Miss (4 of 6 Match)",
-            tagMl: "2 അക്ക വ്യത്യാസം (4 അക്കം ശരി)",
-            diffExplanationEn: `Only 2 digits differed at positions ${diffIndices.map((i) => i + 1).join(" & ")}.`,
-            diffExplanationMl: `${diffIndices.map((i) => i + 1).join(", ")} സ്ഥാനങ്ങളിലെ 2 അക്കങ്ങൾ മാത്രമാണ് വ്യത്യാസപ്പെട്ടത്.`,
+            tagKey: "jmTagTwoOfSix",
+            explainKey: "jmExplainTwoOfSix",
+            explainVars: { positions: diffIndices.map((i) => i + 1).join(", ") },
             diffIndices,
           });
           return;
@@ -184,16 +176,15 @@ export default function JustMissModal({
           const idx = diffIndices[0];
           items.push({
             id: `${tier}-${winTicketStr}-1diff4`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w4,
             searchedDigits: q4,
             matchType: "1_digit",
-            tagEn: "1 Digit Miss (3 of 4 Match)",
-            tagMl: "1 അക്ക വ്യത്യാസം (3 അക്കം ശരി)",
-            diffExplanationEn: `Last 4 digits: drawn '${w4[idx]}' instead of '${q4[idx]}'. 3 digits matched!`,
-            diffExplanationMl: `അവസാന 4 അക്കങ്ങളിൽ 3 എണ്ണം ശരിയായി വന്നു. 1 അക്കം മാത്രം മാറി.`,
+            tagKey: "jmTagOneOfFour",
+            explainKey: "jmExplainOneOfFour",
+            explainVars: { drawn: w4[idx], yours: q4[idx] },
             diffIndices,
           });
           return;
@@ -203,16 +194,14 @@ export default function JustMissModal({
           seenWinningTickets.add(winTicketStr);
           items.push({
             id: `${tier}-${winTicketStr}-shuffled4`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w4,
             searchedDigits: q4,
             matchType: "shuffled",
-            tagEn: "Shuffled 4-Digit Match",
-            tagMl: "4 അക്കങ്ങൾ ഷഫിൾഡ് മാച്ച്",
-            diffExplanationEn: `All 4 digits matched in shuffled order in ${tier}.`,
-            diffExplanationMl: `${tier} സമ്മാനത്തിലെ 4 അക്കങ്ങളും മാറിമറിഞ്ഞ് ഒത്തുപോയി.`,
+            tagKey: "jmTagShuffledFour",
+            explainKey: "jmExplainShuffledFour",
             diffIndices,
           });
           return;
@@ -222,16 +211,15 @@ export default function JustMissModal({
           seenWinningTickets.add(winTicketStr);
           items.push({
             id: `${tier}-${winTicketStr}-2diff4`,
-            prizeTier: tier,
+            tier,
             prizeAmount: amount,
             winningTicket: winTicketStr,
             winningDigits: w4,
             searchedDigits: q4,
             matchType: "2_digits",
-            tagEn: "2 Digits Miss (2 of 4 Match)",
-            tagMl: "2 അക്ക വ്യത്യാസം",
-            diffExplanationEn: `2 digits differed in ${tier} (${winTicketStr}).`,
-            diffExplanationMl: `${tier} ലെ നമ്പറുമായി 2 അക്ക വ്യത്യാസം.`,
+            tagKey: "jmTagTwoOfFour",
+            explainKey: "jmExplainTwoOfFour",
+            explainVars: { ticket: winTicketStr },
             diffIndices,
           });
           return;
@@ -241,32 +229,24 @@ export default function JustMissModal({
 
     // 1. 1st Prize
     if (draw.first?.ticket && draw.first.ticket !== "N/A" && draw.first.ticket !== "PENDING") {
-      checkCandidate(
-        draw.first.ticket,
-        "1st Prize",
-        draw.prizes?.amounts?.["1st"] || "₹1 Crore"
-      );
+      checkCandidate(draw.first.ticket, "1st", draw.prizes?.amounts?.["1st"] || "₹1 Crore");
     }
 
     // 2. Consolation
     if (draw.prizes?.consolation && Array.isArray(draw.prizes.consolation)) {
       draw.prizes.consolation.forEach((tNum) =>
-        checkCandidate(
-          String(tNum),
-          "Consolation Prize",
-          draw.prizes?.amounts?.consolation || "₹8,000"
-        )
+        checkCandidate(String(tNum), "consolation", draw.prizes?.amounts?.consolation || "₹8,000")
       );
     }
 
     // 3. Other Tiers
     const tierKeys = ["2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"] as const;
     tierKeys.forEach((key) => {
-      const arr = (draw.prizes as any)?.[key];
+      const arr = draw.prizes?.[key];
       const amt = draw.prizes?.amounts?.[key];
       if (Array.isArray(arr)) {
         arr.forEach((ticketNum) => {
-          checkCandidate(String(ticketNum), `${key.toUpperCase()} Prize`, amt);
+          checkCandidate(String(ticketNum), key, amt);
         });
       }
     });
@@ -359,10 +339,11 @@ export default function JustMissModal({
           </Box>
           <Box>
             <Typography sx={{ fontSize: "1rem", fontWeight: 900, color: "#0F172A", lineHeight: 1.2 }}>
-              🎯 Just Miss Analysis (ജസ്റ്റ് മിസ്സ് നമ്പറുകൾ)
+              {t("jmTitle")}
             </Typography>
             <Typography sx={{ fontSize: "0.75rem", fontWeight: 600, color: "#64748B", mt: 0.2 }}>
-              {draw?.draw_name || draw?.lottery_code} • {formatDisplayDate(draw?.draw_date)}
+              {getLotteryName(locale, draw?.draw_code ?? draw?.lottery_code, draw?.draw_name)}
+              {draw?.draw_date ? ` • ${formatIsoDate(locale, draw.draw_date)}` : ""}
             </Typography>
           </Box>
         </Box>
@@ -370,6 +351,7 @@ export default function JustMissModal({
         <IconButton
           size="small"
           onClick={onClose}
+          aria-label={tc("close")}
           sx={{
             width: 34,
             height: 34,
@@ -398,8 +380,8 @@ export default function JustMissModal({
         }}
       >
         <Box sx={{ flex: 1 }}>
-          <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: "#64748B", letterSpacing: 0.5 }}>
-            YOUR SEARCHED TICKET:
+          <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: "#64748B", letterSpacing: 0.5, textTransform: "uppercase" }}>
+            {t("jmYourTicket")}
           </Typography>
           <Typography sx={{ fontSize: "1.15rem", fontWeight: 900, color: "#0B3C5D", letterSpacing: 1, mt: 0.2 }}>
             {searchedTicket}
@@ -420,20 +402,22 @@ export default function JustMissModal({
         >
           <AutoAwesomeIcon sx={{ fontSize: 14, color: "#0B3C5D" }} />
           <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: "#0B3C5D" }}>
-            {nearMissList.length} Near Misses
+            {t("jmNearMisses", { count: nearMissList.length })}
           </Typography>
         </Box>
       </Box>
 
       {/* Segmented Filter Tabs Matching Mobile */}
-      <Box sx={{ display: "flex", px: 2, mt: 1.5, gap: 0.8 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", px: 2, mt: 1.5, gap: 0.8 }}>
         <Box
           onClick={() => setActiveTab("all")}
           sx={{
-            flex: 1,
+            flex: "1 1 auto",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            textAlign: "center",
+            px: 0.75,
             py: 1,
             borderRadius: "10px",
             bgcolor: activeTab === "all" ? "#0B3C5D" : "#FFFFFF",
@@ -443,17 +427,19 @@ export default function JustMissModal({
           }}
         >
           <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: activeTab === "all" ? "#FFFFFF" : "#475569" }}>
-            All ({counts.all})
+            {t("jmTabAll", { count: counts.all })}
           </Typography>
         </Box>
 
         <Box
           onClick={() => setActiveTab("1_digit")}
           sx={{
-            flex: 1,
+            flex: "1 1 auto",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            textAlign: "center",
+            px: 0.75,
             gap: 0.4,
             py: 1,
             borderRadius: "10px",
@@ -465,17 +451,19 @@ export default function JustMissModal({
         >
           <TrackChangesIcon sx={{ fontSize: 13, color: activeTab === "1_digit" ? "#FFFFFF" : "#0B3C5D" }} />
           <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: activeTab === "1_digit" ? "#FFFFFF" : "#475569" }}>
-            1 Digit ({counts.oneDigit})
+            {t("jmTabOneDigit", { count: counts.oneDigit })}
           </Typography>
         </Box>
 
         <Box
           onClick={() => setActiveTab("shuffled")}
           sx={{
-            flex: 1,
+            flex: "1 1 auto",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            textAlign: "center",
+            px: 0.75,
             gap: 0.4,
             py: 1,
             borderRadius: "10px",
@@ -487,17 +475,19 @@ export default function JustMissModal({
         >
           <ShuffleIcon sx={{ fontSize: 13, color: activeTab === "shuffled" ? "#FFFFFF" : "#D97706" }} />
           <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: activeTab === "shuffled" ? "#FFFFFF" : "#475569" }}>
-            Shuffled ({counts.shuffled})
+            {t("jmTabShuffled", { count: counts.shuffled })}
           </Typography>
         </Box>
 
         <Box
           onClick={() => setActiveTab("2_digits")}
           sx={{
-            flex: 1,
+            flex: "1 1 auto",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            textAlign: "center",
+            px: 0.75,
             py: 1,
             borderRadius: "10px",
             bgcolor: activeTab === "2_digits" ? "#0B3C5D" : "#FFFFFF",
@@ -507,7 +497,7 @@ export default function JustMissModal({
           }}
         >
           <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: activeTab === "2_digits" ? "#FFFFFF" : "#475569" }}>
-            2 Digits ({counts.twoDigits})
+            {t("jmTabTwoDigits", { count: counts.twoDigits })}
           </Typography>
         </Box>
       </Box>
@@ -551,7 +541,7 @@ export default function JustMissModal({
                     >
                       <EmojiEventsIcon sx={{ fontSize: 14, color: "#B45309" }} />
                       <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: "#92400E" }}>
-                        {item.prizeTier}
+                        {tc(PRIZE_TIER_MESSAGE_KEY[item.tier])}
                         {item.prizeAmount ? ` • ${item.prizeAmount}` : ""}
                       </Typography>
                     </Box>
@@ -576,7 +566,7 @@ export default function JustMissModal({
                           color: isOneDigit ? "#166534" : isShuffled ? "#92400E" : "#475569",
                         }}
                       >
-                        {item.tagEn}
+                        {t(item.tagKey)}
                       </Typography>
                     </Box>
                   </Box>
@@ -593,8 +583,8 @@ export default function JustMissModal({
                   >
                     {/* Row 1: Drawn Win */}
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B", minWidth: 70 }}>
-                        Drawn Win:
+                      <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B", minWidth: 56, maxWidth: 84, lineHeight: 1.2, flexShrink: 1 }}>
+                        {t("jmDrawn")}
                       </Typography>
                       <Box sx={{ display: "flex", gap: 0.5 }}>
                         {item.winningDigits.split("").map((digit, dIdx) => {
@@ -634,8 +624,8 @@ export default function JustMissModal({
 
                     {/* Row 2: Your Ticket */}
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 0.8 }}>
-                      <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B", minWidth: 70 }}>
-                        Your Ticket:
+                      <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B", minWidth: 56, maxWidth: 84, lineHeight: 1.2, flexShrink: 1 }}>
+                        {t("jmYours")}
                       </Typography>
                       <Box sx={{ display: "flex", gap: 0.5 }}>
                         {item.searchedDigits.split("").map((digit, dIdx) => {
@@ -676,7 +666,7 @@ export default function JustMissModal({
 
                   {/* Explanation Description */}
                   <Typography sx={{ fontSize: "0.75rem", color: "#475569", fontWeight: 600, lineHeight: 1.4 }}>
-                    💡 {item.diffExplanationEn}
+                    {`💡 ${t(item.explainKey, { ...item.explainVars, tier: tc(PRIZE_TIER_MESSAGE_KEY[item.tier]) })}`}
                   </Typography>
                 </Box>
               );
@@ -686,10 +676,10 @@ export default function JustMissModal({
           <Box sx={{ py: 6, textAlign: "center" }}>
             <InfoOutlinedIcon sx={{ fontSize: 42, color: "#94A3B8", mb: 1 }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#334155", mb: 0.5 }}>
-              No Near Misses in this category
+              {t("jmEmptyTitle")}
             </Typography>
             <Typography variant="body2" sx={{ color: "#64748B", fontSize: "0.85rem", maxWidth: 360, mx: "auto" }}>
-              Check the full published draw results breakdown below.
+              {t("jmEmptyText")}
             </Typography>
           </Box>
         )}
@@ -725,7 +715,7 @@ export default function JustMissModal({
               "&:hover": { bgcolor: "#0F2C59" },
             }}
           >
-            View Full Draw Breakdown
+            {t("jmViewBreakdown")}
           </Button>
         </Box>
       )}

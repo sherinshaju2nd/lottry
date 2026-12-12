@@ -23,7 +23,7 @@ When answering user queries regarding:
   - **Kerala Bumper Lotteries**: 2:00 PM IST (Thiruvonam, Xmas New Year, Vishu, Pooja, Monsoon, Summer).
 - **Official Draw Venue**: Gorky Bhavan, Near Bakery Junction, Thiruvananthapuram, Kerala.
 - **Draw Frequency**: Daily (365 days a year).
-- **Claim Time Limit**: Within 30 days from the official draw date.
+- **Claim Time Limit**: Within 90 days from the official draw date (2024 amendment to the Kerala Paper Lotteries Rules).
 - **Taxation (TDS)**: For prizes exceeding ₹10,000, a 10% agent commission is deducted first, then a flat 30% TDS under Section 194B of the Indian Income Tax Act is taken from the remainder (₹1 Crore → ₹63 Lakh in hand).
 - **Where to Claim**: Up to ₹5,000 at local lottery retail agents; ₹5,000 - ₹1 Lakh at District Lottery Offices (DLO); Above ₹1 Lakh at the Directorate of State Lotteries, Thiruvananthapuram.
 
@@ -78,7 +78,7 @@ When answering user queries regarding:
 
 ## Detailed Knowledge Base & API References
 - [Blog & Official Guides](https://www.keralalotteryresultstoday.in/blog): Pooja Bumper 2026 guide, how to claim Kerala lottery prize, documents and deadlines, lottery tax and TDS on winnings, agent commission, minimum age rules and the Karunya Benevolent Fund.
-  - [How to Claim Kerala Lottery Prize](https://www.keralalotteryresultstoday.in/how-to-claim-kerala-lottery-prize): Step-by-step claim procedure, required documents, claim offices and the 30-day deadline.
+  - [How to Claim Kerala Lottery Prize](https://www.keralalotteryresultstoday.in/how-to-claim-kerala-lottery-prize): Step-by-step claim procedure, required documents, claim offices and the 90-day deadline.
   - [What Happens If You Lose Your Kerala Lottery Ticket?](https://www.keralalotteryresultstoday.in/what-happens-if-you-lose-kerala-lottery-ticket): Why the original ticket is required, whether a photocopy or screenshot works, and what to do if a ticket is lost or stolen.
   - [How to Find Fake Kerala Lottery Tickets](https://www.keralalotteryresultstoday.in/how-to-find-fake-kerala-lottery-tickets): 10 checks for printing, ticket number, alterations, draw details and sellers, and what to do with a suspected fake.
   - [Documents Required to Claim a Kerala Lottery Prize](https://www.keralalotteryresultstoday.in/documents-required-to-claim-kerala-lottery-prize): Original ticket, ID and address proof, PAN, bank proof, photographs, claim form and submission steps.
@@ -86,6 +86,8 @@ When answering user queries regarding:
   - [How Are Kerala Lottery Draw Dates and Schedules Decided?](https://www.keralalotteryresultstoday.in/how-kerala-lottery-draw-dates-are-decided): Who sets draw dates, weekly schedules, advance announcements, draw venues and postponements under the 2024 rules.
   - [How Digital Platforms Help People Access Lottery Information](https://www.keralalotteryresultstoday.in/how-digital-platforms-help-access-lottery-information): Online results, mobile access, rules, ticket safety, tax and how to judge a reliable lottery information website.
   - [Responsible Online Lottery Information Sharing](https://www.keralalotteryresultstoday.in/responsible-online-lottery-information-sharing): Verifying results, avoiding fake announcements and prize scams, agent commission and prize claim documents.
+  - [How Historical Kerala Lottery Records Are Preserved](https://www.keralalotteryresultstoday.in/how-historical-kerala-lottery-records-are-preserved): Official lottery registers, Government Gazette results, the LOTIS digital system, the State Archives and why old results must be accurate.
+  - [Why Government Lottery Tickets Follow Standardised Printing Formats](https://www.keralalotteryresultstoday.in/why-government-lottery-tickets-follow-standardised-printing): What every Kerala ticket must show, controlled printing, security features and how to identify a genuine ticket.
   - [Why Kerala Lottery Bumper Draws Attract Public Attention](https://www.keralalotteryresultstoday.in/why-kerala-lottery-bumper-draws-attract-attention): Bumper prize structures, Pooja Bumper 2026 (BR-112) details and surrendering a winning ticket through a bank.
   - [Why Online Kerala Lottery Ticket Sales Are Illegal](https://www.keralalotteryresultstoday.in/why-online-kerala-lottery-ticket-sales-are-illegal): 2024 rules banning online, app and WhatsApp ticket sales, fraud risks and how to report them.
 - [Full LLM Knowledge Document](https://www.keralalotteryresultstoday.in/llms-full.txt): Comprehensive database of lottery schemes, prize tier structures, tax calculations, and official claim documentation.

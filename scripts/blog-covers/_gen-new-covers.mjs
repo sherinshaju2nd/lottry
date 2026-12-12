@@ -1,5 +1,6 @@
-// Generator for the November 2026 guide covers (agent commission, social impact, minimum age, tax,
-// draw dates, digital platforms, responsible sharing, bumper draws).
+// Generator for the November / December 2026 guide covers (agent commission, social impact, minimum age, tax,
+// draw dates, digital platforms, responsible sharing, bumper draws, historical records, ticket printing,
+// information sharing).
 // Writes {slug}.svg next to this file; then run `node scripts/build-blog-covers.mjs`.
 // Usage: node scripts/blog-covers/_gen-new-covers.mjs
 import { writeFile } from "node:fs/promises";
@@ -330,6 +331,103 @@ const COVERS = {
       <text x="910" y="574" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="800" fill="#64748B">Total prize pool ≈ ₹39.11 crore</text>
     </g>
     ${pill(330, 238, 250, "₹12 CRORE", "#D97706", -3)}`,
+  }),
+
+  // 9. Historical records: sepia ticket + Kerala Gazette result page with "since 1967" seal
+  "how-historical-kerala-lottery-records-are-preserved": frame({
+    bg: ["#1C1917", "#44403C", "#78350F"],
+    glow: "#FCD34D",
+    title: ["How Historical Kerala", "Lottery Records Are Kept"],
+    subtitle: "Official registers, Gazette results and digital archives",
+    body: `
+    ${ticket({ id: "h1", name: "KARUNYA", draw: "KR-779", date: "12-12-2026", number: "KA 190167", prize: "₹1 Crore", light: "#FEF3C7", dark: "#92400E", ink: "#78350F", accent: "#FDE68A", x: 50, y: 300, rot: -5 })}
+    <!-- archive register books -->
+    <g filter="url(#shadow)">
+      ${[["#7C2D12", 0], ["#1E3A8A", 1], ["#14532D", 2]].map(([col, i]) => `<rect x="${600 + i * 34}" y="${470 - i * 6}" width="30" height="${130 + i * 6}" rx="4" fill="${col}"/><rect x="${604 + i * 34}" y="${492 - i * 6}" width="22" height="8" fill="#FDE68A" opacity="0.8"/><rect x="${604 + i * 34}" y="${560}" width="22" height="8" fill="#FDE68A" opacity="0.8"/>`).join("")}
+    </g>
+    <!-- Gazette result page -->
+    <g filter="url(#shadow)" transform="translate(24 18) rotate(4 910 380)">
+      <rect x="710" y="150" width="410" height="440" rx="8" fill="#FFFBEB"/>
+      <text x="915" y="196" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#1C1917" letter-spacing="2">KERALA GAZETTE</text>
+      <line x1="734" y1="210" x2="1096" y2="210" stroke="#1C1917" stroke-width="2"/>
+      <text x="915" y="232" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="800" fill="#78350F" letter-spacing="2">EXTRAORDINARY · LOTTERY RESULTS</text>
+      <line x1="734" y1="244" x2="1096" y2="244" stroke="#1C1917" stroke-width="1"/>
+      <text x="734" y="274" font-family="${FONT}" font-size="15" font-weight="800" fill="#1C1917">Draw No. KR-779 · 12-12-2026</text>
+      ${[["1st Prize", "KA 190167"], ["2nd Prize", "KB 552301"], ["3rd Prize", "KC 740118"], ["4th Prize", "0417  2286  5093"], ["5th Prize", "1350  6672  8821"]].map(([label, num], i) => `<text x="734" y="${312 + i * 36}" font-family="${FONT}" font-size="15" fill="#57534E">${label}</text><text x="1096" y="${312 + i * 36}" text-anchor="end" font-family="${MONO}" font-size="17" font-weight="700" fill="#1C1917">${num}</text>`).join("")}
+      ${[0, 1, 2, 3].map((i) => `<rect x="734" y="${492 + i * 18}" width="${362 - (i % 2) * 90}" height="7" rx="3" fill="#D6D3D1"/>`).join("")}
+    </g>
+    <!-- since 1967 seal -->
+    <g transform="rotate(-12 1050 550)" filter="url(#shadow)">
+      <circle cx="1050" cy="550" r="62" fill="#B45309"/>
+      <circle cx="1050" cy="550" r="51" fill="none" stroke="#FDE68A" stroke-width="2" stroke-dasharray="3 4"/>
+      <text x="1050" y="537" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="900" fill="#FDE68A" letter-spacing="2">SINCE</text>
+      <text x="1050" y="570" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="900" fill="#FFFFFF">1967</text>
+    </g>
+    ${pill(330, 238, 310, "OFFICIAL RECORDS", "#B45309", -3)}`,
+  }),
+
+  // 10. Standardised printing: ticket under a magnifier (microprint) + "printed on every ticket" checklist
+  "why-government-lottery-tickets-follow-standardised-printing": frame({
+    bg: ["#0F172A", "#134E4A", "#115E59"],
+    glow: "#5EEAD4",
+    title: ["Why Lottery Tickets Use", "a Standard Print Format"],
+    subtitle: "Printed details and security features that stop fake tickets",
+    body: `
+    ${ticket({ id: "p1", name: "STHREE SAKTHI", draw: "SS-500", date: "08-12-2026", number: "SB 734120", prize: "₹1 Crore", light: "#FDF2F8", dark: "#BE185D", ink: "#831843", accent: "#FBCFE8", x: 50, y: 300, rot: -5 })}
+    <!-- magnifier showing microprint -->
+    <defs><clipPath id="lens"><circle cx="560" cy="420" r="84"/></clipPath></defs>
+    <g filter="url(#shadow)">
+      <line x1="620" y1="480" x2="690" y2="556" stroke="#1E293B" stroke-width="26" stroke-linecap="round"/>
+      <circle cx="560" cy="420" r="84" fill="#FFFFFF"/>
+      <g clip-path="url(#lens)">
+        ${Array.from({ length: 16 }, (_, i) => `<text x="468" y="${342 + i * 11}" font-family="${MONO}" font-size="9" font-weight="700" fill="#BE185D" opacity="0.7">KERALASTATELOTTERIESKERALASTATELOTTERIES</text>`).join("")}
+        <rect x="490" y="400" width="140" height="40" rx="6" fill="#FFFFFF" opacity="0.92"/>
+        <text x="560" y="429" text-anchor="middle" font-family="${MONO}" font-size="22" font-weight="700" fill="#DC2626">SB 734120</text>
+      </g>
+      <circle cx="560" cy="420" r="84" fill="none" stroke="#1E293B" stroke-width="12"/>
+    </g>
+    <!-- printed details checklist -->
+    <g filter="url(#shadow)" transform="rotate(4 930 380)">
+      <rect x="740" y="150" width="390" height="440" rx="16" fill="#FFFFFF"/>
+      <rect x="740" y="150" width="390" height="60" rx="16" fill="#0F766E"/><rect x="740" y="188" width="390" height="22" fill="#0F766E"/>
+      <text x="935" y="189" text-anchor="middle" font-family="${FONT}" font-size="19" font-weight="900" fill="#FFFFFF" letter-spacing="1">ON EVERY TICKET</text>
+      ${["Lottery name", "Draw No. &amp; date", "Series &amp; number", "Ticket price", "Govt. seal &amp; signature", "Prize structure", "Security features"].map((label, i) => `<circle cx="776" cy="${246 + i * 50}" r="14" fill="#16A34A"/><path d="M769 ${246 + i * 50} l5 6 l9 -11" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="802" y="${252 + i * 50}" font-family="${FONT}" font-size="19" font-weight="800" fill="#0F172A">${label}</text>`).join("")}
+    </g>
+    ${pill(330, 238, 300, "SECURITY PRINT ✓", "#0F766E", -3)}`,
+  }),
+
+  // 11. Information sharing: forwarded unverified result message → "before you share" checklist
+  "importance-of-responsible-lottery-information-sharing": frame({
+    bg: ["#1E1B4B", "#312E81", "#0F766E"],
+    glow: "#C4B5FD",
+    title: ["Verify Before You Share", "Lottery Information"],
+    subtitle: "Responsible sharing of results, prize news and scam warnings",
+    body: `
+    <!-- forwarded message -->
+    <g filter="url(#shadow)" transform="rotate(-4 320 450)">
+      <rect x="70" y="310" width="500" height="270" rx="20" fill="#F8FAFC"/>
+      <text x="96" y="348" font-family="${FONT}" font-size="15" font-style="italic" font-weight="700" fill="#64748B">↪ Forwarded many times</text>
+      <rect x="96" y="364" width="448" height="118" rx="12" fill="#0F172A"/>
+      <text x="118" y="396" font-family="${FONT}" font-size="14" font-weight="900" fill="#FBBF24">1st PRIZE TODAY?</text>
+      <text x="118" y="446" font-family="${MONO}" font-size="34" font-weight="700" fill="#FFFFFF" opacity="0.55" letter-spacing="3">X? 4•1•9•</text>
+      <text x="96" y="516" font-family="${FONT}" font-size="17" font-weight="800" fill="#0F172A">No lottery name. No draw No.</text>
+      <text x="96" y="544" font-family="${FONT}" font-size="17" font-weight="800" fill="#0F172A">No date. Who sent it?</text>
+      <g transform="translate(508 520)"><circle r="40" fill="#F59E0B"/><text y="18" text-anchor="middle" font-family="${FONT}" font-size="52" font-weight="900" fill="#FFFFFF">?</text></g>
+    </g>
+    <!-- arrow -->
+    <g filter="url(#shadow)">
+      <path d="M592 456 H676" stroke="#FDE68A" stroke-width="14" stroke-linecap="round"/>
+      <path d="M664 428 L704 456 L664 484 Z" fill="#FDE68A"/>
+    </g>
+    <!-- before you share checklist -->
+    <g filter="url(#shadow)" transform="rotate(4 930 380)">
+      <rect x="730" y="150" width="400" height="440" rx="16" fill="#FFFFFF"/>
+      <rect x="730" y="150" width="400" height="60" rx="16" fill="#6D28D9"/><rect x="730" y="188" width="400" height="22" fill="#6D28D9"/>
+      <text x="930" y="189" text-anchor="middle" font-family="${FONT}" font-size="19" font-weight="900" fill="#FFFFFF" letter-spacing="1">BEFORE YOU SHARE</text>
+      ${["Official source", "Lottery name &amp; draw No.", "Draw date", "Full number + series", "No fee or OTP asked", "Correct it if wrong"].map((label, i) => `<circle cx="766" cy="${250 + i * 54}" r="14" fill="#16A34A"/><path d="M759 ${250 + i * 54} l5 6 l9 -11" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="792" y="${256 + i * 54}" font-family="${FONT}" font-size="19" font-weight="800" fill="#0F172A">${label}</text>`).join("")}
+      <text x="930" y="572" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="700" fill="#64748B">Accurate · Transparent · Responsible</text>
+    </g>
+    ${pill(330, 238, 290, "VERIFY → SHARE", "#7C3AED", -3)}`,
   }),
 };
 

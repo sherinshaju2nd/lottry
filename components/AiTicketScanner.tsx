@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useCallback, useState, useRef, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -20,7 +20,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 // not on every page (this component is mounted site-wide in the root layout).
 import type { Html5Qrcode } from "html5-qrcode";
 
-import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
 import BarcodeResultModal from "./BarcodeResultModal";
 
 interface AiTicketScannerProps {
@@ -60,15 +60,21 @@ export function parseKeralaBarcodeText(rawText: string): {
   return { ticketNumber: clean };
 }
 
+type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean };
+
+const warn = (label: string, err: unknown) =>
+  console.warn(`[AiTicketScanner] ${label}:`, err instanceof Error ? err.message : String(err));
+
 export default function AiTicketScanner({
   onTicketDetected,
-  buttonLabel = "Scan Barcode",
+  buttonLabel,
   variant = "button",
 }: AiTicketScannerProps) {
-  const router = useRouter();
+  const t = useT("ai");
+  const tc = useT("common");
   const [open, setOpen] = useState(false);
   const [scannedResult, setScannedResult] = useState<string | null>(null);
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
 
   // Result modal state matching mobile app
@@ -78,206 +84,182 @@ export default function AiTicketScanner({
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const videoTrackRef = useRef<MediaStreamTrack | null>(null);
+  /** Set on the first successful read so the 25 fps decoder cannot fire twice. */
+  const scannedRef = useRef(false);
+  /** Latest callback, so an inline parent arrow function does not restart the camera. */
+  const onDetectedRef = useRef(onTicketDetected);
 
-  const handleOpen = () => {
-    setOpen(true);
+  useEffect(() => {
+    onDetectedRef.current = onTicketDetected;
+  }, [onTicketDetected]);
+
+  const handleOpen = useCallback(() => {
+    scannedRef.current = false;
     setScannedResult(null);
-    setCameraError(null);
-  };
+    setCameraError(false);
+    setTorchOn(false);
+    setOpen(true);
+  }, []);
+
+  const stopScanner = useCallback(async () => {
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) {
+      try {
+        if (scanner.isScanning) await scanner.stop();
+        scanner.clear();
+      } catch (err: unknown) {
+        warn("stop failed", err);
+      }
+    }
+    if (videoTrackRef.current) {
+      try {
+        videoTrackRef.current.stop();
+      } catch (err: unknown) {
+        warn("track stop failed", err);
+      }
+      videoTrackRef.current = null;
+    }
+  }, []);
 
   const handleClose = () => {
-    stopScanner();
+    void stopScanner();
+    setTorchOn(false);
     setOpen(false);
   };
 
   // Global event listener to open barcode scanner
   useEffect(() => {
-    const handleGlobalOpen = () => handleOpen();
-    window.addEventListener("open-ai-ticket-scanner", handleGlobalOpen);
-    window.addEventListener("open-barcode-scanner", handleGlobalOpen);
+    window.addEventListener("open-ai-ticket-scanner", handleOpen);
+    window.addEventListener("open-barcode-scanner", handleOpen);
     return () => {
-      window.removeEventListener("open-ai-ticket-scanner", handleGlobalOpen);
-      window.removeEventListener("open-barcode-scanner", handleGlobalOpen);
+      window.removeEventListener("open-ai-ticket-scanner", handleOpen);
+      window.removeEventListener("open-barcode-scanner", handleOpen);
     };
-  }, []);
+  }, [handleOpen]);
+
+  // When barcode is detected successfully
+  const handleBarcodeSuccess = useCallback(
+    (rawText: string) => {
+      if (scannedRef.current) return;
+      scannedRef.current = true;
+      setScannedResult(rawText);
+
+      // Haptic vibration feedback
+      try {
+        navigator.vibrate?.([120, 60, 120]);
+      } catch (err: unknown) {
+        warn("vibrate failed", err);
+      }
+
+      const { ticketNumber, lotteryCode } = parseKeralaBarcodeText(rawText);
+
+      setTimeout(() => {
+        void stopScanner();
+        setTorchOn(false);
+        setOpen(false);
+        if (onDetectedRef.current) {
+          onDetectedRef.current(ticketNumber, lotteryCode);
+        } else {
+          setDetectedTicket(ticketNumber);
+          setDetectedLotteryCode(lotteryCode ?? null);
+          setResultModalOpen(true);
+        }
+      }, 600);
+    },
+    [stopScanner],
+  );
 
   // Initialize live camera barcode scanner
-  const startScanner = async () => {
-    setCameraError(null);
-    setScannedResult(null);
+  const startScanner = useCallback(
+    async (isCancelled: () => boolean) => {
+      const readerElem = document.getElementById("kerala-barcode-reader");
+      if (!readerElem || isCancelled()) return;
 
-    // Wait for DOM container to mount
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const readerElem = document.getElementById("kerala-barcode-reader");
-    if (!readerElem) return;
+      try {
+        await stopScanner();
 
-    try {
-      if (scannerRef.current) {
+        // Load the camera library only when the scanner actually starts.
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
+        if (isCancelled()) return;
+
+        // Instantiate with broad Kerala lottery barcode & QR format support
+        const html5QrCode = new Html5Qrcode("kerala-barcode-reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.CODE_93,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.DATA_MATRIX,
+          ],
+          verbose: false,
+        });
+        scannerRef.current = html5QrCode;
+
+        const config = { fps: 25, aspectRatio: undefined };
+        const ignoreFrameMiss = () => {
+          // Called for every frame without a barcode; nothing to do.
+        };
+
         try {
-          if (scannerRef.current.isScanning) {
-            await scannerRef.current.stop();
-          }
-          scannerRef.current.clear();
-        } catch {}
-      }
-
-      // Load the camera library only when the scanner actually starts.
-      const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
-
-      // Instantiate with broad Kerala lottery barcode & QR format support
-      const html5QrCode = new Html5Qrcode("kerala-barcode-reader", {
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.CODE_93,
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.ITF,
-          Html5QrcodeSupportedFormats.QR_CODE,
-          Html5QrcodeSupportedFormats.DATA_MATRIX,
-        ],
-        verbose: false,
-      });
-      scannerRef.current = html5QrCode;
-
-      const config = {
-        fps: 25,
-        aspectRatio: undefined,
-      };
-
-      try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          config,
-          (decodedText) => {
-            handleBarcodeSuccess(decodedText);
-          },
-          () => {
-            // continuous frame parsing
-          }
-        );
-      } catch (primaryErr) {
-        console.warn("FacingMode 'environment' failed, attempting fallback to available cameras:", primaryErr);
-        const cameras = await Html5Qrcode.getCameras();
-        if (cameras && cameras.length > 0) {
-          // Select back/rear camera if present, or fallback to first available
-          const preferredCam =
-            cameras.find((c) => /back|rear|environment|outward/i.test(c.label)) ||
-            cameras[cameras.length - 1] ||
-            cameras[0];
-
-          await html5QrCode.start(
-            preferredCam.id,
-            config,
-            (decodedText) => {
-              handleBarcodeSuccess(decodedText);
-            },
-            () => {}
-          );
-        } else {
-          throw primaryErr;
+          await html5QrCode.start({ facingMode: "environment" }, config, handleBarcodeSuccess, ignoreFrameMiss);
+        } catch (primaryErr: unknown) {
+          warn("facingMode 'environment' failed, trying the camera list", primaryErr);
+          const cameras = await Html5Qrcode.getCameras();
+          if (!cameras?.length) throw primaryErr;
+          // Select back/rear camera if present, or fall back to the last (usually rear) one
+          const preferredCam = cameras.find((c) => /back|rear|environment|outward/i.test(c.label)) ?? cameras.at(-1) ?? cameras[0];
+          await html5QrCode.start(preferredCam.id, config, handleBarcodeSuccess, ignoreFrameMiss);
         }
+
+        // Safely acquire video track from existing HTMLVideoElement without conflicting getUserMedia
+        setTimeout(() => {
+          const stream = readerElem.querySelector("video")?.srcObject;
+          const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
+          if (track) videoTrackRef.current = track;
+        }, 500);
+      } catch (err: unknown) {
+        warn("camera start error", err);
+        if (!isCancelled()) setCameraError(true);
       }
-
-      // Safely acquire video track from existing HTMLVideoElement without conflicting getUserMedia
-      setTimeout(() => {
-        try {
-          const videoElem = readerElem.querySelector("video") as HTMLVideoElement | null;
-          if (videoElem && videoElem.srcObject) {
-            const stream = videoElem.srcObject as MediaStream;
-            const track = stream.getVideoTracks()[0];
-            if (track) {
-              videoTrackRef.current = track;
-            }
-          }
-        } catch {}
-      }, 500);
-    } catch (err: any) {
-      console.warn("Camera start error:", err);
-      setCameraError(
-        err?.message || "Could not access camera. Please allow camera permissions to scan your ticket barcode."
-      );
-    }
-  };
-
-  const stopScanner = async () => {
-    if (scannerRef.current) {
-      try {
-        if (scannerRef.current.isScanning) {
-          await scannerRef.current.stop();
-        }
-        scannerRef.current.clear();
-      } catch {}
-      scannerRef.current = null;
-    }
-    if (videoTrackRef.current) {
-      try {
-        videoTrackRef.current.stop();
-      } catch {}
-      videoTrackRef.current = null;
-    }
-    setTorchOn(false);
-  };
+    },
+    [handleBarcodeSuccess, stopScanner],
+  );
 
   // Toggle camera flashlight
   const toggleTorch = async () => {
-    if (!videoTrackRef.current) return;
+    const track = videoTrackRef.current;
+    if (!track) return;
+    const nextTorch = !torchOn;
     try {
-      const nextTorch = !torchOn;
-      const capabilities: any = videoTrackRef.current.getCapabilities?.() || {};
+      const capabilities: TorchCapabilities = track.getCapabilities?.() ?? {};
       if (capabilities.torch) {
-        await (videoTrackRef.current as any).applyConstraints({
-          advanced: [{ torch: nextTorch }],
-        });
-        setTorchOn(nextTorch);
-      } else {
-        setTorchOn(nextTorch);
+        await track.applyConstraints({ advanced: [{ torch: nextTorch } as unknown as MediaTrackConstraintSet] });
       }
-    } catch {
-      setTorchOn(!torchOn);
+    } catch (err: unknown) {
+      warn("torch toggle failed", err);
+    } finally {
+      setTorchOn(nextTorch);
     }
   };
 
-  // When barcode is detected successfully
-  const handleBarcodeSuccess = (rawText: string) => {
-    if (scannedResult) return;
-    setScannedResult(rawText);
-
-    // Haptic vibration feedback
-    try {
-      if (typeof window !== "undefined" && window.navigator && "vibrate" in window.navigator) {
-        window.navigator.vibrate([120, 60, 120]);
-      }
-    } catch {}
-
-    const { ticketNumber, lotteryCode } = parseKeralaBarcodeText(rawText);
-
-    setTimeout(() => {
-      stopScanner();
-      setOpen(false);
-      if (onTicketDetected) {
-        onTicketDetected(ticketNumber, lotteryCode);
-      } else {
-        setDetectedTicket(ticketNumber);
-        setDetectedLotteryCode(lotteryCode || null);
-        setResultModalOpen(true);
-      }
-    }, 600);
-  };
-
-  // Manage Camera on open/close
+  // Manage camera on open/close
   useEffect(() => {
-    if (open) {
-      startScanner();
-    } else {
-      stopScanner();
-    }
+    if (!open) return;
+    let cancelled = false;
+    // Give the dialog time to mount the camera container before starting.
+    const timer = window.setTimeout(() => void startScanner(() => cancelled), 300);
     return () => {
-      stopScanner();
+      cancelled = true;
+      window.clearTimeout(timer);
+      void stopScanner();
     };
-  }, [open]);
+  }, [open, startScanner, stopScanner]);
 
   return (
     <>
@@ -301,7 +283,7 @@ export default function AiTicketScanner({
             },
           }}
         >
-          {buttonLabel}
+          {buttonLabel ?? t("scanBarcode")}
         </Button>
       ) : null}
 
@@ -386,6 +368,7 @@ export default function AiTicketScanner({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 1,
             bgcolor: "rgba(7, 11, 20, 0.96)",
             borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
             py: { xs: 1.5, sm: 2 },
@@ -395,9 +378,11 @@ export default function AiTicketScanner({
         >
           <IconButton
             onClick={handleClose}
+            aria-label={tc("close")}
             sx={{
               color: "#FFFFFF",
               bgcolor: "rgba(255, 255, 255, 0.12)",
+              flexShrink: 0,
               width: 42,
               height: 42,
               borderRadius: "50%",
@@ -407,23 +392,26 @@ export default function AiTicketScanner({
             <CloseIcon sx={{ fontSize: 22 }} />
           </IconButton>
 
-          <Box sx={{ textAlign: "center" }}>
+          <Box sx={{ textAlign: "center", flex: 1, minWidth: 0 }}>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.8 }}>
-              <QrCodeScannerIcon sx={{ fontSize: 20, color: "#00E5FF" }} />
-              <Typography sx={{ fontWeight: 900, fontSize: { xs: "1rem", sm: "1.1rem" }, color: "#FFFFFF", letterSpacing: "0.02em" }}>
-                Barcode Ticket Scanner
+              <QrCodeScannerIcon sx={{ fontSize: 20, color: "#00E5FF", flexShrink: 0 }} />
+              <Typography component="span" sx={{ display: "block", fontWeight: 900, fontSize: { xs: "1rem", sm: "1.1rem" }, lineHeight: 1.3, color: "#FFFFFF", letterSpacing: "0.02em" }}>
+                {t("scannerTitle")}
               </Typography>
             </Box>
-            <Typography sx={{ fontSize: "0.7rem", color: "#94A3B8", fontWeight: 700, letterSpacing: "0.08em" }}>
-              SCAN • CHECK • GET RESULTS
+            <Typography sx={{ fontSize: "0.7rem", color: "#94A3B8", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              {t("scannerTagline")}
             </Typography>
           </Box>
 
           <IconButton
-            onClick={toggleTorch}
+            onClick={() => void toggleTorch()}
+            aria-label={torchOn ? t("torchOff") : t("torchOn")}
+            aria-pressed={torchOn}
             sx={{
               color: torchOn ? "#0F172A" : "#FFFFFF",
               bgcolor: torchOn ? "#FACC15" : "rgba(255, 255, 255, 0.12)",
+              flexShrink: 0,
               width: 42,
               height: 42,
               borderRadius: "50%",
@@ -470,7 +458,7 @@ export default function AiTicketScanner({
               }}
             >
               <Typography sx={{ color: "#E2E8F0", fontSize: { xs: "0.78rem", sm: "0.85rem" }, fontWeight: 700, textAlign: "center" }}>
-                Align barcode within the cyan box • ബാർകോഡ് ചട്ടക്കൂടിനുള്ളിൽ വയ്ക്കുക
+                {t("scannerAlign")}
               </Typography>
             </Box>
           </Box>
@@ -595,7 +583,7 @@ export default function AiTicketScanner({
                 >
                   <CheckCircleIcon sx={{ fontSize: 54, color: "#22C55E", mb: 1 }} />
                   <Typography sx={{ fontWeight: 900, fontSize: "1.1rem", color: "#FFFFFF" }}>
-                    Barcode Scanned!
+                    {t("scannerDone")}
                   </Typography>
                   <Chip
                     label={scannedResult}
@@ -621,7 +609,7 @@ export default function AiTicketScanner({
                 icon={<WarningAmberIcon />}
                 sx={{ borderRadius: "12px", fontSize: "0.82rem", bgcolor: "#1E293B", color: "#FDE047" }}
               >
-                {cameraError}
+                {t("cameraError")}
               </Alert>
             </Box>
           )}
@@ -652,7 +640,7 @@ export default function AiTicketScanner({
                 gap: 1.5,
               }}
             >
-              <Box sx={{ flex: 1, height: "1px", bgcolor: "rgba(255, 255, 255, 0.15)" }} />
+              <Box sx={{ flex: 1, minWidth: 16, height: "1px", bgcolor: "rgba(255, 255, 255, 0.15)" }} />
               <Typography
                 sx={{
                   color: "#94A3B8",
@@ -660,11 +648,13 @@ export default function AiTicketScanner({
                   fontWeight: 800,
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
+                  textAlign: "center",
+                  minWidth: 0,
                 }}
               >
-                SCAN THIS BARCODE (ടിക്കറ്റിലെ ബാർകോഡ്)
+                {t("scannerWhere")}
               </Typography>
-              <Box sx={{ flex: 1, height: "1px", bgcolor: "rgba(255, 255, 255, 0.15)" }} />
+              <Box sx={{ flex: 1, minWidth: 16, height: "1px", bgcolor: "rgba(255, 255, 255, 0.15)" }} />
             </Box>
 
             {/* Clean Sample Barcode Illustration Card with Cyan Corners Matching Mobile App */}
@@ -724,7 +714,7 @@ export default function AiTicketScanner({
               </Box>
 
               <Typography sx={{ color: "#94A3B8", fontSize: "0.7rem", mt: 0.8, textAlign: "center", fontWeight: 600 }}>
-                Hold your camera steady over the barcode printed on your ticket
+                {t("scannerHold")}
               </Typography>
             </Box>
           </Box>
