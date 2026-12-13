@@ -67,7 +67,9 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: AI_ANSWER_BOTS, allow: [...ALLOW_PATHS, ...LANGUAGE_ALLOW_PATHS], disallow: DISALLOW_PATHS },
       { userAgent: BLOCKED_BOTS, disallow: ["/"] },
     ],
-    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/feed.xml`, ...PREFIXED_LOCALES.map((locale) => `${baseUrl}/sitemaps/${locale}.xml`)],
+    // feed.xml stays discoverable via <link rel="alternate">; listed here it was parsed as a
+    // sitemap and flagged "Invalid representation" (every URL in it is already in sitemap.xml).
+    sitemap: [`${baseUrl}/sitemap.xml`, ...PREFIXED_LOCALES.map((locale) => `${baseUrl}/sitemaps/${locale}.xml`)],
     host: "www.keralalotteryresultstoday.in",
   };
 }

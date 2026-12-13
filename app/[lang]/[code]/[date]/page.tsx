@@ -6,6 +6,7 @@ import {
   getLotteryCodeFromSlug,
   getLotterySlug,
   getLotteryLogo,
+  getLotteryShareImage,
   getLotteryLogoAlt,
   resolveLotteryDisplayMeta,
   type StructuredDrawResult,
@@ -151,7 +152,8 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
   const words = amountWords(tc);
   const jackpot = localizeAmount(locale, dbMeta?.jackpot?.trim() || resolveLotteryDisplayMeta(lotteryCode).jackpot, words);
   const ticketPrice = dbMeta?.ticket_price?.trim() || resolveLotteryDisplayMeta(lotteryCode).ticketPrice;
-  const logoUrl = getLotteryLogo(lotteryCode) || "/logo-round-512.png";
+  // 1200×630 lottery card: WhatsApp/Facebook show it as a large preview (the square logo was cropped).
+  const shareImage = getLotteryShareImage(lotteryCode);
   // Dotted date + draw code, as searched: "kerala lottery result 05.12.2026", "KR-778 result".
   const dottedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? formatDrawDateDotted(dateParam) : dateParam;
   // No result yet (today / upcoming weekly draw): last draw code + 1, e.g. KR-779.
@@ -251,10 +253,10 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
           description,
           url,
           siteName: tc("siteName"),
-          images: [{ url: logoUrl, width: 800, height: 800, alt: getLotteryLogoAlt(lotteryInfo.name, lotteryInfo.day) }],
+          images: [{ url: shareImage, width: 1200, height: 630, alt: getLotteryLogoAlt(lotteryInfo.name, lotteryInfo.day) }],
           type: "article",
         },
-        twitter: { card: "summary_large_image", title, description, images: [logoUrl] },
+        twitter: { card: "summary_large_image", title, description, images: [shareImage] },
       },
       path,
     );
@@ -272,15 +274,15 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
       siteName: tc("siteName"),
       images: [
         {
-          url: logoUrl,
-          width: 800,
-          height: 800,
+          url: shareImage,
+          width: 1200,
+          height: 630,
           alt: t("logoAlt", { name, day: localizeDay(locale, lotteryInfo.day, tc("bumper")) }),
         },
       ],
       type: "article",
     },
-    twitter: { images: [logoUrl] },
+    twitter: { images: [shareImage] },
   });
 }
 
@@ -445,7 +447,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
     organizer: {
       "@type": "Organization",
       name: "Directorate of Kerala State Lotteries",
-      url: SITE_URL,
+      url: "https://statelottery.kerala.gov.in",
     },
   };
 

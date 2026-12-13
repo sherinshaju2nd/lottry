@@ -65,7 +65,7 @@ import {
   PrizeData,
   PostponedDraw,
   getLotteryUrl,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   getLotteryLogoAlt,
   supabase,
   formatTicketSearchInput,
@@ -3035,10 +3035,10 @@ export default function HomePageClient({
                                     mb: 1.5,
                                   }}
                                 >
-                                  {getLotteryLogo(bumper.code) && (
+                                  {getLotteryLogoThumb(bumper.code) && (
                                     <Box
                                       component="img"
-                                      src={getLotteryLogo(bumper.code)!}
+                                      src={getLotteryLogoThumb(bumper.code)!}
                                       alt={getLotteryLogoAlt(
                                         bumper.name,
                                         bumper.day,

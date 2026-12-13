@@ -7,9 +7,11 @@ import {
   getLotteryCodeFromSlug,
   getLotterySlug,
   getLotteryLogo,
+  getLotteryShareImage,
   resolveLotteryDisplayMeta,
 } from "@/lib/supabase";
-import { getCachedDrawHistory, getCachedLotteryByCode } from "@/lib/drawCache";
+import { getCachedDrawHistory, getCachedLotteries, getCachedLotteryByCode } from "@/lib/drawCache";
+import { getBumperPastDraws, getExpectedBumperDrawCode } from "@/lib/bumperHistory";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
@@ -38,6 +40,25 @@ const getLotteryMeta = cache(getCachedLotteryByCode);
 interface LotteryPageProps {
   params: Promise<{ lang: string; code: string }>;
 }
+
+/** Collapses the double space an empty {code} leaves behind. */
+const collapse = (text: string): string => text.replace(/\s{2,}/g, " ").trim();
+
+/** Fills {date} and {code} in editorial copy (titles, descriptions, H1 patterns). */
+const fillBumperTemplate = (template: string | undefined, { date, code }: { date?: string; code: string }) => {
+  if (template === undefined) return undefined;
+  const withCode = collapse(template.replaceAll("{code}", code));
+  return date === undefined ? withCode : withCode.replaceAll("{date}", date);
+};
+
+/** "2:00 PM" → "14:00:00"; anything unparseable → the bumper default. */
+const to24hTime = (time: string): string => {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time.trim());
+  if (!match) return "14:00:00";
+  const [, h, m, period] = match;
+  const hours = (Number(h) % 12) + (period.toUpperCase() === "PM" ? 12 : 0);
+  return `${String(hours).padStart(2, "0")}:${m}:00`;
+};
 
 const todayIst = (): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
@@ -78,8 +99,26 @@ const getLotteryPageData = cache(async (locale: Locale, rawCode: string) => {
   // English copy, to tell translated editorial strings from not-yet-translated ones.
   const englishEditorial = locale === DEFAULT_LOCALE ? editorial : getLocalizedLotteryEditorial(DEFAULT_LOCALE, ...editorialArgs);
 
-  const isConfirmedUpcoming = Boolean(dbMeta?.draw_date && dbMeta.draw_date >= todayIst());
+  const today = todayIst();
+  const isConfirmedUpcoming = Boolean(dbMeta?.draw_date && dbMeta.draw_date >= today);
   const targetDate = isConfirmedUpcoming ? dbMeta?.draw_date : latestDraw?.draw_date || dbMeta?.draw_date;
+  // Announced bumper draw that has not happened yet (the page then targets it, not last year's).
+  const isUpcomingBumper = Boolean(lotteryInfo.is_bumper && isConfirmedUpcoming && latestDraw?.draw_date !== dbMeta?.draw_date);
+
+  // Bumper draw number people search for: the expected BR number while the draw is upcoming
+  // (BR-113), otherwise the latest drawn one (BR-112).
+  let bumperDrawCode = lotteryInfo.is_bumper ? latestDraw?.draw_code?.trim() ?? "" : "";
+  if (isUpcomingBumper && dbMeta?.draw_date) {
+    const { data: lotteries } = await getCachedLotteries();
+    const otherBumpers = lotteries.filter((l) => l.is_bumper && l.code?.toUpperCase() !== lotteryCode);
+    const bumpersDrawnBefore = otherBumpers.filter(
+      ({ draw_date }) => draw_date && draw_date >= today && draw_date < (dbMeta.draw_date ?? ""),
+    ).length;
+    const histories = await Promise.all(otherBumpers.map(({ code }) => getHistory(code.toUpperCase())));
+    const drawnCodes = [...(drawHistory ?? []), ...histories.flatMap((h) => h ?? [])].map(({ draw_code }) => draw_code);
+    bumperDrawCode = getExpectedBumperDrawCode(drawnCodes, bumpersDrawnBefore);
+  }
+  const pastBumperDraws = lotteryInfo.is_bumper ? getBumperPastDraws(lotteryCode, drawHistory ?? []) : [];
 
   return {
     t,
@@ -93,8 +132,12 @@ const getLotteryPageData = cache(async (locale: Locale, rawCode: string) => {
     editorial,
     englishEditorial,
     isConfirmedUpcoming,
+    isUpcomingBumper,
+    bumperDrawCode,
+    pastBumperDraws,
     targetDate,
     drawTime,
+    numericTicketPrice: ticketPrice.replace(/[^0-9.]/g, ""),
     ticketPrice: localizeAmountUnits(locale, ticketPrice, amountWords),
     pageJackpot: localizeAmountUnits(locale, pageJackpot, amountWords),
     metaJackpot: localizeAmountUnits(locale, metaJackpot, amountWords),
@@ -123,11 +166,12 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
     t,
     lotteryCode,
     lotteryInfo,
-    dbMeta,
     latestDraw,
     editorial,
     englishEditorial,
     isConfirmedUpcoming,
+    isUpcomingBumper,
+    bumperDrawCode,
     targetDate,
     drawTime,
     ticketPrice,
@@ -139,12 +183,12 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
   } = data;
 
   const absoluteLogoUrl = `${SITE_URL}${getLotteryLogo(lotteryCode) || "/logo-round-512.png"}`;
-  const ogImageUrl = `${SITE_URL}/og-image.png`;
+  // This lottery's own 1200×630 card (~50 KB) instead of the shared 330 KB og-image.png.
+  const ogImageUrl = `${SITE_URL}${getLotteryShareImage(lotteryCode)}`;
 
   // Title: name + "Result Today" + draw code + dotted date ("Bhagyathara Lottery Result Today BT-83
   // (07.12.2026)"), which is how people search ("BT-83 result", "result 07.12.2026"). Before a
-  // bumper draw the title announces the draw date instead of claiming a result "today".
-  const isUpcomingBumper = Boolean(lotteryInfo.is_bumper && isConfirmedUpcoming && latestDraw?.draw_date !== dbMeta?.draw_date);
+  // bumper draw the title announces the draw date and expected BR number instead of a result "today".
   const drawCode = isUpcomingBumper ? "" : latestDraw?.draw_code?.trim() || lotteryInfo.code;
   const dottedDate = targetDate ? formatDrawDateDotted(targetDate) : "";
   const latestTicket = isUpcomingBumper ? "" : latestDraw?.first?.ticket?.trim() ?? "";
@@ -153,13 +197,12 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
   // once it exists in this language.
   const seoField = <K extends "upcomingTitle" | "upcomingDescription" | "keywords">(key: K) =>
     translatedOnly(locale, editorial.seo?.[key], englishEditorial.seo?.[key]);
-  const fillDate = (template?: string) => template?.replaceAll("{date}", formattedDate);
-  const upcomingTitle = fillDate(seoField("upcomingTitle"));
-  const upcomingDescription = fillDate(seoField("upcomingDescription"));
+  const upcomingTitle = fillBumperTemplate(seoField("upcomingTitle"), { date: formattedDate, code: bumperDrawCode });
+  const upcomingDescription = fillBumperTemplate(seoField("upcomingDescription"), { date: formattedDate, code: bumperDrawCode });
 
   const resultTitle = dottedDate ? t("metaTitle", { name, drawCode, date: dottedDate }) : "";
   const title = isUpcomingBumper
-    ? upcomingTitle ?? t("metaTitleUpcoming", { name, date: dottedDate, jackpot, price: ticketPrice })
+    ? upcomingTitle ?? collapse(t("metaTitleUpcoming", { name, code: bumperDrawCode, date: dottedDate, jackpot, price: ticketPrice }))
     : dottedDate
       ? latestTicket
         ? t("metaTitleFirstPrize", { title: resultTitle, ticket: latestTicket })
@@ -173,7 +216,8 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
     : t("scheduleWeekly", { day, time: drawTime });
   const descriptionVars = { name, nameMl: editorial.nameMl, jackpot, price: ticketPrice, schedule };
   const description = isUpcomingBumper
-    ? upcomingDescription ?? t("metaDescriptionUpcoming", { ...descriptionVars, date: formattedDate, time: drawTime })
+    ? upcomingDescription ??
+      collapse(t("metaDescriptionUpcoming", { ...descriptionVars, code: bumperDrawCode, date: formattedDate, time: drawTime }))
     : dottedDate
       ? t("metaDescription", { ...descriptionVars, drawCode, date: dottedDate })
       : t("metaDescriptionNoDate", descriptionVars);
@@ -215,7 +259,7 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
       width: 1200,
       height: 630,
       alt: t("ogImageAlt", { name, code: lotteryInfo.code }),
-      type: "image/png",
+      type: ogImageUrl.endsWith(".png") ? "image/png" : "image/jpeg",
     },
     {
       url: absoluteLogoUrl,
@@ -225,7 +269,7 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
       type: "image/jpeg",
     },
   ];
-  const twitterImages = [ogImageUrl, absoluteLogoUrl];
+  const twitterImages = [ogImageUrl];
 
   // English keeps the metadata object the page had before the language work; only hreflang is added.
   if (locale === DEFAULT_LOCALE) {
@@ -283,7 +327,11 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
     dbMeta,
     editorial,
     englishEditorial,
+    isUpcomingBumper,
+    bumperDrawCode,
+    pastBumperDraws,
     drawTime,
+    numericTicketPrice,
     ticketPrice,
     pageJackpot: jackpot,
     name,
@@ -340,12 +388,64 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
     })),
   };
 
+  // Upcoming bumper draw as an Event (Google reads date, place and organizer for draw searches).
+  const eventSchema =
+    isUpcomingBumper && dbMeta?.draw_date
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Event",
+          ...inLanguage,
+          name: collapse(t("eventName", { name, code: bumperDrawCode })),
+          description: schemeSchema.description,
+          startDate: `${dbMeta.draw_date}T${to24hTime(drawTime)}+05:30`,
+          endDate: `${dbMeta.draw_date}T17:00:00+05:30`,
+          eventStatus: "https://schema.org/EventScheduled",
+          eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          image: [schemeSchema.image],
+          url: pageUrl,
+          location: {
+            "@type": "Place",
+            name: "Gorky Bhavan",
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: "Near Bakery Junction",
+              addressLocality: "Thiruvananthapuram",
+              addressRegion: "Kerala",
+              postalCode: "695014",
+              addressCountry: "IN",
+            },
+          },
+          organizer: {
+            "@type": "Organization",
+            name: "Directorate of Kerala State Lotteries",
+            url: "https://statelottery.kerala.gov.in",
+          },
+          ...(numericTicketPrice && {
+            offers: {
+              "@type": "Offer",
+              price: numericTicketPrice,
+              priceCurrency: "INR",
+              availability: "https://schema.org/InStoreOnly",
+              url: pageUrl,
+            },
+          }),
+        }
+      : null;
+
+  // H1: {code} filled here (the client fills {date}); the generic fallback names the bumper by
+  // its BR number instead of this site's internal code ("XN", "PB").
+  const h1Source = translatedOnly(locale, editorial.h1Pattern, englishEditorial.h1Pattern);
+  const h1Pattern =
+    lotteryInfo.is_bumper && bumperDrawCode
+      ? fillBumperTemplate(h1Source?.replaceAll(`(${lotteryCode})`, `(${bumperDrawCode})`), { code: bumperDrawCode })
+      : fillBumperTemplate(h1Source, { code: "" });
+
   return (
     <I18nProvider messages={getMessages(locale, ["lottery"])}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([breadcrumbSchema, schemeSchema, faqSchema]),
+          __html: JSON.stringify([breadcrumbSchema, schemeSchema, faqSchema, ...(eventSchema ? [eventSchema] : [])]),
         }}
       />
       <LotteryDetailsClient
@@ -356,7 +456,9 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
         initialGeneratedAt={initialGeneratedAt}
         initialLotteryMeta={dbMeta}
         editorial={editorial}
-        h1Pattern={translatedOnly(locale, editorial.h1Pattern, englishEditorial.h1Pattern)}
+        h1Pattern={h1Pattern}
+        upcomingDrawCode={isUpcomingBumper ? bumperDrawCode : undefined}
+        pastBumperDraws={pastBumperDraws}
         latestFormattedDate={formattedDate}
         relatedGuides={getRelatedGuidesProps(locale, lotteryCode, lotteryInfo.name)}
       />

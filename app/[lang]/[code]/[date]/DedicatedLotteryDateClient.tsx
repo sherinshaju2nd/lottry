@@ -70,6 +70,7 @@ import {
   findTopPrizePartialHint,
   getLotteryUrl,
   getLotteryLogo,
+  getLotteryLogoThumb,
   hasAnyDrawResult,
   getIsAfterDrawTime,
   resolveLotteryDisplayMeta,
@@ -1475,7 +1476,7 @@ export default function DedicatedLotteryDateClient({
               >
                 <ArrowBackIcon fontSize="small" />
               </IconButton>
-              {getLotteryLogo(lotteryCode) && (
+              {getLotteryLogoThumb(lotteryCode) && (
                 <Box
                   sx={{
                     width: 38,
@@ -1488,7 +1489,7 @@ export default function DedicatedLotteryDateClient({
                   }}
                 >
                   <img
-                    src={getLotteryLogo(lotteryCode)!}
+                    src={getLotteryLogoThumb(lotteryCode)!}
                     alt={text.logoAlt(name, lotteryInfo.day)}
                     width={38}
                     height={38}
@@ -1628,7 +1629,7 @@ export default function DedicatedLotteryDateClient({
             gap: 2.5,
           }}
         >
-          {getLotteryLogo(lotteryCode) && (
+          {getLotteryLogoThumb(lotteryCode) && (
             <Box
               sx={{
                 width: 72,
@@ -1642,7 +1643,7 @@ export default function DedicatedLotteryDateClient({
               }}
             >
               <img
-                src={getLotteryLogo(lotteryCode)!}
+                src={getLotteryLogoThumb(lotteryCode)!}
                 alt={text.logoAlt(name, lotteryInfo.day)}
                 width={72}
                 height={72}
@@ -2489,7 +2490,7 @@ export default function DedicatedLotteryDateClient({
 
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
             {WEEKLY_LOTTERIES.map((item) => {
-              const logo = getLotteryLogo(item.code);
+              const logo = getLotteryLogoThumb(item.code);
               return (
                 <Button
                   key={item.code}
@@ -2512,6 +2513,7 @@ export default function DedicatedLotteryDateClient({
                         <img
                           src={logo}
                           alt={text.logoAlt(text.lotteryName(item.code, item.name), item.day)}
+                          loading="lazy"
                           width={22}
                           height={22}
                           style={{

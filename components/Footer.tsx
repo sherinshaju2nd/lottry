@@ -41,6 +41,7 @@ const PAGE_LINKS = [
   { href: "/", ns: "common", key: "home" },
   { href: "/#schedule", ns: "footer", key: "weeklySchedule" },
   { href: "/faq", ns: "nav", key: "linkFaq" },
+  { href: "/kerala-lottery-tax-calculator", ns: "footer", key: "taxCalculator" },
   { href: "/terms-conditions", ns: "nav", key: "linkTerms" },
   { href: "/privacy-policy", ns: "nav", key: "linkPrivacy" },
   { href: "/disclaimer", ns: "nav", key: "linkDisclaimer" },

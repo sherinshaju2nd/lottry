@@ -65,7 +65,7 @@ export const blog = defineMessages({
     backToPosts: "Back to Articles & News",
     ctaHeading: "Check Today's Winning Numbers",
     ctaDescription: "Verify your ticket with the live 3:00 PM Kerala Lottery Results.",
-    ctaLabel: "Ticket Price Checker",
+    ctaLabel: "Ticket Checker",
     contributor: "Contributor",
     byAuthor: "By {name}",
     publishedDate: "Published {date}",

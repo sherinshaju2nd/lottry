@@ -52,7 +52,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import {
   StructuredDrawResult,
   WEEKLY_LOTTERIES,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   getLotteryLogoAlt,
 } from "@/lib/supabase";
 import { LotteryAiPatternAnalysis } from "@/lib/gemini";
@@ -808,7 +808,7 @@ ${analysis.disclaimer || "These predictions and frequency patterns are calculate
           >
             {lotteryOptions.map((opt) => {
               const isSelected = selectedLotteryCode === opt.code;
-              const logo = getLotteryLogo(opt.code);
+              const logo = getLotteryLogoThumb(opt.code);
               return (
                 <Button
                   key={opt.code}

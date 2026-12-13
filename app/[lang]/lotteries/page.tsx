@@ -20,7 +20,7 @@ import {
   WEEKLY_LOTTERIES,
   BUMPER_LOTTERIES,
   getLotteryUrl,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   getLotteryLogoAlt,
   type LotteryRecord,
 } from "@/lib/supabase";
@@ -229,7 +229,7 @@ export default function LotteriesPage() {
             const name = isEnglish ? item.name : getLotteryName(locale, item.code, item.name);
             const secondaryName = locale === "ml" ? "" : item.nameMl;
 
-            const logo = getLotteryLogo(item.code);
+            const logo = getLotteryLogoThumb(item.code);
 
             return (
               <Paper

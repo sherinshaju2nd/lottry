@@ -19,7 +19,7 @@ export const nav = defineMessages({
     navAboutShort: "About",
     navContactShort: "Contact",
     navArticlesShort: "Articles & News",
-    navTicketCheckerShort: "Ticket Price Checker",
+    navTicketCheckerShort: "Ticket Checker",
     menuWeeklyHeading: "Weekly draws (daily 3:00 PM)",
     menuBumperHeading: "Bumper lotteries (annual)",
     menuDrawTime: "3 PM",
