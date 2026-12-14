@@ -19,7 +19,6 @@ import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import { GLOBAL_NAMESPACES } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/client";
-import { renderRich } from "@/components/i18n/RichText";
 import "../globals.css";
 
 export const revalidate = 86400; // Cache 24h; updated instantly on-demand via revalidatePath when live results sync
@@ -133,7 +132,6 @@ export const generateStaticParams = (): { lang: Locale }[] => LOCALES.map((lang)
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   if (!isLocale((await params).lang)) notFound();
   const locale = await resolveLocale(params);
-  const t = getT(locale, "nav");
   const messages = getMessages(locale, GLOBAL_NAMESPACES);
 
   return (
@@ -239,27 +237,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               minHeight: "100vh",
             }}
           >
-            <HideOnAdmin>
-              {/* Desktop only (900px+, MUI's md breakpoint): on phones it took two lines above the header.
-                  The same "independent, not affiliated" note stays in the footer disclaimer. */}
-              <div
-                role="note"
-                aria-label={t("noticeLabel")}
-                className="hidden min-[900px]:block"
-                style={{
-                  backgroundColor: "#F8FAFC",
-                  borderBottom: "1px solid #E2E8F0",
-                  color: "#1E293B",
-                  fontSize: "12px",
-                  lineHeight: 1.4,
-                  padding: "6px 12px",
-                  textAlign: "center",
-                }}
-              >
-                <strong>{t("noticeLead")}</strong> {renderRich(t("noticeText"))}{" "}
-                <strong style={{ color: "#0B3C5D" }}>{t("noticeGazette")}</strong>.
-              </div>
-            </HideOnAdmin>
             <HideOnAdmin>
               <LanguageSuggestion />
             </HideOnAdmin>
