@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import { notFound } from "next/navigation";
 import Link from "@/components/i18n/LocaleLink";
 import {
@@ -119,6 +120,8 @@ export default async function ChartMonthPage({ params }: MonthPageProps) {
         </p>
       )}
 
+      {rows.length > 0 && <DisplayAd variant="horizontal" />}
+
       {rows.length > 0 && <DistrictTable rows={rows} periodLabel={label} locale={locale} />}
 
       <nav aria-label={t("monthNavLabel")}>
@@ -144,6 +147,7 @@ export default async function ChartMonthPage({ params }: MonthPageProps) {
 
       <YearLinks years={years} current={year} locale={locale} />
       <MoreLinks locale={locale} />
+      {rows.length > 0 && <MultiplexAd />}
     </article>
   );
 }

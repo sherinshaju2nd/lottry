@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, MultiplexAd } from "@/components/ads/Ads";
 import { CHART_BASE_PATH, getCurrentYearMonthIST } from "@/lib/chartData";
 import { resolveLocale } from "@/lib/i18n/server";
 import { YearChart, buildYearChartMetadata } from "./YearChart";
@@ -19,5 +20,12 @@ export const generateMetadata = async ({ params }: PageProps<"/[lang]/chart">): 
 export default async function ChartOverviewPage({ params }: PageProps<"/[lang]/chart">) {
   const locale = await resolveLocale(params);
   const { year } = getCurrentYearMonthIST();
-  return <YearChart locale={locale} year={year} path={CHART_BASE_PATH} fullMonths={2} />;
+  return (
+    <>
+      <YearChart locale={locale} year={year} path={CHART_BASE_PATH} fullMonths={2} />
+      <AdContainer>
+        <MultiplexAd />
+      </AdContainer>
+    </>
+  );
 }

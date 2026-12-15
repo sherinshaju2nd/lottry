@@ -9,6 +9,7 @@ import IosInstallPrompt from "@/components/IosInstallPrompt";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import AdSenseScript from "@/components/AdSenseScript";
+import { ADSENSE_CLIENT } from "@/lib/adsConfig";
 import LazyGlobalWidgets from "@/components/LazyGlobalWidgets";
 import LanguageSuggestion from "@/components/i18n/LanguageSuggestion";
 import { GA_MEASUREMENT_ID, getConsentDefaultsScript, getGtagInitScript } from "@/lib/analytics";
@@ -144,7 +145,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             adsbygoogle inject its own tags into <head> before React hydrated (hydration mismatch)
             and competed with the first render. Site ownership is verified by the meta tag below. */}
         <AdSenseScript />
-        <meta name="google-adsense-account" content="ca-pub-9534243975459248" />
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
 
         {/* Search Console verification comes from metadata.verification (every language) and the
             HTML file public/googlebdc0ae26b48716d4.html; no hand-written duplicates here. */}

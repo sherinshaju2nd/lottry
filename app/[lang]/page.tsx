@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import Link from "@/components/i18n/LocaleLink";
 import HomeLiveClient from "./HomeLiveClient";
 import { getLotteryUrl, type StructuredDrawResult } from "@/lib/supabase";
@@ -355,6 +356,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           initialDrawStatuses={initialDrawStatuses}
         />
       </I18nProvider>
+      {/* Home ads (the first one sits inside HomeLiveClient, after the results; never beside the
+          ticket checker): ADS_PLACEMENT_PLAN.md */}
+      <AdContainer>
+        <DisplayAd variant="square" />
+      </AdContainer>
       <TodayDrawSummary
         locale={locale}
         seo={seo}
@@ -363,6 +369,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         updatedAt={updatedAt}
         drawStatus={todayDrawStatus}
       />
+      <AdContainer>
+        <MultiplexAd />
+      </AdContainer>
     </>
   );
 }

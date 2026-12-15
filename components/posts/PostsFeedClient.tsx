@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
+import { DisplayAd } from "@/components/ads/Ads";
+import { isFeedAdIndex } from "@/lib/adsConfig";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -418,10 +420,18 @@ export default function PostsFeedClient({
           </Grid>
         ) : gridPosts.length > 0 ? (
           <Grid container spacing={3}>
-            {gridPosts.map((post) => (
-              <Grid key={post.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-                <PostCard post={post} ctaLabel={t(getPostCtaKey(post))} />
-              </Grid>
+            {gridPosts.map((post, index) => (
+              <React.Fragment key={post.id}>
+                <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
+                  <PostCard post={post} ctaLabel={t(getPostCtaKey(post))} />
+                </Grid>
+                {/* In-feed ad row every 6 posts (a full row on 2- and 3-column layouts) */}
+                {isFeedAdIndex(index, gridPosts.length) && (
+                  <Grid size={12}>
+                    <DisplayAd variant="inFeed" framed sx={{ my: 0 }} />
+                  </Grid>
+                )}
+              </React.Fragment>
             ))}
           </Grid>
         ) : (

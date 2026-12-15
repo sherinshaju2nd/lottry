@@ -3,6 +3,7 @@ import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import { InArticleAdMarker } from "@/components/ads/Ads";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -20,6 +21,8 @@ export const Section = ({ id, title, children }: { id: string; title: string; ch
       {title}
     </Typography>
     {children}
+    {/* Native In-article ad after the 3rd and 6th section only (decided in the browser) */}
+    <InArticleAdMarker />
   </Box>
 );
 

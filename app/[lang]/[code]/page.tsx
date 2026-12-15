@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, MultiplexAd } from "@/components/ads/Ads";
 import { getRelatedGuidesProps } from "@/lib/i18n/blog";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -462,6 +463,12 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
         latestFormattedDate={formattedDate}
         relatedGuides={getRelatedGuidesProps(locale, lotteryCode, lotteryInfo.name)}
       />
+      {/* Ads only when the lottery has published draws: ADS_PLACEMENT_PLAN.md */}
+      {(drawHistory?.length ?? 0) > 0 && (
+        <AdContainer>
+          <MultiplexAd />
+        </AdContainer>
+      )}
     </I18nProvider>
   );
 };

@@ -1,4 +1,5 @@
 "use client";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 
 import React, { useEffect, useState, type ReactNode } from "react";
 import Container from "@mui/material/Container";
@@ -381,6 +382,8 @@ export default function GuidePage() {
         </Grid>
       </Grid>
 
+      <DisplayAd variant="horizontal" />
+
       {/* Weekly prize structure (1st to 9th + consolation) */}
       <Paper
         component="section"
@@ -526,6 +529,8 @@ export default function GuidePage() {
           {t("disclaimerText")}
         </Typography>
       </Paper>
+
+      <MultiplexAd />
     </Container>
   );
 }

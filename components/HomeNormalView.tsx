@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { renderRich } from "@/components/i18n/RichText";
 import Link from "@/components/i18n/LocaleLink";
+import { DisplayAd } from "@/components/ads/Ads";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
@@ -470,6 +471,9 @@ export default function HomeNormalView({
           </Paper>
         )}
       </Box>
+
+      {/* Small banner between the featured result card and the recent draws grid */}
+      <DisplayAd variant="topBanner" framed sx={{ mt: 3, mb: 3 }} />
 
       {/* Section Header Row */}
       <Box

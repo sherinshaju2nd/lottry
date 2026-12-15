@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import { getRelatedGuidesProps } from "@/lib/i18n/blog";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
@@ -500,16 +501,28 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
         initialLotteryMeta={lotteryDbMeta}
         relatedGuides={getRelatedGuidesProps(locale, lotteryCode, lotteryInfo.name)}
       />
+      {/* Ads only when the result exists (no ads on empty / pending draw pages): ADS_PLACEMENT_PLAN.md */}
       {drawResult && (
-        <DrawInsightsSection
-          draw={drawResult}
-          previousDraw={previousDraw}
-          lotteryName={lotteryInfo.name}
-          lotterySlug={lotterySlug}
-          locale={locale}
-        />
+        <>
+          <AdContainer>
+            <DisplayAd variant="afterResults" />
+          </AdContainer>
+          <DrawInsightsSection
+            draw={drawResult}
+            previousDraw={previousDraw}
+            lotteryName={lotteryInfo.name}
+            lotterySlug={lotterySlug}
+            locale={locale}
+          />
+          <AdContainer>
+            <DisplayAd variant="square" />
+          </AdContainer>
+          <WinnerDetails draw={drawResult} lotteryName={name} t={t} />
+          <AdContainer>
+            <MultiplexAd />
+          </AdContainer>
+        </>
       )}
-      {drawResult && <WinnerDetails draw={drawResult} lotteryName={name} t={t} />}
     </I18nProvider>
   );
 }

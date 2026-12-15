@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, MultiplexAd } from "@/components/ads/Ads";
 import { notFound } from "next/navigation";
 import { getChartYearPath, parseChartYear } from "@/lib/chartData";
 import { getT, resolveLocale } from "@/lib/i18n/server";
@@ -22,5 +23,12 @@ export default async function ChartYearPage({ params }: YearPageProps) {
   const locale = await resolveLocale(params);
   const year = parseChartYear((await params).year);
   if (year === null) notFound();
-  return <YearChart locale={locale} year={year} path={getChartYearPath(year)} />;
+  return (
+    <>
+      <YearChart locale={locale} year={year} path={getChartYearPath(year)} />
+      <AdContainer>
+        <MultiplexAd />
+      </AdContainer>
+    </>
+  );
 }

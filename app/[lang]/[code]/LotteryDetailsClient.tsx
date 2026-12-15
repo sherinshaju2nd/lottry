@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, type ReactNode } from "react";
 import Link from "@/components/i18n/LocaleLink";
+import { DisplayAd } from "@/components/ads/Ads";
 import RelatedBlogGuides, { type RelatedGuidesText } from "@/components/blog/RelatedBlogGuides";
 import { useLocale, useLocalizedRouter, useT } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
@@ -947,6 +948,10 @@ export default function LotteryDetailsClient({
             </Grid>
           </Paper>
         )}
+
+        {/* Compact banner between the latest result and the draw search: short shapes only, with a
+            clear gap from the "View Full Result" button above and the search box below */}
+        {latestDraw && <DisplayAd variant="lotteryBanner" framed sx={{ mt: { xs: 3.5, md: 4 }, mb: { xs: 3.5, md: 4 } }} />}
 
         {/* ============================================================== */}
         {/* Results Table & Live Filter                                    */}

@@ -1,6 +1,7 @@
 "use client";
+import { DisplayAd } from "@/components/ads/Ads";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useIsWideScreen, useUiMode } from "@/lib/uiMode";
 import { renderRich } from "@/components/i18n/RichText";
 import Link from "@/components/i18n/LocaleLink";
@@ -92,6 +93,9 @@ import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { formatIsoDate, intlLocale } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { localizedUrl } from "@/lib/i18n/paths";
+
+/** Bumper calendar: the in-feed ad row goes before this card (after the first desktop row of 3). */
+const BUMPER_AD_BEFORE_INDEX = 3;
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
@@ -1043,6 +1047,12 @@ export default function HomePage({
       </Box>
       )}
 
+      {/* First home ad: after the results & recent draws (on phones the page is very long, so
+          the ads below the info section alone were rarely seen); extra gap from "Load more". */}
+      <Box sx={{ px: { xs: 2, sm: 3, md: 4, lg: 5, xl: 6 }, maxWidth: 1200, mx: "auto" }}>
+        <DisplayAd variant="afterResults" sx={{ mt: { xs: 6, md: 7 }, mb: 0 }} />
+      </Box>
+
       {/* ========================================================================= */}
       {/* SEO & Comprehensive Information Section (Modern Clean Layout)               */}
       {/* ========================================================================= */}
@@ -1244,13 +1254,23 @@ export default function HomePage({
             </Grid>
           </Box>
 
-          {/* 2. Weekly Schedule & Results Infographic Chart */}
+          {/* 2. Weekly Schedule & Results Infographic Chart, with ads in the empty space beside it on
+              laptops / desktops (≥1200 px; phones and tablets get only the poster) */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(250px, 1fr) minmax(0, 860px) minmax(250px, 1fr)" },
+              columnGap: 3,
+              alignItems: "center",
+              mb: 5,
+            }}
+          >
+          <DisplayAd variant="square" framed desktopOnly sx={{ my: 0 }} />
           <Box
             sx={{
               width: "100%",
               maxWidth: 860,
               mx: "auto",
-              mb: 5,
               borderRadius: "20px",
               overflow: "hidden",
               border: "1px solid #E2E8F0",
@@ -1287,6 +1307,8 @@ export default function HomePage({
                 bgcolor: "#FFFFFF",
               }}
             />
+          </Box>
+          <DisplayAd variant="square" framed desktopOnly sx={{ my: 0 }} />
           </Box>
 
           {/* 3. Welcome & Streaming Details + Verified Bookmark Callout */}
@@ -1496,8 +1518,15 @@ export default function HomePage({
             </Box>
 
             <Grid container spacing={2}>
-              {bumperCalendar.map((b) => (
-                <Grid size={{ xs: 12, sm: 6, md: 4 }} key={b.code}>
+              {bumperCalendar.map((b, index) => (
+                <Fragment key={b.code}>
+                {/* In-feed ad as its own row after the first row of 3 bumper cards (desktop) */}
+                {index === BUMPER_AD_BEFORE_INDEX && (
+                  <Grid size={12}>
+                    <DisplayAd variant="inFeed" framed sx={{ my: 0.5 }} />
+                  </Grid>
+                )}
+                <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                   <Paper
                     elevation={0}
                     sx={{
@@ -1567,6 +1596,7 @@ export default function HomePage({
                     </Button>
                   </Paper>
                 </Grid>
+                </Fragment>
               ))}
             </Grid>
           </Box>

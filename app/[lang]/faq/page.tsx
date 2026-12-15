@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import Container from "@mui/material/Container";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Accordion from "@mui/material/Accordion";
@@ -10,6 +12,9 @@ import { getT, resolveLocale } from "@/lib/i18n/server";
 import { getFaqItems } from "./faqData";
 
 /** Server-rendered: only the current language's questions reach the page. */
+/** In-content ad after this many questions (only when more questions follow it). */
+const AD_AFTER_QUESTIONS = 5;
+
 export default async function FAQPage({ params }: PageProps<"/[lang]/faq">) {
   const locale = await resolveLocale(params);
   const t = getT(locale, "faq");
@@ -50,8 +55,9 @@ export default async function FAQPage({ params }: PageProps<"/[lang]/faq">) {
       {/* Accordions Container */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {faqs.map(({ q, a }, index) => (
+          <Fragment key={`faq-${index}`}>
+          {index === AD_AFTER_QUESTIONS && <DisplayAd variant="square" sx={{ my: { xs: 4, md: 5 } }} />}
           <Accordion
-            key={`faq-${index}`}
             elevation={0}
             sx={{
               border: "1px solid #E5E7EB",
@@ -81,8 +87,11 @@ export default async function FAQPage({ params }: PageProps<"/[lang]/faq">) {
               <Typography sx={{ color: "#4B5563", lineHeight: 1.7, fontWeight: 500, overflowWrap: "break-word" }}>{a}</Typography>
             </AccordionDetails>
           </Accordion>
+          </Fragment>
         ))}
       </Box>
+
+      <MultiplexAd />
     </Container>
   );
 }

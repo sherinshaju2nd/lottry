@@ -1,4 +1,5 @@
 import { renderRich } from "@/components/i18n/RichText";
+import { AdContainer, DisplayAd } from "@/components/ads/Ads";
 import Link from "@/components/i18n/LocaleLink";
 import { I18nProvider } from "@/lib/i18n/client";
 import { SEARCH_FAQ_KEYS } from "@/lib/i18n/messages/search";
@@ -88,6 +89,11 @@ export default async function SearchPage({ params }: { params: Promise<{ lang: s
           </div>
         </div>
       </section>
+
+      {/* Only below the guide & FAQ: never next to the ticket checker or scanner */}
+      <AdContainer>
+        <DisplayAd variant="horizontal" />
+      </AdContainer>
     </I18nProvider>
   );
 }

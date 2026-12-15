@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdContainer, MultiplexAd } from "@/components/ads/Ads";
 import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -173,6 +174,9 @@ export default async function ArticlesAndNewsPage({ params }: Props) {
           initialError={error}
         />
       </I18nProvider>
+      <AdContainer>
+        <MultiplexAd />
+      </AdContainer>
     </>
   );
 }
