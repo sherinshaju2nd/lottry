@@ -1,6 +1,8 @@
 "use client";
 
 import React, { Fragment, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
+import { DisplayAd } from "@/components/ads/Ads";
+import { isPrizeTierAdIndex } from "@/lib/adsConfig";
 import DrawStatusBadge from "@/components/DrawStatusBadge";
 import { DRAW_STATUS_DISPLAY, getDrawStatusLabel, isDrawStatus, type DrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
 import Link from "@/components/i18n/LocaleLink";
@@ -70,6 +72,7 @@ import {
   findTopPrizePartialHint,
   getLotteryUrl,
   getLotteryLogo,
+  getLotteryLogoThumb,
   hasAnyDrawResult,
   getIsAfterDrawTime,
   resolveLotteryDisplayMeta,
@@ -1329,6 +1332,8 @@ export default function DedicatedLotteryDateClient({
     { key: "9th", label: text.tierLabel("9th"), dotBg: "#64748B" },
     { key: "mc", label: t("mcNumbers"), dotBg: "#EC4899" },
   ];
+  // Only tiers with numbers are shown; in-list ads are placed by position among these.
+  const visiblePrizeTiers = prizeTiers.filter(({ key }) => (drawResult?.prizes?.[key]?.length ?? 0) > 0);
 
   // Names in the page language (English keeps the database draw name as before).
   const name = text.lotteryName(lotteryCode, lotteryInfo.name);
@@ -1475,7 +1480,7 @@ export default function DedicatedLotteryDateClient({
               >
                 <ArrowBackIcon fontSize="small" />
               </IconButton>
-              {getLotteryLogo(lotteryCode) && (
+              {getLotteryLogoThumb(lotteryCode) && (
                 <Box
                   sx={{
                     width: 38,
@@ -1488,7 +1493,7 @@ export default function DedicatedLotteryDateClient({
                   }}
                 >
                   <img
-                    src={getLotteryLogo(lotteryCode)!}
+                    src={getLotteryLogoThumb(lotteryCode)!}
                     alt={text.logoAlt(name, lotteryInfo.day)}
                     width={38}
                     height={38}
@@ -1628,7 +1633,7 @@ export default function DedicatedLotteryDateClient({
             gap: 2.5,
           }}
         >
-          {getLotteryLogo(lotteryCode) && (
+          {getLotteryLogoThumb(lotteryCode) && (
             <Box
               sx={{
                 width: 72,
@@ -1642,7 +1647,7 @@ export default function DedicatedLotteryDateClient({
               }}
             >
               <img
-                src={getLotteryLogo(lotteryCode)!}
+                src={getLotteryLogoThumb(lotteryCode)!}
                 alt={text.logoAlt(name, lotteryInfo.day)}
                 width={72}
                 height={72}
@@ -2095,6 +2100,10 @@ export default function DedicatedLotteryDateClient({
               </Box>
             </Paper>
 
+            {/* Small banner after the 1st prize: above the checker's heading and help text, so
+                about 100 px of non-tappable content separates it from the ticket input */}
+            {drawResult && <DisplayAd variant="topBanner" framed sx={{ mt: { xs: 1, sm: 0 }, mb: { xs: 3, sm: 3.5 } }} />}
+
             {/* Instant Draw Ticket Checker Form */}
             <Paper
               elevation={0}
@@ -2199,15 +2208,15 @@ export default function DedicatedLotteryDateClient({
 
             {/* Prize Tier Breakdown Tables & Mobile Cards */}
             <Grid container spacing={{ xs: 2, sm: 2.5, md: 3 }} sx={{ mb: 4 }}>
-              {prizeTiers.map((tier) => {
+              {visiblePrizeTiers.map((tier, tierIndex) => {
                 const numbers = drawResult.prizes?.[tier.key] ?? [];
                 const amount = fixAmountSeparators(drawResult.prizes?.amounts?.[tier.key]);
-                if (!numbers || numbers.length === 0) return null;
                 // 4-digit tiers fit 5 per row on a 360px+ phone (4 on 320px): a much shorter page.
                 const isShortNumbers = numbers.every((num) => String(num).length <= 4);
 
                 return (
-                  <Grid size={{ xs: 12, md: 6 }} key={tier.key}>
+                  <Fragment key={tier.key}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <Paper
                       elevation={0}
                       sx={{
@@ -2299,6 +2308,13 @@ export default function DedicatedLotteryDateClient({
                       </Box>
                     </Paper>
                   </Grid>
+                  {/* In-list ad between prize tiers, at a row boundary of the two-column grid */}
+                  {isPrizeTierAdIndex(tierIndex, visiblePrizeTiers.length) && (
+                    <Grid size={12}>
+                      <DisplayAd variant="tierList" framed sx={{ my: 0.5 }} />
+                    </Grid>
+                  )}
+                  </Fragment>
                 );
               })}
             </Grid>
@@ -2489,7 +2505,7 @@ export default function DedicatedLotteryDateClient({
 
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
             {WEEKLY_LOTTERIES.map((item) => {
-              const logo = getLotteryLogo(item.code);
+              const logo = getLotteryLogoThumb(item.code);
               return (
                 <Button
                   key={item.code}
@@ -2512,6 +2528,7 @@ export default function DedicatedLotteryDateClient({
                         <img
                           src={logo}
                           alt={text.logoAlt(text.lotteryName(item.code, item.name), item.day)}
+                          loading="lazy"
                           width={22}
                           height={22}
                           style={{

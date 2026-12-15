@@ -815,7 +815,8 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     slug: "christmas-new-year-bumper",
     name: "Christmas New Year Bumper",
     nameMl: "ക്രിസ്മസ് ന്യൂ ഇയർ ബംപർ",
-    h1Pattern: "Christmas New Year Bumper 2026-27: Draw {date}, ₹25 Crore First Prize",
+    // {code} = the expected BR draw number (lib/bumperHistory.ts), e.g. BR-113.
+    h1Pattern: "Christmas New Year Bumper {code} Result 2026-27: Draw {date}, ₹25 Crore First Prize",
     introParagraphs: [
       "The Christmas New Year Bumper 2026-27 is a special draw run by the Kerala State Lotteries Department. The first prize is ₹25 crore, up from ₹20 crore last year. Tickets cost ₹450. Sales began on 28 November 2026, and the draw is set for 1 February 2027.",
       "This page is run by an independent results website, not by the Government of Kerala. The official result is the one published by the Directorate of Kerala State Lotteries and in the Kerala Gazette.",
@@ -917,9 +918,9 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
     ],
     seo: {
       // Kept to ~70 / ~155 characters so Google shows them without truncation.
-      upcomingTitle: "Christmas New Year Bumper 2026-27 Result: {date}, ₹25 Crore",
+      upcomingTitle: "Christmas New Year Bumper {code} Result: {date}, ₹25 Crore",
       upcomingDescription:
-        "Christmas New Year Bumper 2026-27 (ക്രിസ്മസ് ബമ്പർ) draw on {date}: ₹25 crore 1st prize, ₹450 ticket, 7,66,992 prizes. Live result and BR-107 winner.",
+        "Christmas New Year Bumper {code} (ക്രിസ്മസ് ബമ്പർ 2026-27) draw on {date}: ₹25 crore 1st prize, ₹450 ticket. Live result, prize list and every past winner.",
       keywords: [
         "Christmas New Year Bumper 2026-27",
         "Christmas New Year Bumper result",
@@ -928,6 +929,10 @@ export const LOTTERY_EDITORIAL_DATA: Record<string, LotteryEditorialContent> = {
         "Xmas Bumper 2026-27",
         "Christmas Bumper lottery result",
         "BR 113 result",
+        "BR-113 lottery result",
+        "Christmas Bumper BR-113",
+        "Christmas New Year Bumper BR-113 result",
+        "Christmas Bumper winners list",
         "Christmas Bumper 25 crore",
         "Christmas Bumper ticket price 450",
         "Christmas Bumper draw date 1 February 2027",

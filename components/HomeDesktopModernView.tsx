@@ -5,7 +5,8 @@ import { renderRich } from "@/components/i18n/RichText";
 import { preload } from "react-dom";
 import { HERO_BANNER, HERO_OVERLAY } from "@/lib/heroBanner";
 import HeroBannerImage from "@/components/HeroBannerImage";
-import DownloadAppCard from "@/components/DownloadAppCard";
+import { DisplayAd, MobileOnlyAd, SidebarAds } from "@/components/ads/Ads";
+import { PRIZE_TIER_AD_AFTER } from "@/lib/adsConfig";
 import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -2231,12 +2232,12 @@ export default function HomeDesktopModernView({
                               tier.key === "2nd" || tier.key === "3rd";
                             const isLargeGrid = tier.numbers.length > 15;
                             return (
+                              <React.Fragment key={tier.key}>
                               <Grid
                                 size={{
                                   xs: 12,
                                   md: isHighTier ? 6 : isLargeGrid ? 12 : 6,
                                 }}
-                                key={tier.key}
                               >
                                 <Paper
                                   elevation={0}
@@ -2379,6 +2380,13 @@ export default function HomeDesktopModernView({
                                   </Box>
                                 </Paper>
                               </Grid>
+                              {/* In-list ad between prize tiers (readers pause here to compare numbers) */}
+                              {PRIZE_TIER_AD_AFTER.has(tier.key) && (
+                                <Grid size={12}>
+                                  <DisplayAd variant="tierList" framed sx={{ my: 0.5 }} />
+                                </Grid>
+                              )}
+                              </React.Fragment>
                             );
                           })}
                         </Grid>
@@ -2393,7 +2401,10 @@ export default function HomeDesktopModernView({
           {/* --------------------------------------------------------------------- */}
           {/* RIGHT COLUMN: Sidebar (Today's Lottery Info, Quick Links & Calendar)   */}
           {/* --------------------------------------------------------------------- */}
-          <Grid size={{ xs: 12, lg: 4, xl: 3.8 }}>
+          {/* Flex column on desktop so SidebarAds can fill the empty height beside the prize list */}
+          <Grid size={{ xs: 12, lg: 4, xl: 3.8 }} sx={{ display: { lg: "flex" }, flexDirection: "column" }}>
+            {/* Phones / tablets: the sidebar stacks under the prize list, so one ad goes between them */}
+            {!isLoading && <MobileOnlyAd variant="square" framed sx={{ mt: 0, mb: 3 }} />}
             {isLoading ? (
               <Paper
                 elevation={0}
@@ -2888,8 +2899,9 @@ export default function HomeDesktopModernView({
               </Paper>
             )}
 
-            {/* Download App (Android / iOS / Windows quick install) */}
-            <DownloadAppCard />
+            {/* Desktop side ads in place of the old Download App card: a rectangle, then two sticky
+                tall ads sharing the empty height beside the prize list (one per half). */}
+            <SidebarAds />
           </Grid>
         </Grid>
       </Box>

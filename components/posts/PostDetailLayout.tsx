@@ -26,6 +26,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import AuthorBio, { type AuthorBioLabel } from "@/components/AuthorBio";
 import { POSTS_PATH, type PostKind } from "@/lib/posts";
 import { useT } from "@/lib/i18n/client";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 
 export interface PostTocItem {
   id: string;
@@ -356,6 +357,9 @@ export default function PostDetailLayout({
                   {cta.label}
                 </Button>
               </Paper>
+
+              {/* Desktop (≥1200 px) sidebar ad, below the TOC & CTA; not rendered or requested on smaller screens */}
+              <DisplayAd variant="vertical" sx={{ mt: 4, mb: 0 }} />
             </Box>
           </Grid>
 
@@ -380,6 +384,9 @@ export default function PostDetailLayout({
               )}
 
               {children}
+
+              {/* After the article body, never inside a paragraph */}
+              <DisplayAd variant="square" />
 
               {afterBody}
 
@@ -428,6 +435,8 @@ export default function PostDetailLayout({
         </Grid>
 
         {footer}
+
+        <MultiplexAd />
       </Container>
     </Box>
   );

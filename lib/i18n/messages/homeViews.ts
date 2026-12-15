@@ -20,7 +20,7 @@ export const homeViews = defineMessages({
     liveDrawNow: "Live Draw In Progress • Drawing Now",
     resultUpdated: "Result Updated",
     resultConfirmed: "Result Confirmed",
-    checkTicketTitle: "Check Your{br}Ticket Number",
+    checkTicketTitle: "Check Your Ticket Number",
     checkTicketHint: "Enter your ticket number to view the result",
     checkerActivatesAt: "Activates at {time} once results are drawn",
     ticketPlaceholder: "Enter ticket number (e.g. {example})",

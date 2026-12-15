@@ -9,6 +9,8 @@ import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { BlockNode, CalloutTone, InlineNode, parseMarkdown } from "@/lib/articleMarkdown";
+import { DisplayAd } from "@/components/ads/Ads";
+import { isInArticleAdPosition } from "@/lib/adsConfig";
 
 const CALLOUTS: Record<CalloutTone, { bg: string; border: string; color: string; Icon: typeof InfoOutlinedIcon }> = {
   tip: { bg: "#ECFDF5", border: "#A7F3D0", color: "#047857", Icon: LightbulbIcon },
@@ -164,6 +166,16 @@ const renderBlock = (block: BlockNode, idx: number): React.ReactNode => {
   }
 };
 
+/** Article blocks with a native In-article ad before the 3rd and 6th H2 (lib/adsConfig), never inside a paragraph. */
+const withInArticleAds = (blocks: BlockNode[]): React.ReactNode[] => {
+  const h2Indexes = blocks.flatMap((block, idx) => (block.type === "heading" && block.level === 2 ? [idx] : []));
+  const adBefore = new Set(h2Indexes.filter((_, h2Index) => isInArticleAdPosition(h2Index, h2Indexes.length + 1)));
+  return blocks.flatMap((block, idx) => [
+    ...(adBefore.has(idx) ? [<DisplayAd key={`ad-${idx}`} variant="inArticle" />] : []),
+    renderBlock(block, idx),
+  ]);
+};
+
 interface ArticleContentProps {
   markdown: string;
 }
@@ -174,5 +186,5 @@ export default function ArticleContent({ markdown }: ArticleContentProps) {
   if (blocks.length === 0) {
     return <Typography sx={{ color: "#94A3B8", fontStyle: "italic" }}>Nothing to preview yet.</Typography>;
   }
-  return <Box className="article-content">{blocks.map(renderBlock)}</Box>;
+  return <Box className="article-content">{withInArticleAds(blocks)}</Box>;
 }

@@ -6,7 +6,7 @@ export const search = defineMessages({
     metaTitle: "Kerala Lottery Ticket Checker – Check Result by Ticket Number",
     metaDescription:
       "Check your Kerala lottery ticket number online: enter the full number or last 4 digits to match today's and past results, 1st prize jackpot to 9th prize.",
-    ogImageAlt: "Kerala Lottery Ticket Price Checker Banner",
+    ogImageAlt: "Kerala Lottery Ticket Checker Banner",
     breadcrumbName: "Ticket Search & Number Checker",
 
     faq1Q: "How do I check my Kerala lottery ticket number online?",

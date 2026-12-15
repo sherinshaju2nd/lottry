@@ -364,8 +364,33 @@ export const buildHomeJsonLd = (
       about: {
         "@type": "Event",
         name: t("ldEventName", vars),
+        description,
         startDate: `${seo.isoDate}T${drawTime}+05:30`,
-        location: { "@type": "Place", name: "Gorky Bhavan", address: "Near Bakery Junction, Thiruvananthapuram, Kerala" },
+        endDate: `${seo.isoDate}T17:00:00+05:30`,
+        eventStatus: seo.isPostponed
+          ? seo.postponedStatus === "cancelled"
+            ? "https://schema.org/EventCancelled"
+            : "https://schema.org/EventPostponed"
+          : "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        image: [`${SITE_URL}/og-image.png`],
+        location: {
+          "@type": "Place",
+          name: "Gorky Bhavan",
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: "Near Bakery Junction",
+            addressLocality: "Thiruvananthapuram",
+            addressRegion: "Kerala",
+            postalCode: "695014",
+            addressCountry: "IN",
+          },
+        },
+        organizer: {
+          "@type": "Organization",
+          name: "Directorate of Kerala State Lotteries",
+          url: "https://statelottery.kerala.gov.in",
+        },
       },
       coverageStartTime: dayStart,
       coverageEndTime: `${seo.isoDate}T23:59:59+05:30`,

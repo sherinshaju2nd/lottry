@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, type ReactNode } from "react";
 import Link from "@/components/i18n/LocaleLink";
+import { DisplayAd } from "@/components/ads/Ads";
 import RelatedBlogGuides, { type RelatedGuidesText } from "@/components/blog/RelatedBlogGuides";
 import { useLocale, useLocalizedRouter, useT } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
@@ -53,7 +54,7 @@ import {
   StructuredDrawResult,
   type LotteryRecord,
   getLotteryUrl,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   supabase,
   resolveLotteryDisplayMeta,
   createDrawFreshnessStore,
@@ -65,6 +66,7 @@ import {
 import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
 import { formatPrizeAmount } from "@/lib/drawInsights";
 import type { LotteryEditorialContent } from "@/lib/lotteryEditorialData";
+import type { PastBumperDraw } from "@/lib/bumperHistory";
 
 /** Chips whose label is translated: let long Indic text wrap instead of being cut with "…". */
 const WRAP_CHIP_SX = {
@@ -130,6 +132,10 @@ interface LotteryDetailsClientProps {
   latestFormattedDate?: string;
   /** Related guides box in the page language, built on the server (lib/i18n/blog getRelatedGuidesProps). */
   relatedGuides?: RelatedGuidesText;
+  /** Expected BR number of an announced, not-yet-drawn bumper ("BR-113"). */
+  upcomingDrawCode?: string;
+  /** Bumpers only: first-prize winners of every known edition, newest first (lib/bumperHistory). */
+  pastBumperDraws?: PastBumperDraw[];
 }
 
 export default function LotteryDetailsClient({
@@ -143,6 +149,8 @@ export default function LotteryDetailsClient({
   h1Pattern,
   latestFormattedDate: propFormattedDate,
   relatedGuides,
+  upcomingDrawCode,
+  pastBumperDraws = [],
 }: LotteryDetailsClientProps) {
   const router = useLocalizedRouter();
   const locale = useLocale();
@@ -447,7 +455,7 @@ export default function LotteryDetailsClient({
                 maxWidth: { xs: "100%", md: "75%" },
               }}
             >
-              {getLotteryLogo(lotteryCode) && (
+              {getLotteryLogoThumb(lotteryCode) && (
                 <Box
                   sx={{
                     width: { xs: 64, sm: 76, md: 84 },
@@ -461,7 +469,7 @@ export default function LotteryDetailsClient({
                   }}
                 >
                   <img
-                    src={getLotteryLogo(lotteryCode)!}
+                    src={getLotteryLogoThumb(lotteryCode)!}
                     alt={logoAlt(lotteryCode, lotteryInfo.name, lotteryInfo.day)}
                     width={84}
                     height={84}
@@ -479,7 +487,8 @@ export default function LotteryDetailsClient({
                   sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 0.75 }}
                 >
                   <Chip
-                    label={t("codeChip", { code: editorial.code })}
+                    // Bumpers share the "BR" series, so show the draw number (BR-113) instead.
+                    label={t("codeChip", { code: upcomingDrawCode ?? (isBumper ? latestDraw?.draw_code : undefined) ?? editorial.code })}
                     size="small"
                     sx={{
                       ...WRAP_CHIP_SX,
@@ -656,6 +665,19 @@ export default function LotteryDetailsClient({
                     }}
                   />
                 )}
+                {upcomingDrawCode && (
+                  <Chip
+                    label={t("drawNumberChip", { code: upcomingDrawCode })}
+                    size="small"
+                    sx={{
+                      ...WRAP_CHIP_SX,
+                      bgcolor: "#0B3C5D",
+                      color: "#FFFFFF",
+                      fontWeight: 800,
+                      fontSize: "0.72rem",
+                    }}
+                  />
+                )}
                 {daysRemaining !== null && daysRemaining > 0 && (
                   <Chip
                     label={`⏳ ${daysRemaining === 1 ? t("daysToDrawOne") : t("daysToDrawMany", { count: daysRemaining })}`}
@@ -762,7 +784,8 @@ export default function LotteryDetailsClient({
                   }}
                 >
                   <Chip
-                    label={t("latestDraw")}
+                    // Before an announced bumper, the newest recorded draw is last year's edition.
+                    label={isBumper && isUpcomingConfirmedDraw ? t("lastEdition") : t("latestDraw")}
                     size="small"
                     sx={{
                       ...WRAP_CHIP_SX,
@@ -839,8 +862,8 @@ export default function LotteryDetailsClient({
                         sx={{ fontSize: 15, color: "#FBBF24" }}
                       />
                       {(() => {
-                        // English keeps its original label: the lottery's jackpot.
-                        if (locale === DEFAULT_LOCALE) return `${tc("prize1st")} (${jackpotAmount})`;
+                        // English weekly pages keep their original label: the lottery's jackpot.
+                        if (locale === DEFAULT_LOCALE && !lotteryInfo.is_bumper) return `${tc("prize1st")} (${jackpotAmount})`;
                         // The draw's own amount: an old bumper draw (e.g. BR-107, ₹20 crore) must not
                         // show this year's jackpot. Weekly draws all share one jackpot, so fall back there.
                         const firstPrize =
@@ -925,6 +948,10 @@ export default function LotteryDetailsClient({
             </Grid>
           </Paper>
         )}
+
+        {/* Compact banner between the latest result and the draw search: short shapes only, with a
+            clear gap from the "View Full Result" button above and the search box below */}
+        {latestDraw && <DisplayAd variant="lotteryBanner" framed sx={{ mt: { xs: 3.5, md: 4 }, mb: { xs: 3.5, md: 4 } }} />}
 
         {/* ============================================================== */}
         {/* Results Table & Live Filter                                    */}
@@ -2004,6 +2031,69 @@ export default function LotteryDetailsClient({
         </Paper>
 
         {/* ============================================================== */}
+        {/* BUMPER WINNERS BY YEAR (server-rendered table, every edition)  */}
+        {/* ============================================================== */}
+        {pastBumperDraws.length > 0 && (
+          <Paper
+            elevation={0}
+            component="section"
+            aria-labelledby="bumper-winners-heading"
+            sx={{
+              mt: 4,
+              p: { xs: 2.5, sm: 3.5 },
+              borderRadius: "16px",
+              border: "1px solid #E2E8F0",
+              bgcolor: "#FFFFFF",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+              <EmojiEventsIcon sx={{ color: "#D97706" }} />
+              <Typography
+                id="bumper-winners-heading"
+                variant="h2"
+                sx={{ fontWeight: 800, color: "#0F172A", fontSize: { xs: "1.15rem", sm: "1.3rem" } }}
+              >
+                {t("pastWinnersHeading", { name })}
+              </Typography>
+            </Box>
+            <Typography variant="body2" sx={{ color: "#64748B", mb: 2 }}>
+              {t("pastWinnersIntro", { name, year: pastBumperDraws.at(-1)?.date.slice(0, 4) ?? "" })}
+            </Typography>
+            <TableContainer sx={{ border: "1px solid #E2E8F0", borderRadius: "10px" }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: "#F8FAFC" }}>
+                    {[t("colDrawNo"), t("colDrawDate"), t("colFirstTicket"), t("colDistrict")].map((label) => (
+                      <TableCell key={label} sx={{ fontWeight: 800, color: "#0F172A" }}>
+                        {label}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {pastBumperDraws.map(({ drawCode, date, ticket, district, hasPage }) => (
+                    <TableRow key={drawCode}>
+                      <TableCell sx={{ fontWeight: 700, color: "#0B3C5D", whiteSpace: "nowrap" }}>{drawCode}</TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        {hasPage ? (
+                          <Link href={getLotteryUrl(lotterySlug, date)} style={{ color: "#0B3C5D", fontWeight: 600 }}>
+                            {formatDate(date)}
+                          </Link>
+                        ) : (
+                          formatDate(date)
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ fontFamily: "monospace", fontWeight: 700, whiteSpace: "nowrap" }}>{ticket}</TableCell>
+                      <TableCell>{district ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        )}
+
+        {/* ============================================================== */}
         {/* CRAWLABLE HISTORICAL RESULTS INDEX & OTHER LOTTERIES           */}
         {/* ============================================================== */}
         {drawHistory.length > 0 && (
@@ -2029,7 +2119,7 @@ export default function LotteryDetailsClient({
               </Typography>
             </Box>
             <Typography variant="body2" sx={{ color: "#64748B", mb: 2.5 }}>
-              {t("indexIntro", { name, code: lotteryInfo.code })}
+              {t("indexIntro", { name, code: isBumper ? "BR" : lotteryInfo.code })}
             </Typography>
 
             <Grid container spacing={1.5}>
@@ -2117,7 +2207,7 @@ export default function LotteryDetailsClient({
 
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
             {otherWeekly.map((item) => {
-              const logo = getLotteryLogo(item.code);
+              const logo = getLotteryLogoThumb(item.code);
               return (
                 <Button
                   key={item.code}
@@ -2140,6 +2230,7 @@ export default function LotteryDetailsClient({
                         <img
                           src={logo}
                           alt={logoAlt(item.code, item.name, item.day)}
+                          loading="lazy"
                           width={24}
                           height={24}
                           style={{

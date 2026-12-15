@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import { renderRich } from "@/components/i18n/RichText";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
@@ -329,6 +330,9 @@ export default async function ClaimPage({ params }: PageProps<"/[lang]/claim">) 
         </Grid>
       </Grid>
 
+      {/* After the claim steps, away from the claim calculator inputs above them */}
+      <DisplayAd variant="horizontal" />
+
       {/* New vs. Old Tax Regime Surcharge Comparison & Statutory Breakdown */}
       <Paper
         elevation={0}
@@ -420,6 +424,8 @@ export default async function ClaimPage({ params }: PageProps<"/[lang]/claim">) 
           {t("sourcesNote")}
         </Typography>
       </Paper>
+
+      <MultiplexAd />
     </Container>
   );
 }

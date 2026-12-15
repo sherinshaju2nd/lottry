@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import { renderRich } from "@/components/i18n/RichText";
 import { cache } from "react";
 import Link from "@/components/i18n/LocaleLink";
@@ -334,6 +335,8 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
         </section>
       ))}
 
+      {main && <DisplayAd variant="horizontal" />}
+
       <div className="mt-5 grid grid-cols-1 items-start gap-5 md:grid-cols-5">
         {/* Today */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2">
@@ -377,6 +380,8 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
           </section>
         )}
       </div>
+
+      {main && <MultiplexAd />}
     </article>
   );
 }

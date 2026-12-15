@@ -1,4 +1,5 @@
 "use client";
+import { DisplayAd } from "@/components/ads/Ads";
 
 import React, { useState, useEffect, useMemo, type ReactNode } from "react";
 import { renderRich } from "@/components/i18n/RichText";
@@ -20,7 +21,7 @@ import {
   WEEKLY_LOTTERIES,
   BUMPER_LOTTERIES,
   getLotteryUrl,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   getLotteryLogoAlt,
   type LotteryRecord,
 } from "@/lib/supabase";
@@ -229,7 +230,7 @@ export default function LotteriesPage() {
             const name = isEnglish ? item.name : getLotteryName(locale, item.code, item.name);
             const secondaryName = locale === "ml" ? "" : item.nameMl;
 
-            const logo = getLotteryLogo(item.code);
+            const logo = getLotteryLogoThumb(item.code);
 
             return (
               <Paper
@@ -553,6 +554,9 @@ export default function LotteriesPage() {
           })}
         </Box>
       )}
+
+      {/* Not while the list is loading (empty page), and below the last lottery card */}
+      {!isLoading && currentList.length > 0 && <DisplayAd variant="horizontal" />}
 
       {/* Evergreen Editorial Comparison: Weekly vs. Bumper Schedules & Statutory Rules */}
       <Paper

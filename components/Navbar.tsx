@@ -51,7 +51,7 @@ import {
   BUMPER_LOTTERIES,
   ALL_LOTTERIES,
   getLotteryUrl,
-  getLotteryLogo,
+  getLotteryLogoThumb,
   getLotteryLogoAlt,
 } from "@/lib/supabase";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
@@ -263,7 +263,7 @@ const LotteryMenuItem = ({ lottery, pathname, onClick, aside, caption }: Lottery
   const t = useT("nav");
   const targetUrl = getLotteryUrl(lottery.code);
   const isActive = isActivePath(pathname, targetUrl);
-  const logo = getLotteryLogo(lottery.code);
+  const logo = getLotteryLogoThumb(lottery.code);
   const name = getLotteryName(locale, lottery.code, lottery.name);
   const logoAlt = locale === DEFAULT_LOCALE ? getLotteryLogoAlt(lottery.name, lottery.day) : t("lotteryLogoAlt", { name });
   return (
@@ -294,6 +294,8 @@ const LotteryMenuItem = ({ lottery, pathname, onClick, aside, caption }: Lottery
             component="img"
             src={logo}
             alt={logoAlt}
+            // Menu logos are hidden until the menu opens: lazy stops React preloading all of them.
+            loading="lazy"
             sx={{ width: 26, height: 26, borderRadius: "6px", objectFit: "cover", border: "1px solid #E2E8F0", flexShrink: 0 }}
           />
         ) : (

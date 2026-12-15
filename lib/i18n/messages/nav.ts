@@ -1,16 +1,12 @@
 import { defineMessages } from "../define";
 
 /**
- * Header (Navbar), mobile drawer, mobile bottom nav, language switcher, desktop notice bar.
+ * Header (Navbar), mobile drawer, mobile bottom nav, language switcher.
  * The `link*` labels are shared with the footer. `nav*Short` keys are for the desktop bar and
  * `bottom*` keys for the bottom nav: keep both to one or two short words in every language.
  */
 export const nav = defineMessages({
   en: {
-    noticeLabel: "Independent portal notice",
-    noticeLead: "Independent Information Portal:",
-    noticeText: "Not affiliated with the Govt. of Kerala or State Lotteries Dept. We never sell tickets or predict numbers. Strictly <b>18+</b>. Always verify wins with the",
-    noticeGazette: "Official Kerala Gazette",
     languageLabel: "Language",
     changeLanguage: "Change language",
     logoAlt: "Kerala Lottery Results Today logo",
@@ -19,7 +15,7 @@ export const nav = defineMessages({
     navAboutShort: "About",
     navContactShort: "Contact",
     navArticlesShort: "Articles & News",
-    navTicketCheckerShort: "Ticket Price Checker",
+    navTicketCheckerShort: "Ticket Checker",
     menuWeeklyHeading: "Weekly draws (daily 3:00 PM)",
     menuBumperHeading: "Bumper lotteries (annual)",
     menuDrawTime: "3 PM",
@@ -79,10 +75,6 @@ export const nav = defineMessages({
     openScanner: "Open ticket camera scanner",
   },
   ml: {
-    noticeLabel: "സ്വതന്ത്ര പോർട്ടൽ അറിയിപ്പ്",
-    noticeLead: "സ്വതന്ത്ര വിവര പോർട്ടൽ:",
-    noticeText: "കേരള സർക്കാരുമായോ ലോട്ടറി വകുപ്പുമായോ ബന്ധമില്ല. ഞങ്ങൾ ടിക്കറ്റ് വിൽക്കുകയോ നമ്പർ പ്രവചിക്കുകയോ ചെയ്യുന്നില്ല. 18+ മാത്രം. സമ്മാനം എപ്പോഴും ഒത്തുനോക്കുക:",
-    noticeGazette: "ഔദ്യോഗിക കേരള ഗസറ്റ്",
     languageLabel: "ഭാഷ",
     changeLanguage: "ഭാഷ മാറ്റുക",
     logoAlt: "കേരള ലോട്ടറി ഫലം ഇന്ന് ലോഗോ",
@@ -151,10 +143,6 @@ export const nav = defineMessages({
     openScanner: "ടിക്കറ്റ് സ്കാനർ തുറക്കുക",
   },
   ta: {
-    noticeLabel: "சுயாதீன இணையதள அறிவிப்பு",
-    noticeLead: "சுயாதீன தகவல் இணையதளம்:",
-    noticeText: "கேரள அரசு அல்லது லாட்டரி துறையுடன் தொடர்பில்லை. நாங்கள் டிக்கெட் விற்பதோ எண்களைக் கணிப்பதோ இல்லை. 18+ மட்டும். வெற்றியை எப்போதும் சரிபார்க்கவும்:",
-    noticeGazette: "அதிகாரப்பூர்வ கேரள அரசிதழ்",
     languageLabel: "மொழி",
     changeLanguage: "மொழியை மாற்று",
     logoAlt: "கேரளா லாட்டரி ரிசல்ட் இன்று லோகோ",
@@ -223,10 +211,6 @@ export const nav = defineMessages({
     openScanner: "டிக்கெட் ஸ்கேனரைத் திற",
   },
   hi: {
-    noticeLabel: "स्वतंत्र पोर्टल सूचना",
-    noticeLead: "स्वतंत्र सूचना पोर्टल:",
-    noticeText: "केरल सरकार या लॉटरी विभाग से कोई संबंध नहीं। हम टिकट नहीं बेचते और नंबरों की भविष्यवाणी नहीं करते। केवल 18+। जीत हमेशा यहाँ जाँचें:",
-    noticeGazette: "आधिकारिक केरल गजट",
     languageLabel: "भाषा",
     changeLanguage: "भाषा बदलें",
     logoAlt: "केरल लॉटरी रिजल्ट आज लोगो",
@@ -295,10 +279,6 @@ export const nav = defineMessages({
     openScanner: "टिकट स्कैनर खोलें",
   },
   te: {
-    noticeLabel: "స్వతంత్ర పోర్టల్ నోటీసు",
-    noticeLead: "స్వతంత్ర సమాచార పోర్టల్:",
-    noticeText: "కేరళ ప్రభుత్వం లేదా లాటరీ శాఖతో సంబంధం లేదు. మేము టికెట్లు అమ్మము, నంబర్లు అంచనా వేయము. 18+ మాత్రమే. గెలుపును ఎల్లప్పుడూ సరిచూసుకోండి:",
-    noticeGazette: "అధికారిక కేరళ గెజిట్",
     languageLabel: "భాష",
     changeLanguage: "భాష మార్చండి",
     logoAlt: "కేరళ లాటరీ ఫలితం ఈరోజు లోగో",
@@ -367,10 +347,6 @@ export const nav = defineMessages({
     openScanner: "టికెట్ స్కానర్ తెరవండి",
   },
   kn: {
-    noticeLabel: "ಸ್ವತಂತ್ರ ಪೋರ್ಟಲ್ ಸೂಚನೆ",
-    noticeLead: "ಸ್ವತಂತ್ರ ಮಾಹಿತಿ ಪೋರ್ಟಲ್:",
-    noticeText: "ಕೇರಳ ಸರ್ಕಾರ ಅಥವಾ ಲಾಟರಿ ಇಲಾಖೆಯೊಂದಿಗೆ ಸಂಬಂಧವಿಲ್ಲ. ನಾವು ಟಿಕೆಟ್ ಮಾರುವುದಿಲ್ಲ, ಸಂಖ್ಯೆಗಳನ್ನು ಊಹಿಸುವುದಿಲ್ಲ. 18+ ಮಾತ್ರ. ಗೆಲುವನ್ನು ಯಾವಾಗಲೂ ಪರಿಶೀಲಿಸಿ:",
-    noticeGazette: "ಅಧಿಕೃತ ಕೇರಳ ಗೆಜೆಟ್",
     languageLabel: "ಭಾಷೆ",
     changeLanguage: "ಭಾಷೆ ಬದಲಿಸಿ",
     logoAlt: "ಕೇರಳ ಲಾಟರಿ ಫಲಿತಾಂಶ ಇಂದು ಲೋಗೋ",
@@ -439,10 +415,6 @@ export const nav = defineMessages({
     openScanner: "ಟಿಕೆಟ್ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಿರಿ",
   },
   bn: {
-    noticeLabel: "স্বাধীন পোর্টাল বিজ্ঞপ্তি",
-    noticeLead: "স্বাধীন তথ্য পোর্টাল:",
-    noticeText: "কেরালা সরকার বা লটারি দপ্তরের সঙ্গে কোনো সম্পর্ক নেই। আমরা টিকিট বিক্রি করি না, নম্বর অনুমানও করি না। শুধু 18+। জয় সবসময় মিলিয়ে নিন:",
-    noticeGazette: "অফিসিয়াল কেরালা গেজেট",
     languageLabel: "ভাষা",
     changeLanguage: "ভাষা বদলান",
     logoAlt: "কেরালা লটারি রেজাল্ট আজ লোগো",

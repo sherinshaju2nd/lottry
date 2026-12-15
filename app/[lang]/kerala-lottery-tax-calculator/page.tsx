@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DisplayAd, MultiplexAd } from "@/components/ads/Ads";
 import { renderRich } from "@/components/i18n/RichText";
 import Link from "@/components/i18n/LocaleLink";
 import TaxCalculator from "@/components/TaxCalculator";
@@ -157,6 +158,9 @@ export default async function KeralaLotteryTaxCalculatorPage({ params }: PagePro
           </div>
         </section>
 
+        {/* After the worked examples, well away from the calculator inputs */}
+        <DisplayAd variant="horizontal" />
+
         <section>
           <h2 style={H2_STYLE}>{t("howTitle")}</h2>
           <ol style={{ margin: 0, paddingLeft: 20 }}>
@@ -200,6 +204,8 @@ export default async function KeralaLotteryTaxCalculatorPage({ params }: PagePro
             } })}
           </p>
         </section>
+
+        <MultiplexAd />
       </article>
     </I18nProvider>
   );

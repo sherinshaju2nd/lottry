@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 export * from "./lotteryConfig";
 export * from "./lotterySlugs";
-import { SLUG_TO_LOTTERY_CODE, getLotteryCodeFromSlug } from "./lotterySlugs";
+import { SLUG_TO_LOTTERY_CODE, getLotteryCodeFromSlug, getLotterySlug } from "./lotterySlugs";
 import { mergeKeepingStored, replacePrizeTickets } from "./drawTickets";
 import type { DrawStatus, DrawStatusRecord } from "./drawStatus";
 
@@ -160,6 +160,17 @@ export function getLotteryLogo(codeOrName: string): string | null {
 
   return null;
 }
+
+/**
+ * Small (192 px WebP, ~8 KB) logo for on-page use; the logos are shown at 22–72 px. The full
+ * 800 px JPG from getLotteryLogo stays for JSON-LD. Both are built by scripts/build-lottery-images.mjs.
+ */
+export const getLotteryLogoThumb = (codeOrName: string): string | null =>
+  getLotteryLogo(codeOrName)?.replace(/\.jpg$/, ".webp") ?? null;
+
+/** 1200×630 share preview for a lottery (public/og/{slug}.jpg), or the site-wide one. */
+export const getLotteryShareImage = (code: string): string =>
+  getLotteryLogo(code) ? `/og/${getLotterySlug(code)}.jpg` : "/og-image.png";
 
 /**
  * Get the official 1st prize jackpot amount for any lottery code or name
