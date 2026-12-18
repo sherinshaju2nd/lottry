@@ -1,6 +1,6 @@
 /**
  * Registry of all message namespaces. SERVER ONLY at runtime: client components must not
- * import this file (it holds every language). They receive the strings they need through
+ * import this file. They receive the strings they need through
  * <I18nProvider> and read them with useT() from lib/i18n/client.
  */
 import { ai } from "./ai";
@@ -59,7 +59,7 @@ export const MESSAGES = {
 
 export type Namespace = keyof typeof MESSAGES;
 
-/** English strings of a namespace (the key set every language shares). */
+/** English strings of a namespace. */
 export type NamespaceMessages<N extends Namespace> = (typeof MESSAGES)[N]["en"];
 
 export type MessageKey<N extends Namespace> = Extract<keyof NamespaceMessages<N>, string>;

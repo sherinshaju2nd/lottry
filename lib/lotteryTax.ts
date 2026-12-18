@@ -136,7 +136,7 @@ export const formatRupees = (amount: number): string =>
 
 const trimDecimals = (value: number): string => value.toFixed(2).replace(/\.?0+$/, "");
 
-/** Words for crore / lakh in the page language (English by default). */
+/** Words for crore / lakh (English by default). */
 export interface RupeeUnits {
   crore: string;
   lakh: string;

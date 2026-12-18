@@ -140,7 +140,7 @@ export const isSafeHttpUrl = (url: string): boolean => {
   }
 };
 
-/** "12 Dec 2026" in a page language (IST, Western digits); "" for a missing or invalid date. */
+/** "12 Dec 2026" (IST, Western digits); "" for a missing or invalid date. */
 export const formatArticleDateIn = (locale: Locale, iso: string | null | undefined): string => {
   if (!iso) return "";
   const date = new Date(iso);

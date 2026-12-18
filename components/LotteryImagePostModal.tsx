@@ -43,7 +43,7 @@ interface LotteryImagePostModalProps {
   siteUrl?: string;
 }
 
-/** The text drawn on the image stays English (lib/lotteryImageGenerator); only the modal UI is translated. */
+/** The text drawn on the image stays English (lib/lotteryImageGenerator) */
 const FORMAT: LotteryImageFormat = "story";
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));

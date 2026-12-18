@@ -11,7 +11,6 @@ import { PRIZE_TIER_MESSAGE_KEY, getPrizeTierStatus } from "@/lib/liveStatus";
 import { getWeeklyScheduleEntries } from "@/lib/homeInitialData";
 import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
 import { formatIsoDate, formatWeekday } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT, localizeAmount } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -39,12 +38,12 @@ const SITE_NAME = "Kerala Lottery Result Today";
 export type HomeSeoVariant = "noDraw" | "live" | "out" | "fallback";
 
 export interface TodaySEOData {
-  /** English title / description / keywords (the same patterns as every language, see buildHomeSeoText). */
+  /** English title / description / keywords. */
   title: string;
   description: string;
   keywords: string[];
   variant: HomeSeoVariant;
-  /** Lottery code used to look up the name in other languages ("KR", "XN"). */
+  /** Lottery code ("KR", "XN"). */
   lotteryKey: string;
   lotteryName: string;
   /** Draw code ("KR-779"), or the lottery code when the draw number is unknown. */
@@ -89,31 +88,26 @@ const withRupee = (amount: string): string => (amount.trim().startsWith("₹") ?
 
 const BUMPER_JACKPOT_FALLBACK = "Bumper Jackpot";
 
-/** Jackpot in a language (lib/i18n/server localizeAmount), plus the "Bumper Jackpot" placeholder. */
+/** Jackpot (lib/i18n/server localizeAmount), plus the "Bumper Jackpot" placeholder. */
 const localizeJackpot = (locale: Locale, amount: string): string =>
-  locale !== DEFAULT_LOCALE && amount === BUMPER_JACKPOT_FALLBACK
+  false
     ? getT(locale, "home")("bumperJackpot")
     : localizeAmount(locale, amount);
 
 /** Values shared by the homepage title, description, summary and JSON-LD in one language. */
 export const getHomeSeoVars = (locale: Locale, seo: SeoData) => {
   const t = getT(locale, "home");
-  const isEnglish = locale === DEFAULT_LOCALE;
   const status = seo.postponedStatus ?? "postponed";
   return {
     date: seo.formattedDate,
     longDate: formatIsoDate(locale, seo.isoDate),
     weekday: formatWeekday(locale, seo.isoDate),
-    name: isEnglish
-      ? seo.lotteryName
-      : seo.variant === "noDraw"
-        ? getT(locale, "common")("keralaLottery")
-        : getLotteryName(locale, seo.lotteryKey, seo.lotteryName),
+    name: seo.lotteryName,
     code: seo.lotteryCode,
     jackpot: localizeJackpot(locale, seo.jackpot),
     ticket: seo.firstTicket,
     reason: seo.postponedReason || t("defaultPostponedReason"),
-    status: isEnglish ? status.toUpperCase() : t(/cancel/i.test(status) ? "statusCancelled" : "statusPostponed"),
+    status: status.toUpperCase(),
     /** "3 PM" (weekly) / "2 PM" (bumper). */
     drawHour: t("hourPm", { hour: seo.isBumper ? 2 : 3 }),
   };
@@ -133,7 +127,7 @@ const metaDescriptionKey = ({ variant, isBumper }: SeoData): HomeKey => {
   return "metaDescLive";
 };
 
-/** Homepage <title>, meta description and keywords in a language. */
+/** Homepage <title>, meta description and keywords. */
 export const buildHomeSeoText = (
   locale: Locale,
   seo: SeoData,
@@ -143,12 +137,9 @@ export const buildHomeSeoText = (
   const liveFrom = seo.isBumper ? t("hourPm", { hour: 2 }) : t("timePm", { time: "2:55" });
   const text = { ...vars, time: vars.drawHour, liveFrom };
   const dashedDate = seo.formattedDate.replace(/\./g, "-");
-  const phrase = t("searchPhrase");
   const english = getT(DEFAULT_LOCALE, "home");
 
   const baseKeywords = [
-    // Native search phrase first on the other language pages; English keeps its original list.
-    ...(locale === DEFAULT_LOCALE ? [] : [phrase, `${phrase} ${seo.formattedDate}`, `${phrase} ${dashedDate}`]),
     "Kerala Lottery Result Today",
     `Kerala Lottery Result ${seo.formattedDate}`,
     `Kerala Lottery Result ${dashedDate}`,
@@ -166,7 +157,6 @@ export const buildHomeSeoText = (
       : seo.variant === "fallback"
         ? []
         : [
-            ...(locale === DEFAULT_LOCALE ? [] : [t("kwResultToday", vars), t("kwResultCode", vars)]),
             english("kwResultToday", { name: seo.lotteryName }),
             english("kwResultCode", { name: seo.lotteryName, code: seo.lotteryCode }),
             ...(seo.isBumper ? [] : [`${seo.lotteryNameMl} ഫലം`]),
@@ -288,11 +278,11 @@ const PUBLISHER = {
 };
 
 /**
- * Homepage JSON-LD in the page's language. It had been built in app/layout.tsx but its <script>
+ * Homepage JSON-LD. It had been built in app/layout.tsx but its <script>
  * was dropped on 2026-09-20, so the live homepage carried no structured data at all.
  * Only types Google can use are kept: BroadcastEvent without a VideoObject and a
  * MobileApplication without ratings were dropped (both report as invalid items).
- * The Organization id is shared by every language; page ids use the localized URL.
+ * The Organization id is site-wide; page ids use the page URL.
  */
 export const buildHomeJsonLd = (
   seo: TodaySEOData,
@@ -308,7 +298,7 @@ export const buildHomeJsonLd = (
   const inLanguage = LOCALE_META[locale].bcp47;
   const homeUrl = localizedUrl(locale, "/");
   // English keeps its long-standing ids ("https://…in/#website").
-  const idBase = locale === DEFAULT_LOCALE ? `${SITE_URL}/` : homeUrl;
+  const idBase = `${SITE_URL}/`;
   const author = { "@id": `${SITE_URL}/#organization` };
   const drawTime = seo.isBumper ? "14:00:00" : "15:00:00";
   const dayStart = `${seo.isoDate}T00:00:00+05:30`;

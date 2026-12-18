@@ -47,19 +47,12 @@ export const formatIstTime = (locale: Locale, value: string | Date): string => {
 export const formatNumber = (locale: Locale, value: number): string =>
   new Intl.NumberFormat(intlLocale(locale)).format(value);
 
-/**
- * Prize amount with its unit words in the page language: "₹1 Crore" → "₹1 കോടി",
- * "₹30,00,000 (30 Lakhs)" → "₹30,00,000 (30 ലക്ഷം)". Digits and ₹ stay; English is unchanged.
- * `units` are the common "crore"/"lakh" messages (useT("common") or getT(locale, "common")).
- */
+/** Prize amount as stored ("₹1 Crore"). The units argument is kept for existing callers. */
 export const localizeAmountUnits = (
-  locale: Locale,
+  _locale: Locale,
   amount: string | null | undefined,
-  units: { crore: string; lakh: string },
-): string => {
-  const value = amount ?? "";
-  return locale === "en" ? value : value.replace(/\bcrores?\b/gi, units.crore).replace(/\blakhs?\b/gi, units.lakh);
-};
+  _units?: { crore: string; lakh: string },
+): string => amount ?? "";
 
 /** Weekday names as the lottery catalog and database store them, Sunday first. */
 const CATALOG_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -68,13 +61,5 @@ const CATALOG_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"
 export const catalogWeekdayIndex = (englishDay: string | null | undefined): number =>
   CATALOG_WEEKDAYS.findIndex((day) => day.toLowerCase() === englishDay?.trim().toLowerCase());
 
-/**
- * Catalog weekday ("Monday") in the page language ("തിങ്കളാഴ്ച"). Anything that is not a weekday
- * name ("Bumper (March)") is returned unchanged, as is English.
- */
-export const formatCatalogWeekday = (locale: Locale, englishDay: string | null | undefined): string => {
-  const index = catalogWeekdayIndex(englishDay);
-  if (index < 0 || locale === "en") return englishDay ?? "";
-  // 6 December 2026 is a Sunday: weekday N is that date + N days.
-  return formatWeekday(locale, `2026-12-${String(6 + index).padStart(2, "0")}`);
-};
+/** Catalog weekday ("Monday") as stored. */
+export const formatCatalogWeekday = (_locale: Locale, englishDay: string | null | undefined): string => englishDay ?? "";

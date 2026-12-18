@@ -17,8 +17,7 @@ import StopCircleRoundedIcon from "@mui/icons-material/StopCircleRounded";
 import QuestionAnswerRoundedIcon from "@mui/icons-material/QuestionAnswerRounded";
 
 import { streamAiChat, formatAiLatency } from "@/lib/aiChatClient";
-import { LOCALE_META } from "@/lib/i18n/config";
-import { useLocale, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
 import FormattedMessageText from "@/components/AiFormattedText";
 
 export interface QuickAskQuery {
@@ -28,7 +27,7 @@ export interface QuickAskQuery {
   label: string;
   /** English instruction sent to Gemini when there is no instant answer. */
   prompt: string;
-  /** English name of the answer language; defaults to the page language. */
+  /** English name of the answer language; defaults to English. */
   answerIn?: string;
   /** Answers straight from data already on screen: no network, no wait. */
   instant?: () => string;
@@ -81,10 +80,9 @@ export default function AiQuickAskPanel({
   promptSuffix = "",
   id,
 }: Props) {
-  const locale = useLocale();
   const t = useT("ai");
   const tc = useT("common");
-  const pageLanguage = LOCALE_META[locale].englishName;
+  const pageLanguage = "English";
   const navTitle = sectionsTitle ?? t("onThisPage");
 
   const [answer, setAnswer] = useState<Answer | null>(null);

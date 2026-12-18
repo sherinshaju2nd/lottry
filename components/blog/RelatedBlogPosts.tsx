@@ -15,7 +15,7 @@ const RELATED_BLOG_LIMIT = 3;
 
 interface Props {
   slug: string;
-  /** Related cards in the page language, built on the server; defaults to the English ones. */
+  /** Related cards, built on the server; defaults to the English ones. */
   posts?: PostCardItem[];
 }
 

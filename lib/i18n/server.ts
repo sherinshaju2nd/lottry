@@ -1,6 +1,6 @@
 /**
  * Server-side translation helpers (Server Components, generateMetadata, route handlers).
- * Never import from a "use client" file: it pulls in every language.
+ * Never import from a "use client" file: it pulls.
  */
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./config";
 import { formatMessage, localizeAmountUnits, type MessageVars } from "./format";

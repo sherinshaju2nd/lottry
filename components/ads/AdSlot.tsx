@@ -38,7 +38,7 @@ const FRAMED_SX = {
 /**
  * One manual AdSense unit. CLS-safe (height reserved from the server render), lazy (pushed only
  * near the viewport and only while visible), collapses when AdSense has no ad, and labelled as an
- * advertisement in the page language. Renders nothing on pages excluded in lib/adsConfig.ts.
+ * advertisement. Renders nothing on pages excluded in lib/adsConfig.ts.
  */
 export default function AdSlot({ unit, display, framed = false, sx }: AdSlotProps) {
   const pathname = usePathWithoutLocale();

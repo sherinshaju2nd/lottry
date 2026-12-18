@@ -19,7 +19,7 @@ interface Props {
   lotteryCode: string;
   lotteryName: string;
   /**
-   * Guides in the page language, built on the server:
+   * Guides, built on the server:
    * getBlogsForLottery(code).map((post) => localizeBlogPost(locale, post)). Defaults to English.
    */
   guides?: RelatedGuideLink[];

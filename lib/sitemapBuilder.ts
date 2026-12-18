@@ -10,15 +10,11 @@ import {
 } from "@/lib/supabase";
 import { getIndexCutoffDate, getTodayIST } from "@/lib/drawIndexing";
 import { getChartSitemapPaths } from "@/lib/chartData";
-import { DEFAULT_LOCALE, LOCALES, LOCALE_META, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
-import { isTranslatedPath } from "@/lib/i18n/routes";
-import { hasBlogTranslation } from "@/lib/i18n/blog";
 
 /**
- * Sitemap data, shared by /sitemap.xml (English, old format) and /sitemaps/{locale}.xml (one per
- * language, each URL with its hreflang alternates). News articles (English only; see
- * lib/i18n/routes.ts) are listed in the English sitemap only.
+ * Sitemap data for /sitemap.xml.
  *
  * lastmod is only given where it is real (Google ignores lastmod on sites where it is always
  * "now"): draw pages use the result's created_at, lottery hubs their newest draw, the homepage
@@ -26,11 +22,9 @@ import { hasBlogTranslation } from "@/lib/i18n/blog";
  */
 
 export interface SitemapEntry {
-  /** Path without a language prefix ("/", "/karunya/2026-12-12"). */
+  /** Path ("/", "/karunya/2026-12-12"). */
   path: string;
   lastModified?: Date;
-  /** Body translated: listed in every language with hreflang. */
-  translated: boolean;
 }
 
 const STATIC_PATHS = [
@@ -66,11 +60,7 @@ const toDate = (value?: string | null): Date | undefined => {
 const latestOf = (...dates: (Date | undefined)[]): Date | undefined =>
   dates.reduce<Date | undefined>((latest, date) => (date && (!latest || date > latest) ? date : latest), undefined);
 
-const entry = (path: string, lastModified?: Date, translated = isTranslatedPath(path)): SitemapEntry => ({
-  path,
-  lastModified,
-  translated,
-});
+const entry = (path: string, lastModified?: Date): SitemapEntry => ({ path, lastModified });
 
 export const buildSitemapEntries = async (): Promise<SitemapEntry[]> => {
   const today = getTodayIST();
@@ -118,11 +108,8 @@ export const buildSitemapEntries = async (): Promise<SitemapEntry[]> => {
 
   const blogEntries = getAllBlogs()
     .filter(({ slug }) => !NOINDEX_BLOG_SLUGS.has(slug))
-    // Indexable in every language only when every language has the post translated.
-    .map(({ slug, updatedDate }) =>
-      entry(getBlogPath(slug), toDate(updatedDate), LOCALES.every((locale) => hasBlogTranslation(locale, slug))),
-    );
-  const articleEntries = articles.map(({ slug, updated_at }) => entry(getArticlePath(slug), toDate(updated_at), false));
+    .map(({ slug, updatedDate }) => entry(getBlogPath(slug), toDate(updatedDate)));
+  const articleEntries = articles.map(({ slug, updated_at }) => entry(getArticlePath(slug), toDate(updated_at)));
   const listingLastModified = latestOf(
     ...blogEntries.map(({ lastModified }) => lastModified),
     ...articleEntries.map(({ lastModified }) => lastModified),
@@ -156,34 +143,7 @@ export const fallbackSitemapEntries = (): SitemapEntry[] => [
 const escapeXml = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const alternateLinks = (path: string): string =>
-  [
-    ...LOCALES.map((locale) => ({ hreflang: LOCALE_META[locale].hreflang, href: localizedUrl(locale, path) })),
-    { hreflang: "x-default", href: localizedUrl(DEFAULT_LOCALE, path) },
-  ]
-    .map(({ hreflang, href }) => `\n    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(href)}"/>`)
-    .join("");
-
-/** <urlset> for one language: its URLs, each translated page with all hreflang alternates. */
-export const renderLocaleSitemap = (locale: Locale, entries: SitemapEntry[]): string => {
-  const seen = new Set<string>();
-  const urls = entries
-    .filter(({ translated }) => translated || locale === DEFAULT_LOCALE)
-    .filter(({ path }) => (seen.has(path) ? false : (seen.add(path), true)))
-    .map(({ path, lastModified, translated }) => {
-      const lastmod = lastModified ? `\n    <lastmod>${lastModified.toISOString()}</lastmod>` : "";
-      const alternates = translated ? alternateLinks(path) : "";
-      return `  <url>\n    <loc>${escapeXml(localizedUrl(locale, path))}</loc>${lastmod}${alternates}\n  </url>`;
-    })
-    .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
-};
-
-/**
- * /sitemap.xml: the English URLs in exactly the format it had before the language work (Search
- * Console reads this file). The hreflang alternates live in the language sitemaps, which list
- * the English URL too; Google accepts hreflang declared in either direction.
- */
+/** /sitemap.xml */
 export const renderEnglishSitemap = (entries: SitemapEntry[]): string => {
   const seen = new Set<string>();
   const urls = entries

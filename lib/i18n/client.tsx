@@ -60,13 +60,13 @@ export const useT = <N extends Namespace>(ns: N) => {
   );
 };
 
-/** Localizes internal hrefs for the current language: lp("/karunya") → "/ml/karunya". */
+/** Internal hrefs for the current locale (English: unchanged). */
 export const useLocalizePath = () => {
   const locale = useLocale();
   return useCallback((href: string) => localizePath(locale, href), [locale]);
 };
 
-/** Current path without the language prefix ("/ml/faq" → "/faq"), for active-link checks. */
+/** Current path without the internal /en prefix, for active-link checks. */
 export const usePathWithoutLocale = (): string => stripLocale(usePathname() ?? "/");
 
 /** useRouter() whose push/replace/prefetch keep the current language. */

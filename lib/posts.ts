@@ -69,7 +69,7 @@ const GUIDE_CATEGORY_MAP: Record<string, ArticleCategory> = {
 const parseReadMinutes = (readTime: string): number => Number.parseInt(readTime, 10) || 5;
 
 /**
- * Card for a guide. Accepts the English post or a translated one (lib/i18n/blog localizeBlogPost):
+ * Card for a guide. Accepts a blog post (lib/i18n/blog localizeBlogPost):
  * category and read time come from the English source, the visible text from `post`.
  */
 export const guideToPostCard = (post: BlogPost): PostCardItem => {

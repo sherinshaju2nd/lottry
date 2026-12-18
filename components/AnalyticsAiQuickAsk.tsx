@@ -71,7 +71,7 @@ const buildContext = ({ horizonLabel, drawsCount, numberStats, districtStats }: 
   ].join("\n");
 };
 
-const buildQueries = ({ drawsCount, numberStats, districtStats }: Props, t: AiT, isEnglish: boolean): QuickAskQuery[] => {
+const buildQueries = ({ drawsCount, numberStats, districtStats }: Props, t: AiT): QuickAskQuery[] => {
   const { hot4, hot2, cold2, singleDigitMap, totalPrizesCounted } = numberStats;
   const digits = digitEntries(singleDigitMap).sort((a, b) => b.count - a.count);
   const digitTotal = digits.reduce((sum, { count }) => sum + count, 0);
@@ -157,8 +157,8 @@ const buildQueries = ({ drawsCount, numberStats, districtStats }: Props, t: AiT,
       emoji: "🗣️",
       label: t("qTranslate"),
       // English pages offer Malayalam; every other language offers English.
-      prompt: `Explain the key points of these statistics in simple ${isEnglish ? "Malayalam" : "English"}.`,
-      answerIn: isEnglish ? "Malayalam" : "English",
+      prompt: `Explain the key points of these statistics in simple ${"Malayalam"}.`,
+      answerIn: "Malayalam",
     },
   ];
 };
@@ -167,9 +167,8 @@ const buildQueries = ({ drawsCount, numberStats, districtStats }: Props, t: AiT,
 export default function AnalyticsAiQuickAsk(props: Props) {
   const { onShowTab } = props;
   const t = useT("ai");
-  const isEnglish = useLocale() === "en";
   const context = useMemo(() => buildContext(props), [props]);
-  const queries = useMemo(() => buildQueries(props, t, isEnglish), [props, t, isEnglish]);
+  const queries = useMemo(() => buildQueries(props, t), [props, t]);
 
   const sections = useMemo<QuickAskSection[]>(() => {
     const onTrends = () => onShowTab("hot-picks");

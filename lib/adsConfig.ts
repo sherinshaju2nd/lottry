@@ -96,7 +96,7 @@ export const isInArticleAdPosition = (index: number, total: number): boolean =>
   IN_ARTICLE_AD_POSITIONS.has(index) && index < total - 1;
 
 /**
- * Pages (path without the language prefix) that never show manual ad units: donation and admin
+ * Pages (path without the internal /en prefix) that never show manual ad units: donation and admin
  * pages (AdSense policy), the noindex analytics page, and trust / legal pages.
  */
 const NO_AD_PREFIXES = [
@@ -115,15 +115,9 @@ const NO_AD_PREFIXES = [
 export const isAdEligiblePath = (pathname: string): boolean =>
   !NO_AD_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
-/** Ad label in the page language (ads must be clearly marked as ads). */
+/** Ad label (ads must be clearly marked as ads). */
 export const AD_LABEL: Record<Locale, string> = {
   en: "Advertisement",
-  ml: "പരസ്യം",
-  ta: "விளம்பரம்",
-  hi: "विज्ञापन",
-  te: "ప్రకటన",
-  kn: "ಜಾಹೀರಾತು",
-  bn: "বিজ্ঞাপন",
 };
 
 /** Listing feeds (blog / news cards): an ad row after every 6 cards, never after the last one. */

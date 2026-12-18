@@ -14,12 +14,12 @@ import { useLocale, useT } from "@/lib/i18n/client";
 import { isFounderAuthor } from "@/lib/siteAuthor";
 
 interface Props {
-  /** The post in the page language (lib/i18n/blog localizeBlogPost). */
+  /** The post (lib/i18n/blog localizeBlogPost). */
   post: BlogPost;
-  /** Article body, rendered on the server (renderBlogContent) so other languages never ship. */
+  /** Article body, rendered on the server (renderBlogContent). */
   content: ReactNode;
   /**
-   * "More guides" cards in the page language (server: getRelatedBlogs + localizeBlogPost +
+   * "More guides" cards (server: getRelatedBlogs + localizeBlogPost +
    * guideToPostCard). Without it the English related posts are shown.
    */
   related?: PostCardItem[];

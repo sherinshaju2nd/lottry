@@ -16,7 +16,6 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { HIDE_ON_MOBILE_CELL, MIN_TAP_SIZE } from "@/lib/responsiveSx";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { formatWeekday } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 
 /** dayDate: any date on that weekday (the week of 5 Jan 2026), for the localized weekday name. */
 const WEEKLY_SCHEDULE = [
@@ -97,7 +96,7 @@ const WeeklyScheduleTable = () => {
                       minHeight: MIN_TAP_SIZE,
                     }}
                   >
-                    {locale === "en" ? name : getLotteryName(locale, code, name)}
+                    {name}
                     <ArrowForwardIcon sx={{ fontSize: 15, color: "#2563EB" }} />
                   </Link>
                 </TableCell>

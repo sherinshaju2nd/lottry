@@ -10,8 +10,6 @@ import {
 } from "@/lib/supabase";
 import { isAuthorizedCronRequest } from "@/lib/cronAuth";
 import { submitUrlsToIndexNow } from "@/lib/indexNow";
-import { PREFIXED_LOCALES } from "@/lib/i18n/config";
-import { localizedUrl } from "@/lib/i18n/paths";
 
 export const dynamic = "force-dynamic";
 
@@ -335,12 +333,6 @@ async function runSync(todayIST: string, isVercelCron: boolean, startTime: numbe
     const lotterySlug = getLotterySlug(draw?.lottery_code || "");
     const updatedUrls = [
       "https://www.keralalotteryresultstoday.in",
-      // Language homepages and this lottery's pages in every language show the same result.
-      ...PREFIXED_LOCALES.flatMap((locale) => [
-        localizedUrl(locale, "/"),
-        ...(lotterySlug ? [localizedUrl(locale, `/${lotterySlug}`)] : []),
-        ...(lotterySlug && draw?.draw_date ? [localizedUrl(locale, `/${lotterySlug}/${draw.draw_date}`)] : []),
-      ]),
       "https://www.keralalotteryresultstoday.in/analytics",
       "https://www.keralalotteryresultstoday.in/feed.xml",
       "https://www.keralalotteryresultstoday.in/sitemap.xml",

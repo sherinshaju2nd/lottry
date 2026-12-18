@@ -5,7 +5,7 @@ type AppPageKey = MessageKey<"appPage">;
 export interface AppFaq {
   id: string;
   question: AppPageKey;
-  /** Small Malayalam second line on the English page; empty in other languages. */
+  /** Small Malayalam second line under the English text. */
   sub: AppPageKey;
   answer: AppPageKey;
 }

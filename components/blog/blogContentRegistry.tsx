@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { BlogRenderContext } from "@/data/blogs";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 
-/** Data an article body renders with, plus the page language (each body holds its own translations). */
+/** Data an article body renders with, plus the page locale. */
 export type BlogBodyContext = BlogRenderContext & { locale: Locale };
 import AgentCommissionGuideContent from "./AgentCommissionGuideContent";
 import BankSurrenderGuideContent from "./BankSurrenderGuideContent";
@@ -51,7 +51,7 @@ const BLOG_CONTENT: Record<string, (ctx: BlogBodyContext) => ReactNode> = {
   ),
 };
 
-/** Article body in the page language. Render it on the server and pass it to the client layout. */
+/** Article body. Render it on the server and pass it to the client layout. */
 export const renderBlogContent = (
   slug: string,
   ctx: BlogBodyContext = { draw: null, recentDraws: [], locale: DEFAULT_LOCALE },

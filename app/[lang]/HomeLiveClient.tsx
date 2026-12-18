@@ -66,7 +66,6 @@ import {
 } from "@/lib/supabase";
 import { startGatedChannel } from "@/lib/liveRealtime";
 import { applyDrawStatusChange, pickDrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
-import { getPrizeTierMessageKey } from "@/lib/liveStatus";
 import { fetchDrawStatusesFromApi } from "@/lib/drawsApiClient";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
 const AiSocialDigestModal = dynamic(() => import("@/components/AiSocialDigestModal"), { ssr: false });
@@ -90,8 +89,7 @@ import { HOME_DRAWS_PAGE_SIZE, deriveHomeDrawState, getISTToday, getWeeklySchedu
 import { MIN_TAP_SIZE } from "@/lib/responsiveSx";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
-import { formatIsoDate, intlLocale } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import { formatIsoDate } from "@/lib/i18n/format";
 import { localizedUrl } from "@/lib/i18n/paths";
 
 /** Bumper calendar: the in-feed ad row goes before this card (after the first desktop row of 3). */
@@ -99,7 +97,7 @@ const BUMPER_AD_BEFORE_INDEX = 3;
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** Ticket search form schema; the messages come from the page language. */
+/** Ticket search form schema. */
 const buildSearchSchema = ({ required, minDigits }: { required: string; minDigits: string }) =>
   yup.object({
     ticketNumber: yup
@@ -216,7 +214,6 @@ export default function HomePage({
   const locale = useLocale();
   const t = useT("home");
   const tc = useT("common");
-  const isEnglish = locale === DEFAULT_LOCALE;
   // First-render state from server data; every effect below still refreshes it exactly as before.
   const initialDrawState = deriveHomeDrawState(initialDraws, getISTToday());
 
@@ -348,17 +345,15 @@ export default function HomePage({
         todayISTDate,
       );
 
-  /** Lottery name in the page language; English keeps the name from the database. */
+  /** Lottery name from the database (code as fallback). */
   const lotteryName = (code: string | null | undefined, name: string | null | undefined): string =>
-    isEnglish ? (name ?? code ?? "") : getLotteryName(locale, code, name);
+    (name ?? code ?? "");
 
-  /** First word of the bumper season ("February 2027") as a month in the page language. */
+  /** First word of the bumper season ("February 2027"). */
   const seasonMonth = (season: string): string => {
     const word = season.split(/[\s(]/)[0] ?? "";
-    const monthIndex = MONTHS.indexOf(word.toLowerCase());
     if (!word) return t("bumperAnnual");
-    if (isEnglish || monthIndex === -1) return word;
-    return formatIsoDate(locale, `2026-${String(monthIndex + 1).padStart(2, "0")}-01`, { month: "long" });
+    return word;
   };
 
   // Seasonal bumper calendar — names, jackpots and announced draw dates come from
@@ -870,17 +865,17 @@ export default function HomePage({
   };
 
   // ---------------------------------------------------------------------------------------------
-  // Page-language text for the info section and the search dialog
+  // Text for the info section and the search dialog
   // ---------------------------------------------------------------------------------------------
-  const homeUrl = `${localizedUrl(locale, "/")}${isEnglish ? "/" : ""}`;
+  const homeUrl = `${localizedUrl(locale, "/")}${"/"}`;
   const weeklySchedule = useMemo(() => getWeeklyScheduleEntries(locale), [locale]);
   const rosterList = useMemo(
     () =>
       // English keeps the serial comma the original page used.
-      new Intl.ListFormat(isEnglish ? "en-US" : intlLocale(locale), { type: "conjunction" }).format(
+      new Intl.ListFormat("en-US", { type: "conjunction" }).format(
         weeklySchedule.map(({ weekday, name }) => `${weekday}: ${name}`),
       ),
-    [isEnglish, locale, weeklySchedule],
+    [weeklySchedule],
   );
   const istTime = (time: string): string => `${t("timePm", { time })} IST`;
   const searchedDrawLabel =
@@ -901,9 +896,9 @@ export default function HomePage({
       : latestPreviousDraw
         ? lotteryName(latestPreviousDraw.lottery_code, latestPreviousDraw.draw_name)
         : tc("lottery");
-  /** Search API tier ("2nd Prize", "1st Prize Winner") in the page language. */
+  /** Search API tier ("2nd Prize", "1st Prize Winner"). */
   const prizeTierLabel = (tier: string): string => {
-    const key = isEnglish ? null : getPrizeTierMessageKey(tier);
+    const key = null;
     return key ? tc(key) : tier;
   };
 
@@ -1080,9 +1075,8 @@ export default function HomePage({
                   fontWeight: 800,
                   fontSize: "0.78rem",
                   color: "#0B3C5D",
-                  // Uppercase and tracking only for Latin script (they break Indic glyphs).
-                  letterSpacing: isEnglish ? "0.06em" : 0,
-                  textTransform: isEnglish ? "uppercase" : "none",
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
                 }}
               >
                 {t("infoBadge")}
@@ -1096,7 +1090,7 @@ export default function HomePage({
                 fontWeight: 900,
                 color: "#0A2540",
                 fontSize: { xs: "1.6rem", sm: "2.1rem", md: "2.55rem" },
-                letterSpacing: isEnglish ? "-0.03em" : 0,
+                letterSpacing: "-0.03em",
                 lineHeight: 1.25,
                 mb: 1.5,
               }}
@@ -1152,7 +1146,7 @@ export default function HomePage({
                     fontWeight: 800,
                     color: "#0A2540",
                     fontSize: { xs: "1.02rem", sm: "1.15rem" },
-                    letterSpacing: isEnglish ? "-0.01em" : 0,
+                    letterSpacing: "-0.01em",
                   }}
                 >
                   {t("factsTitle")}
@@ -1230,7 +1224,7 @@ export default function HomePage({
                             fontWeight: 800,
                             color: "#0F172A",
                             fontSize: "0.92rem",
-                            lineHeight: isEnglish ? 1.2 : 1.45,
+                            lineHeight: 1.2,
                           }}
                         >
                           {fact.value}
@@ -1495,7 +1489,7 @@ export default function HomePage({
                         border: `1px solid ${card.exampleBorder}`,
                       }}
                     >
-                      <Typography sx={{ fontFamily: isEnglish ? "monospace" : undefined, fontWeight: 900, color: card.titleColor, fontSize: "0.95rem" }}>
+                      <Typography sx={{ fontFamily: "monospace", fontWeight: 900, color: card.titleColor, fontSize: "0.95rem" }}>
                         {card.example}
                       </Typography>
                       <Chip label={card.chip} size="small" sx={{ bgcolor: card.chipBg, color: card.titleColor, fontWeight: 800 }} />
@@ -1621,7 +1615,7 @@ export default function HomePage({
                   fontWeight: 900,
                   color: "#92400E",
                   fontSize: { xs: "1.1rem", sm: "1.25rem" },
-                  letterSpacing: isEnglish ? "-0.01em" : 0,
+                  letterSpacing: "-0.01em",
                 }}
               >
                 {t("fraudTitle")}
@@ -1901,7 +1895,7 @@ export default function HomePage({
                     {t("matchDrawLine", {
                       name: lotteryName(match.lottery_code, match.draw_name),
                       code: match.draw_code,
-                      date: isEnglish ? match.draw_date : formatIsoDate(locale, match.draw_date),
+                      date: match.draw_date,
                     })}
                   </Typography>
                   <Typography

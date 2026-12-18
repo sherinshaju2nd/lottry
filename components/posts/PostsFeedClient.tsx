@@ -40,7 +40,7 @@ import PostCard, { getPostCtaKey } from "./PostCard";
 import { PostCardSkeleton } from "@/components/skeletons/SkeletonKit";
 
 interface PostsFeedClientProps {
-  /** All static guides in the page language (always available, filtered client-side). */
+  /** All static guides (always available, filtered client-side). */
   guides: PostCardItem[];
   /** First page of published articles from the database (server-rendered, English data). */
   initialArticles: PostCardItem[];
@@ -57,7 +57,7 @@ const TOOLS = [
   { href: "/support", title: "toolSafetyTitle", desc: "toolSafetyDesc", Icon: SecurityIcon, bg: "#FAF5FF", fg: "#9333EA" },
 ] as const;
 
-/** Chips whose label may wrap onto a second line (long Indic words). */
+/** Chips whose label may wrap onto a second line (long words). */
 const WRAPPING_CHIP_SX = { height: "auto", maxWidth: "100%", "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 } } as const;
 
 /** Large featured card at the top of the default view (blog design). */
@@ -208,7 +208,7 @@ export default function PostsFeedClient({
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  // Stores whether the last load failed; the message itself is rendered in the page language.
+  // Stores whether the last load failed; the message itself is rendered.
   const [hasError, setHasError] = useState(Boolean(initialError));
   const requestId = useRef(0);
   const isFirstRender = useRef(true);

@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { PREFIXED_LOCALES } from "./lib/i18n/config";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@mui/material", "@mui/icons-material", "@mui/system"],
@@ -67,20 +66,6 @@ const nextConfig: NextConfig = {
         destination: "/support",
         permanent: true,
       },
-      // Same aliases under a language prefix (/ml/news → /ml/blog).
-      ...[
-        ["news", "blog"],
-        ["about-us", "about"],
-        ["buy-me-a-coffee", "support"],
-        ["app", "kerala-lottery-app"],
-        ["download", "kerala-lottery-app"],
-        ["download-app", "kerala-lottery-app"],
-        ["mobile-app", "kerala-lottery-app"],
-      ].map(([from, to]) => ({
-        source: `/:lang(${PREFIXED_LOCALES.join("|")})/${from}`,
-        destination: `/:lang/${to}`,
-        permanent: true,
-      })),
       // /lottery, /lottery/:code and /lottery/:code/:date are canonicalised in proxy.ts
       // (single 308 hop straight to the canonical slug, real 404 for unknown codes).
     ];

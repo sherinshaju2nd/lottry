@@ -4,7 +4,6 @@ import React, { useState, type ReactNode } from "react";
 import { selectUiMode, useUiMode } from "@/lib/uiMode";
 import dynamic from "next/dynamic";
 import Link from "@/components/i18n/LocaleLink";
-import LanguageSwitcher, { LanguageLinkList } from "@/components/i18n/LanguageSwitcher";
 import { getBlogBySlug } from "@/data/blogs";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
@@ -41,7 +40,6 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LocalCafeIcon from "@mui/icons-material/LocalCafe";
 import { glowSx } from "@/lib/glowEffect";
 import { useLocale, usePathWithoutLocale, useT } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { formatCatalogWeekday } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { localizedUrl } from "@/lib/i18n/paths";
@@ -260,12 +258,11 @@ interface LotteryMenuItemProps {
 
 const LotteryMenuItem = ({ lottery, pathname, onClick, aside, caption }: LotteryMenuItemProps) => {
   const locale = useLocale();
-  const t = useT("nav");
   const targetUrl = getLotteryUrl(lottery.code);
   const isActive = isActivePath(pathname, targetUrl);
   const logo = getLotteryLogoThumb(lottery.code);
   const name = getLotteryName(locale, lottery.code, lottery.name);
-  const logoAlt = locale === DEFAULT_LOCALE ? getLotteryLogoAlt(lottery.name, lottery.day) : t("lotteryLogoAlt", { name });
+  const logoAlt = getLotteryLogoAlt(lottery.name, lottery.day);
   return (
     <MenuItem
       component={Link}
@@ -342,9 +339,6 @@ export default function Navbar() {
   const t = useT("nav");
   const tc = useT("common");
   const pathname = usePathWithoutLocale();
-  const isEnglish = locale === DEFAULT_LOCALE;
-  // The admin panel is English-only, so it gets no language switcher.
-  const isAdmin = pathname.startsWith("/admin");
   // Articles & News covers the /blog listing, root-level guide posts and /news/{slug} articles.
   const isPostsActive =
     pathname.startsWith("/blog") || pathname.startsWith("/news") || Boolean(getBlogBySlug(pathname.slice(1)));
@@ -390,8 +384,8 @@ export default function Navbar() {
     bgcolor: highlightBg ? "#EBF5FF" : "transparent",
   });
 
-  // Longer Indic labels: About/Contact (also in the footer) wait for 1200px+, link icons for 1536px+.
-  const roomyOnlySx = isEnglish ? {} : { display: { md: "none", lg: "inline-flex" } };
+  // About/Contact (also in the footer) wait for 1200px+, link icons for 1536px+.
+  const roomyOnlySx = {};
 
   const drawerSections: DrawerSection[] = [
     {
@@ -474,7 +468,7 @@ export default function Navbar() {
             />
           </Box>
 
-          {/* Desktop: navigation links + language switcher */}
+          {/* Desktop: navigation links */}
           <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", gap: { md: 1, lg: 1.5 }, minWidth: 0 }}>
             <Box
               component="nav"
@@ -491,7 +485,7 @@ export default function Navbar() {
                   px: { md: 0.75, lg: 1.25, xl: 2 },
                 },
                 "& > .MuiButton-root .MuiButton-startIcon": {
-                  display: isEnglish ? { md: "none", lg: "inherit" } : { md: "none", xl: "inherit" },
+                  display: { md: "none", lg: "inherit" },
                 },
               }}
             >
@@ -638,19 +632,9 @@ export default function Navbar() {
                   on laptops/desktops they are reachable from the footer. */}
             </Box>
 
-            {!isAdmin && (
-              <>
-                <Box sx={{ display: { md: "flex", lg: "none" } }}>
-                  <LanguageSwitcher compact />
-                </Box>
-                <Box sx={{ display: { xs: "none", lg: "flex" } }}>
-                  <LanguageSwitcher />
-                </Box>
-              </>
-            )}
           </Box>
 
-          {/* Mobile Right Controls: App Button, Language & Drawer Toggle */}
+          {/* Mobile Right Controls: App Button & Drawer Toggle */}
           <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1, minWidth: 0 }}>
             <Button
               component={Link}
@@ -681,7 +665,6 @@ export default function Navbar() {
               {t("downloadAppShort")}
             </Button>
 
-            {!isAdmin && <LanguageSwitcher compact />}
 
             <IconButton
               color="inherit"
@@ -771,12 +754,6 @@ export default function Navbar() {
 
         {/* Drawer Scrollable Content */}
         <Box sx={{ p: 1.75, pb: 4, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 1.5 }}>
-          {!isAdmin && (
-            <Box sx={{ ...SECTION_SX, p: 1.5 }}>
-              <LanguageLinkList onNavigate={closeDrawer} />
-            </Box>
-          )}
-
           {/* UI Theme & Layout */}
           <Box sx={{ ...SECTION_SX, p: 1.5 }}>
             <SectionHeading inset={false}>{t("themeHeading")}</SectionHeading>

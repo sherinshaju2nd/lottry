@@ -12,7 +12,7 @@ import { LegalDocumentSkeleton } from "@/components/skeletons/InfoPageSkeletons"
  * When Vercel re-renders "/" in the background (ISR), the path is not "/" (the homepage is
  * stored as "/index"), which made the live homepage stream the document skeleton first. So
  * "/index" and an empty path count as the homepage too; no real page uses either. The language
- * prefix is stripped first ("/ml" → "/"); English renders internally under "/en".
+ * prefix is stripped first; pages render internally under "/en".
  */
 const HOME_PATHS = new Set(["/", "/index", "", "/en", "/en/index"]);
 

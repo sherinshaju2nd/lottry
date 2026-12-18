@@ -19,9 +19,8 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { CONTACT_EMAIL, FOUNDER, founderPersonSchema } from "@/lib/siteAuthor";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL } from "@/lib/i18n/config";
+import { SITE_URL } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getT, resolveLocale } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { renderRich } from "@/components/i18n/RichText";
@@ -185,7 +184,7 @@ const EN_PAGE_URL = `${SITE_URL}${PATH}`;
 const EN_DESCRIPTION =
   "About Kerala Lottery Result Today: an independent information website that makes Kerala lottery results, winning numbers, draw schedules and prize details simple to find and understand.";
 
-/** English metadata exactly as before the language work (only hreflang is added). */
+/** Page metadata. */
 const EN_METADATA: Metadata = {
   title: "About Us",
   description: EN_DESCRIPTION,
@@ -204,17 +203,8 @@ const EN_METADATA: Metadata = {
   },
 };
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
-  const locale = await resolveLocale(params);
-  if (locale === DEFAULT_LOCALE) return withLanguageAlternates(EN_METADATA, PATH);
-  const t = getT(locale, "about");
-  return buildPageMetadata({
-    locale,
-    path: PATH,
-    title: t("metaTitle"),
-    description: t("metaDescription"),
-    twitter: { card: "summary" },
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return EN_METADATA;
 }
 
 // ---------- Page ----------
@@ -222,10 +212,8 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
   const locale = await resolveLocale(params);
   const t = getT(locale, "about");
   const tc = getT(locale, "common");
-  const isEnglish = locale === DEFAULT_LOCALE;
   const pageUrl = localizedUrl(locale, PATH);
-  // English JSON-LD stays as it was before the language work (no inLanguage).
-  const inLanguage = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
+  const inLanguage = {};
   const founderRole = t("founderRole");
 
   const jsonLd = [
@@ -297,7 +285,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
             component="h1"
             sx={{
               fontWeight: 900,
-              fontSize: { xs: isEnglish ? "2.4rem" : "2rem", md: "3.5rem" },
+              fontSize: { xs: "2.4rem", md: "3.5rem" },
               letterSpacing: "-0.03em",
               lineHeight: 1.1,
               overflowWrap: "break-word",

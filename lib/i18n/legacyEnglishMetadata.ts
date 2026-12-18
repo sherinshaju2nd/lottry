@@ -1,8 +1,8 @@
 /**
- * The English site-wide metadata exactly as it was before the language work (app/layout.tsx at
+ * The English site-wide metadata (app/layout.tsx at
  * 641aa1e): the homepage title/description/keywords of the day as defaults, the canonical,
  * Open Graph and Twitter defaults that English pages inherit. English URLs must not change;
- * only hreflang alternates are added, by the pages themselves.
+ * alternates are added, by the pages themselves.
  */
 import type { Metadata } from "next";
 import { getTodaySEOPackage } from "@/lib/homeSeo";

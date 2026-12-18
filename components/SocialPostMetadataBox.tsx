@@ -62,7 +62,7 @@ const monoBoxSx = {
 
 /**
  * Ready-to-paste social media title, description and hashtags for a draw. The post itself stays
- * English + Malayalam (it is channel content, like the generated images); the UI is translated.
+ * English + Malayalam (it is channel content, like the generated images)
  */
 export default function SocialPostMetadataBox({ drawResult, lotteryInfo, mediaType = "video" }: SocialPostMetadataBoxProps) {
   const t = useT("widgets");

@@ -27,9 +27,7 @@ import {
 } from "@/lib/supabase";
 import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 import { useLocale, useT } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
-import { formatIsoDate, formatCatalogWeekday } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import { formatCatalogWeekday } from "@/lib/i18n/format";
 import { seasonLabel } from "./lotteryLabels";
 import { localizeAmountUnits } from "@/lib/i18n/format";
 
@@ -176,7 +174,6 @@ export default function LotteriesPage() {
   }, []);
 
   const currentList = activeTab === "weekly" ? weeklyData : bumperData;
-  const isEnglish = locale === DEFAULT_LOCALE;
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 1.5, sm: 2.5 }, px: { xs: 1.5, sm: 3 } }}>
@@ -226,9 +223,9 @@ export default function LotteriesPage() {
             const ticketPrice = item.ticket_price || defaultMeta.price;
             const targetUrl = getLotteryUrl(item.code);
             const drawTime = item.draw_time || (isBumper ? "2:00 PM" : "3:00 PM");
-            const drawDate = item.draw_date ? (isEnglish ? item.draw_date : formatIsoDate(locale, item.draw_date)) : "";
-            const name = isEnglish ? item.name : getLotteryName(locale, item.code, item.name);
-            const secondaryName = locale === "ml" ? "" : item.nameMl;
+            const drawDate = item.draw_date ? (item.draw_date) : "";
+            const name = item.name;
+            const secondaryName = item.nameMl;
 
             const logo = getLotteryLogoThumb(item.code);
 
@@ -341,7 +338,7 @@ export default function LotteriesPage() {
                         borderRadius: "12px",
                         fontWeight: 900,
                         fontSize: "0.72rem",
-                        letterSpacing: isEnglish ? "0.02em" : "normal",
+                        letterSpacing: "0.02em",
                       }}
                     >
                       <Box
@@ -402,7 +399,7 @@ export default function LotteriesPage() {
                     <Box
                       component="img"
                       src={logo}
-                      alt={isEnglish ? getLotteryLogoAlt(item.name, item.day) : t("logoAlt", { name })}
+                      alt={getLotteryLogoAlt(item.name, item.day)}
                       sx={{
                         width: { xs: 52, sm: 60 },
                         height: { xs: 52, sm: 60 },
@@ -501,7 +498,7 @@ export default function LotteriesPage() {
                         fontSize: "0.7rem",
                         fontWeight: 800,
                         color: "#64748B",
-                        textTransform: isEnglish ? "uppercase" : "none",
+                        textTransform: "uppercase",
                         display: "block",
                       }}
                     >

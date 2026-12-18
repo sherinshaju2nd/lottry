@@ -8,10 +8,8 @@ import { getCachedDrawsForDate, getCachedRecentDraws } from "@/lib/drawCache";
 import { formatDrawDateDotted, getTodayIST } from "@/lib/drawIndexing";
 import { PRIZE_TIERS, type PrizeTierKey } from "@/lib/drawTickets";
 import { TicketStub } from "@/components/TicketStub";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
-import { formatIsoDate, formatWeekday, intlLocale } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
+import { SITE_URL, type Locale } from "@/lib/i18n/config";
+import { formatIsoDate, formatWeekday } from "@/lib/i18n/format";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT, resolveLocale, localizeAmount } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -46,14 +44,14 @@ const formatAmount = (amount: string): string => {
   return clean.startsWith("₹") ? clean : `₹${clean}`;
 };
 
-/** Lottery name in the page language (English keeps the stored draw name). */
+/** Lottery name (English keeps the stored draw name). */
 const lotteryNameOf = (locale: Locale, { lottery_code, draw_name }: StructuredDrawResult): string =>
-  locale === DEFAULT_LOCALE ? draw_name : getLotteryName(locale, lottery_code, draw_name);
+  draw_name;
 
 const drawLabelOf = (locale: Locale, draw: StructuredDrawResult): string =>
   `${lotteryNameOf(locale, draw)} ${draw.draw_code}`;
 
-/** "Saturday, 12 December 2026" in the page language. */
+/** "Saturday, 12 December 2026". */
 const longDateOf = (locale: Locale, isoDate: string): string =>
   `${formatWeekday(locale, isoDate)}, ${formatIsoDate(locale, isoDate)}`;
 
@@ -106,28 +104,14 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
       })
     : t("metaDescriptionNoDraw", { date: dotted });
 
-  if (locale === DEFAULT_LOCALE) {
-    // English keeps the metadata it had before the language versions (plus hreflang).
-    const url = localizedUrl(locale, PAGE_PATH);
-    return withLanguageAlternates(
-      {
+  const url = localizedUrl(locale, PAGE_PATH);
+    return {
         title: { absolute: title },
         description,
         alternates: { canonical: url },
         openGraph: { title, description, url, siteName: "Kerala Lottery Result Today", type: "article", locale: "en_IN" },
         twitter: { card: "summary_large_image", title, description },
-      },
-      PAGE_PATH,
-    );
-  }
-
-  return buildPageMetadata({
-    locale,
-    path: PAGE_PATH,
-    title: { absolute: title },
-    description,
-    openGraph: { type: "article" },
-  });
+      };
 }
 
 const isKnownPlace = (value?: string | null): value is string =>
@@ -197,13 +181,9 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
   const earlier = recent.filter(({ draw_date }) => draw_date < shown).slice(0, 7);
   const pageUrl = localizedUrl(locale, PAGE_PATH);
   const mainJackpot = main ? localizeAmount(locale, resolveLotteryDisplayMeta(main.lottery_code).jackpot) : "";
-  const isEnglish = locale === DEFAULT_LOCALE;
   const drawLabels = draws.map((draw) => drawLabelOf(locale, draw));
-  const drawList = isEnglish
-    ? drawLabels.join(" and ")
-    : new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(drawLabels);
-  // English JSON-LD stays as it was before the language versions (no inLanguage / @id).
-  const organizationId = isEnglish ? {} : { "@id": `${SITE_URL}/#organization` };
+  const drawList = drawLabels.join(" and ");
+  const organizationId = {};
 
   const jsonLd = [
     {
@@ -220,7 +200,7 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: `${t("pageName")} ${dotted}: ${drawLabelOf(locale, main)}`,
-            ...(isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
+            ...({}),
             datePublished: main.created_at ?? `${shown}T15:00:00+05:30`,
             dateModified: main.created_at ?? `${shown}T16:00:00+05:30`,
             mainEntityOfPage: pageUrl,

@@ -1,9 +1,9 @@
 /**
  * Locale-aware paths and URLs. Dependency-free (proxy, server and client).
  */
-import { DEFAULT_LOCALE, LOCALES, SITE_URL, isLocale, type Locale } from "./config";
+import { DEFAULT_LOCALE, SITE_URL, isLocale, type Locale } from "./config";
 
-/** Splits "/ml/karunya" into { locale: "ml", path: "/karunya" }; unprefixed paths are English. */
+/** Splits "/en/karunya" into { locale: "en", path: "/karunya" }; unprefixed paths are English. */
 export const splitLocale = (pathname: string): { locale: Locale; path: string } => {
   const [, first = "", ...rest] = pathname.split("/");
   // "/en/..." only exists internally (the proxy rewrites English URLs to it while rendering).
@@ -13,7 +13,7 @@ export const splitLocale = (pathname: string): { locale: Locale; path: string } 
   return { locale: DEFAULT_LOCALE, path: pathname || "/" };
 };
 
-/** Path without its locale prefix ("/ml/faq" → "/faq", "/ml" → "/"). */
+/** Path without the internal /en prefix ("/en/faq" → "/faq"). */
 export const stripLocale = (pathname: string): string => splitLocale(pathname).path;
 
 const isInternalPath = (href: string): boolean => href.startsWith("/") && !href.startsWith("//");
@@ -26,7 +26,7 @@ const isUnlocalizedPath = (path: string): boolean =>
   /\/[^/?#]+\.[a-z0-9]+(?:[?#]|$)/i.test(path);
 
 /**
- * Adds the locale prefix to an internal path ("/karunya" → "/ml/karunya", "/" → "/ml").
+ * Internal path for a locale. English (the only locale) has no prefix, so paths are unchanged.
  * English paths, external URLs, anchors, admin/API routes and files are returned unchanged.
  */
 export const localizePath = (locale: Locale, href: string): string => {
@@ -37,14 +37,9 @@ export const localizePath = (locale: Locale, href: string): string => {
   return `/${locale}${path}`;
 };
 
-/** Absolute URL of a path in a locale (canonical, hreflang, sitemap, JSON-LD). */
+/** Absolute URL of a path in a locale (canonical, sitemap, JSON-LD). */
 export const localizedUrl = (locale: Locale, path: string): string => {
   const localized = localizePath(locale, path);
   return localized === "/" ? SITE_URL : `${SITE_URL}${localized}`;
 };
 
-/** hreflang map for a path: every language plus x-default (English). */
-export const buildLanguageAlternates = (path: string): Record<string, string> => ({
-  ...Object.fromEntries(LOCALES.map((locale) => [locale, localizedUrl(locale, path)])),
-  "x-default": localizedUrl(DEFAULT_LOCALE, path),
-});

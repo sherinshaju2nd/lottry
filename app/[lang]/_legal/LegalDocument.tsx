@@ -1,6 +1,6 @@
 /**
  * Shared layout for the legal pages (/privacy-policy, /terms-conditions, /disclaimer).
- * Server component: the per-language copy modules (`*.copy.ts` next to each page) are only
+ * Server component: the copy modules (`*.copy.ts` next to each page) are only
  * imported by the pages and this file, so the long texts never reach the browser.
  * The `_legal` folder is private (not a route).
  */
@@ -12,8 +12,7 @@ import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Link from "@/components/i18n/LocaleLink";
 import { renderRich } from "@/components/i18n/RichText";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
-import { formatIsoDate } from "@/lib/i18n/format";
+import { SITE_URL, type Locale } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT } from "@/lib/i18n/server";
 import { CONTACT_EMAIL, FOUNDER } from "@/lib/siteAuthor";
@@ -66,7 +65,7 @@ interface LegacyLegalMetadataInput {
   socialDescription?: string;
 }
 
-/** English metadata of a legal page exactly as before the language work (hreflang is added by the page). */
+/** Page metadata. */
 export const legacyLegalMetadata = ({
   path,
   title,
@@ -118,13 +117,11 @@ const RICH_VALUES: Record<string, ReactNode> = {
   ),
 };
 
-/** English keeps its "November 14, 2026" style; other languages use their own month names. */
+/** "November 14, 2026" style. */
 const formatUpdated = (locale: Locale, isoDate: string): string =>
-  locale === DEFAULT_LOCALE
-    ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(
+  new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(
         new Date(`${isoDate}T12:00:00+05:30`),
-      )
-    : formatIsoDate(locale, isoDate);
+      );
 
 interface LegalDocumentProps {
   locale: Locale;
@@ -175,8 +172,7 @@ export const LegalDocument = ({ locale, path, title, updated, copy, tags = {}, b
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    // English JSON-LD stays as it was before the language work (no inLanguage).
-    ...(locale === DEFAULT_LOCALE ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
+    ...({}),
     itemListElement: [
       { "@type": "ListItem", position: 1, name: tCommon("home"), item: localizedUrl(locale, "/") },
       { "@type": "ListItem", position: 2, name: title, item: localizedUrl(locale, path) },
@@ -205,24 +201,6 @@ export const LegalDocument = ({ locale, path, title, updated, copy, tags = {}, b
         <Typography variant="body2" sx={{ color: "#6B7280", mb: 4, fontWeight: 500 }}>
           {t("lastUpdated", { date: formatUpdated(locale, updated) })}
         </Typography>
-
-        {locale !== DEFAULT_LOCALE && (
-          <Typography
-            role="note"
-            variant="body2"
-            sx={{ mb: 3, p: 1.5, borderRadius: "12px", bgcolor: "#F3F4F6", color: "#374151", lineHeight: 1.6 }}
-          >
-            {renderRich(t("englishPrevails"), {
-              tags: {
-                en: (children) => (
-                  <a href={path} hrefLang="en" lang="en" style={linkStyle}>
-                    {children}
-                  </a>
-                ),
-              },
-            })}
-          </Typography>
-        )}
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 3 }}>{intro.map(renderBlock)}</Box>
 

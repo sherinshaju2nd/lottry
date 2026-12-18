@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import ArticleDetailClient from "@/components/articles/ArticleDetailClient";
-import { toEnglishOnlyCopy } from "@/lib/i18n/metadata";
 import { getMessages, resolveLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 import { founderPersonSchema, isFounderAuthor } from "@/lib/siteAuthor";
@@ -11,7 +10,6 @@ import {
   fetchArticleBySlug,
   fetchArticlesForSitemap,
   fetchRelatedArticles,
-  getArticlePath,
   getArticleUrl,
   getCategoryMeta,
   toAbsoluteUrl,
@@ -36,10 +34,9 @@ export async function generateStaticParams() {
   return articles.slice(0, 50).map(({ slug }) => ({ slug }));
 }
 
-/** News articles are English only: language copies are noindex and canonical to English. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { lang, slug } = await params;
-  return toEnglishOnlyCopy(lang, getArticlePath(slug), await buildArticleMetadata(slug));
+  const { slug } = await params;
+  return buildArticleMetadata(slug);
 }
 
 const buildArticleMetadata = async (slug: string): Promise<Metadata> => {
@@ -142,7 +139,7 @@ export default async function ArticlePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(articleSchema)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbSchema)} />
       {faqSchema && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqSchema)} />}
-      {/* Shell labels in the page language; the article body stays English. */}
+      {/* Shell labels; the article body stays English. */}
       <I18nProvider messages={getMessages(await resolveLocale(params), ["blog"])}>
         <ArticleDetailClient article={article} related={related} />
       </I18nProvider>

@@ -9,7 +9,6 @@ import Link from "@/components/i18n/LocaleLink";
 import { useLocale, useLocalizePath, useLocalizedRouter, useT } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { formatIsoDate } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { PrizeTierKey } from "@/lib/drawTickets";
 import { PRIZE_TIER_MESSAGE_KEY, getPrizeTierMessageKey } from "@/lib/liveStatus";
@@ -129,9 +128,9 @@ const useDrawText = () => {
       amount: (text?: string | null) => localizeAmount(locale, text, words),
       time: (raw: string, isoDate: string) => localizeClockTime(locale, raw, isoDate),
       tierLabel: (tier: PrizeTier) => tc(PRIZE_TIER_MESSAGE_KEY[tier]),
-      /** English keeps the catalog / database name; other languages use the translated name. */
+      /** The catalog / database name. */
       lotteryName: (code: string | null | undefined, fallback: string) =>
-        locale === DEFAULT_LOCALE ? fallback : getLotteryName(locale, code, fallback),
+        fallback,
       day: (day?: string | null) => localizeDay(locale, day, tc("bumper")),
       logoAlt: (name: string, day?: string | null) =>
         t("logoAlt", { name, day: localizeDay(locale, day, tc("bumper")) }),
@@ -234,7 +233,7 @@ interface DedicatedLotteryDateClientProps {
   recentOtherDraws: StructuredDrawResult[];
   serverTodayDate?: string;
   initialLotteryMeta?: LotteryDbMeta | null;
-  /** Related guides box in the page language, built on the server (lib/i18n/blog getRelatedGuidesProps). */
+  /** Related guides box, built on the server (lib/i18n/blog getRelatedGuidesProps). */
   relatedGuides?: RelatedGuidesText;
 }
 
@@ -567,7 +566,7 @@ function UpcomingBumperCountdownSection({
                   fontWeight: 800,
                   mb: 1,
                   textTransform: "uppercase",
-                  letterSpacing: text.locale === DEFAULT_LOCALE ? "0.5px" : 0,
+                  letterSpacing: "0.5px",
                 }}
               >
                 ⏳ {t("countdownCaption")}
@@ -1335,7 +1334,7 @@ export default function DedicatedLotteryDateClient({
   // Only tiers with numbers are shown; in-list ads are placed by position among these.
   const visiblePrizeTiers = prizeTiers.filter(({ key }) => (drawResult?.prizes?.[key]?.length ?? 0) > 0);
 
-  // Names in the page language (English keeps the database draw name as before).
+  // Names (English keeps the database draw name as before).
   const name = text.lotteryName(lotteryCode, lotteryInfo.name);
   const drawName = text.lotteryName(drawResult?.lottery_code ?? lotteryCode, drawResult?.draw_name || lotteryInfo.name);
   const alt = altLotteryName(text.locale, lotteryInfo.name, lotteryInfo.nameMl);

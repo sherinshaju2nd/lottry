@@ -14,7 +14,7 @@ const TAX_RATE = 0.3;
 /** Illustrative prize amounts for the 30% table (in rupees). */
 const EXAMPLE_PRIZES = [100_000, 500_000, 1_000_000, 5_000_000];
 
-/** "₹1,00,000" with Indian grouping and Western digits in every language. */
+/** "₹1,00,000" with Indian grouping and Western digits. */
 const formatInr = (locale: Locale, amount: number): string => `₹${formatNumber(locale, amount)}`;
 
 const getTaxRows = (locale: Locale) =>

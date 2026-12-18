@@ -5,7 +5,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import type { BlogRecentDraw } from "@/data/blogs";
 import { getBlogPath } from "@/data/blogs";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { type Locale } from "@/lib/i18n/config";
 import { renderRich } from "@/components/i18n/RichText";
 import RecentDrawsAnalysis from "./RecentDrawsAnalysis";
 import { BANK_SURRENDER_COPY } from "./copy/BankSurrender.copy";
@@ -20,8 +20,8 @@ const TAGS = {
 };
 const rich = (text: string) => renderRich(text, { tags: TAGS });
 
-/** Bank names run longer in Indic scripts (single long words), so give them a wider cell. */
-const bankCellSize = (locale: Locale) => (locale === DEFAULT_LOCALE ? { xs: 6, sm: 3 } : { xs: 12, sm: 6 });
+/** Wider cell for bank names. */
+const bankCellSize = (locale: Locale) => ({ xs: 6, sm: 3 });
 
 const BankSurrenderGuideContent = ({ recentDraws, locale }: { recentDraws: BlogRecentDraw[]; locale: Locale }) => {
   const c = BANK_SURRENDER_COPY[locale];

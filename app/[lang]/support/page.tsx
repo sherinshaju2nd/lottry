@@ -1,15 +1,14 @@
 import React from "react";
 import type { Metadata } from "next";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL } from "@/lib/i18n/config";
+import { SITE_URL } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
-import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
+import { getMessages, resolveLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 import SupportClient, { BUY_ME_A_COFFEE_URL } from "./SupportClient";
 
 const PATH = "/support";
 
-/** Search keywords (brand and product names, kept in English for every language). */
+/** Search keywords (brand and product names). */
 const SUPPORT_KEYWORDS = [
   "Support Kerala Lottery",
   "Buy Me a Coffee Sherin80",
@@ -19,7 +18,7 @@ const SUPPORT_KEYWORDS = [
   "Donate Kerala Lottery Results",
 ];
 
-/** English metadata exactly as before the language work (only hreflang is added). */
+/** Page metadata. */
 const EN_METADATA: Metadata = {
   title: "Support Kerala Lottery Development | Buy Me a Coffee",
   description:
@@ -47,35 +46,20 @@ const EN_METADATA: Metadata = {
   },
 };
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/support">): Promise<Metadata> {
-  const locale = await resolveLocale(params);
-  if (locale === DEFAULT_LOCALE) return withLanguageAlternates(EN_METADATA, PATH);
-  const t = getT(locale, "support");
-  return buildPageMetadata({
-    locale,
-    path: PATH,
-    title: t("metaTitle"),
-    description: t("metaDescription"),
-    keywords: SUPPORT_KEYWORDS,
-    robots: { index: false, follow: true },
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return EN_METADATA;
 }
 
 export default async function SupportPage({ params }: PageProps<"/[lang]/support">) {
   const locale = await resolveLocale(params);
-  const t = getT(locale, "support");
-  const isEnglish = locale === DEFAULT_LOCALE;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "DonateAction",
-    name: isEnglish ? "Support Kerala Lottery Results Development" : t("supportDevelopment"),
-    description: isEnglish
-      ? "Financial support to maintain live draw servers, AI OCR models, and ad-free utility services."
-      : t("jsonLdDescription"),
+    name: "Support Kerala Lottery Results Development",
+    description: "Financial support to maintain live draw servers, AI OCR models, and ad-free utility services.",
     url: localizedUrl(locale, PATH),
-    // English JSON-LD stays as it was before the language work (no inLanguage).
-    ...(isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 }),
+    ...({}),
     recipient: {
       "@type": "Person",
       name: "Sherin",

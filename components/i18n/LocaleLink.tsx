@@ -7,9 +7,7 @@ import { useLocalizePath } from "@/lib/i18n/client";
 type LinkProps = ComponentProps<typeof NextLink>;
 
 /**
- * Drop-in replacement for next/link that keeps the visitor in their language:
- * href="/karunya" renders /ml/karunya on Malayalam pages. External URLs, anchors, admin/API
- * routes and files are left alone. Links to another language (the switcher) use next/link.
+ * Drop-in next/link. English has no prefix, so hrefs are passed through unchanged.
  */
 const LocaleLink = forwardRef<HTMLAnchorElement, LinkProps>(({ href, ...props }, ref) => {
   const lp = useLocalizePath();

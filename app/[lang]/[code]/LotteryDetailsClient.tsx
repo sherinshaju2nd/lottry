@@ -7,7 +7,6 @@ import RelatedBlogGuides, { type RelatedGuidesText } from "@/components/blog/Rel
 import { useLocale, useLocalizedRouter, useT } from "@/lib/i18n/client";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { formatIsoDate } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { localizeDrawDay } from "./lotteryLocale";
 import { localizeAmountUnits } from "@/lib/i18n/format";
 import Container from "@mui/material/Container";
@@ -68,7 +67,7 @@ import { formatPrizeAmount } from "@/lib/drawInsights";
 import type { LotteryEditorialContent } from "@/lib/lotteryEditorialData";
 import type { PastBumperDraw } from "@/lib/bumperHistory";
 
-/** Chips whose label is translated: let long Indic text wrap instead of being cut with "…". */
+/** Chips whose label is translated: let long text wrap instead of being cut with "…". */
 const WRAP_CHIP_SX = {
   height: "auto",
   minHeight: 20,
@@ -90,7 +89,7 @@ const PAGINATION_WRAP_SX = {
 
 /** Draw names come from the database in English; English pages keep them exactly as stored. */
 const localDrawName = (locale: Locale, draw: StructuredDrawResult): string =>
-  locale === DEFAULT_LOCALE ? draw.draw_name : getLotteryName(locale, draw.draw_code, draw.draw_name);
+  draw.draw_name;
 
 /** Puts a React node where a message has "{token}" ("Showing {count} results"). */
 const fillNode = (template: string, token: string, node: ReactNode): ReactNode => {
@@ -125,12 +124,12 @@ interface LotteryDetailsClientProps {
   /** When the server read initialDraws (ISO) — later fetches only replace them if newer. */
   initialGeneratedAt?: string;
   initialLotteryMeta: LotteryRecord | null;
-  /** Editorial copy in the page's language, built on the server (lib/i18n/editorial.ts). */
+  /** Editorial copy, built on the server (lib/i18n/editorial.ts). */
   editorial: LotteryEditorialContent;
   /** editorial.h1Pattern once translated; otherwise the "h1Fallback" message is used. */
   h1Pattern?: string;
   latestFormattedDate?: string;
-  /** Related guides box in the page language, built on the server (lib/i18n/blog getRelatedGuidesProps). */
+  /** Related guides box, built on the server (lib/i18n/blog getRelatedGuidesProps). */
   relatedGuides?: RelatedGuidesText;
   /** Expected BR number of an announced, not-yet-drawn bumper ("BR-113"). */
   upcomingDrawCode?: string;
@@ -158,9 +157,8 @@ export default function LotteryDetailsClient({
   const tc = useT("common");
   const amountWords = { crore: tc("crore"), lakh: tc("lakh") };
   const amount = (text: string | null | undefined) => localizeAmountUnits(locale, text, amountWords);
-  // English pages show the catalogue names exactly as before the language work.
   const lotteryName = (code: string, englishName: string) =>
-    locale === DEFAULT_LOCALE ? englishName : getLotteryName(locale, code, englishName);
+    englishName;
   const drawName = (draw: StructuredDrawResult) => localDrawName(locale, draw);
   const drawDay = (day: string) => localizeDrawDay(locale, day, t("bumperDay"));
   const logoAlt = (code: string, englishName: string, day: string) =>
@@ -427,7 +425,7 @@ export default function LotteryDetailsClient({
             >
               {name}
               {/* The Malayalam name only adds something next to a name in another language. */}
-              {locale === "en" && lotteryInfo.nameMl && <span lang="ml">{` (${lotteryInfo.nameMl})`}</span>}{" "}
+              {lotteryInfo.nameMl && <span lang="ml">{` (${lotteryInfo.nameMl})`}</span>}{" "}
               {t("resultTodaySuffix")}
             </Typography>
           </Breadcrumbs>
@@ -863,7 +861,7 @@ export default function LotteryDetailsClient({
                       />
                       {(() => {
                         // English weekly pages keep their original label: the lottery's jackpot.
-                        if (locale === DEFAULT_LOCALE && !lotteryInfo.is_bumper) return `${tc("prize1st")} (${jackpotAmount})`;
+                        if (!lotteryInfo.is_bumper) return `${tc("prize1st")} (${jackpotAmount})`;
                         // The draw's own amount: an old bumper draw (e.g. BR-107, ₹20 crore) must not
                         // show this year's jackpot. Weekly draws all share one jackpot, so fall back there.
                         const firstPrize =
@@ -1607,8 +1605,7 @@ export default function LotteryDetailsClient({
                     lineHeight: 1.8,
                   }}
                 >
-                  {/* Translated bumper pages keep their own first line (key dates); English keeps the original intro. */}
-                  {idx === 0 && (locale === DEFAULT_LOCALE || !lotteryInfo.is_bumper) ? (
+                  {idx === 0 ? (
                     fillNode(
                       t("stateResultsParagraph"),
                       "link",

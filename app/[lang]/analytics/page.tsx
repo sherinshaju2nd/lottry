@@ -139,7 +139,7 @@ const WRAP_CHIP_SX = {
   "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere", lineHeight: 1.35, py: 0.4 },
 } as const;
 
-/** Tab and range buttons: allow two lines for long Indic labels. */
+/** Tab and range buttons: allow two lines for long labels. */
 const WRAP_BUTTON_SX = { whiteSpace: "normal", lineHeight: 1.25, textAlign: "center" } as const;
 
 type CopyState = "idle" | "copied" | "failed";
@@ -151,7 +151,6 @@ export default function AnalyticsPage() {
   const t = useT("analytics");
   const tc = useT("common");
   const tChart = useT("chart");
-  const isEn = locale === "en";
   const fmt = useCallback((value: number) => formatNumber(locale, value), [locale]);
 
   const [draws, setDraws] = useState<StructuredDrawResult[]>([]);
@@ -421,9 +420,9 @@ export default function AnalyticsPage() {
                     bgcolor: "rgba(16, 185, 129, 0.15)",
                     color: "#34D399",
                     fontWeight: 800,
-                    fontSize: isEn ? "0.7rem" : "0.75rem",
+                    fontSize: "0.7rem",
                     textTransform: "uppercase",
-                    letterSpacing: isEn ? "0.05em" : 0,
+                    letterSpacing: "0.05em",
                     border: "1px solid rgba(52, 211, 153, 0.3)",
                   }}
                 />
@@ -444,9 +443,9 @@ export default function AnalyticsPage() {
                 variant="h1"
                 sx={{
                   fontWeight: 900,
-                  fontSize: { xs: isEn ? "1.85rem" : "1.65rem", sm: "2.3rem", md: "2.6rem" },
-                  lineHeight: isEn ? 1.15 : 1.3,
-                  letterSpacing: isEn ? "-0.02em" : "0em",
+                  fontSize: { xs: "1.85rem", sm: "2.3rem", md: "2.6rem" },
+                  lineHeight: 1.15,
+                  letterSpacing: "-0.02em",
                   color: "#FFFFFF",
                   mb: 1,
                   wordBreak: "break-word",
@@ -459,9 +458,9 @@ export default function AnalyticsPage() {
                 variant="body1"
                 sx={{
                   color: "#94A3B8",
-                  fontSize: { xs: isEn ? "0.925rem" : "0.85rem", md: "1rem" },
+                  fontSize: { xs: "0.925rem", md: "1rem" },
                   maxWidth: 720,
-                  lineHeight: isEn ? 1.5 : 1.6,
+                  lineHeight: 1.5,
                 }}
               >
                 {t("intro", { count: drawsCountText })}
@@ -653,7 +652,7 @@ export default function AnalyticsPage() {
           <Box sx={{ mb: 3 }}>
             <AnalyticsAiQuickAsk
               key={`${horizon}-${filteredDraws.length}`}
-              // English context for the AI only (never shown); answers follow the page language.
+              // English context for the AI only (never shown); answers are in English.
               horizonLabel={horizon === "all" ? "all loaded draws" : `last ${horizon} draws`}
               drawsCount={filteredDraws.length}
               numberStats={numberStats}
@@ -915,7 +914,7 @@ export default function AnalyticsPage() {
                 <Box sx={{ mt: 3, pt: 2, borderTop: "1px solid #F1F5F9" }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
                     <FlashOnIcon sx={{ fontSize: 16, color: "#F59E0B", flexShrink: 0 }} />
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: isEn ? "0.04em" : 0 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                       {t("quickPicks")}
                     </Typography>
                   </Box>
@@ -963,7 +962,7 @@ export default function AnalyticsPage() {
                       <Box sx={{ minWidth: 0 }}>
                         <Typography
                           variant="caption"
-                          sx={{ color: "#2563EB", fontWeight: 800, textTransform: "uppercase", letterSpacing: isEn ? "0.05em" : 0 }}
+                          sx={{ color: "#2563EB", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em" }}
                         >
                           {t("comboResult", { digits: searchResult.query.length })}
                         </Typography>

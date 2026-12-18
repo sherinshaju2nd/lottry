@@ -53,7 +53,7 @@ export interface PostDetailLayoutProps {
   /** Already translated category name. */
   categoryLabel: string;
   readMinutes: number;
-  /** Already-formatted publish date in the page language, e.g. "5 Nov 2026". */
+  /** Already-formatted publish date, e.g. "5 Nov 2026". */
   publishedLabel: string;
   publishedIso?: string;
   author: { name: string; role: string; avatar?: string };

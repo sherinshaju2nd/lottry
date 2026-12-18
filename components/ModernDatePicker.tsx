@@ -115,7 +115,7 @@ export default function ModernDatePicker({
     year: "numeric",
   });
   // Short weekday names fit 36 px cells in English; other scripts use the narrow form.
-  const weekdayStyle = locale === "en" ? "short" : "narrow";
+  const weekdayStyle = "short";
   const weekdayNames = WEEK_DATES.map((iso) => formatIsoDate(locale, iso, { weekday: weekdayStyle }));
 
   return (

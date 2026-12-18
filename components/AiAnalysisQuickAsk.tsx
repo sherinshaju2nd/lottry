@@ -19,7 +19,7 @@ const hotList = (a: LotteryAiPatternAnalysis) => a.hot_digits?.overall ?? [];
 const bold = (value: string | number | undefined) => `**${value ?? "-"}**`;
 
 /** Default questions; instant ones answer from the report, the rest go to Gemini (English prompts). */
-const buildQueries = (a: LotteryAiPatternAnalysis, t: AiT, isEnglish: boolean): QuickAskQuery[] => [
+const buildQueries = (a: LotteryAiPatternAnalysis, t: AiT): QuickAskQuery[] => [
   {
     id: "hot",
     emoji: "🔥",
@@ -107,8 +107,8 @@ const buildQueries = (a: LotteryAiPatternAnalysis, t: AiT, isEnglish: boolean): 
     emoji: "🗣️",
     label: t("qTranslate"),
     // English pages offer Malayalam; every other language offers English.
-    prompt: `Explain the key findings of this report in simple ${isEnglish ? "Malayalam" : "English"}.`,
-    answerIn: isEnglish ? "Malayalam" : "English",
+    prompt: `Explain the key findings of this report in simple ${"Malayalam"}.`,
+    answerIn: "Malayalam",
   },
 ];
 
@@ -142,9 +142,8 @@ const buildAnalysisContext = (a: LotteryAiPatternAnalysis): string =>
 /** Default questions + section navigator for the AI pattern report (AiLotteryPatternPredictor). */
 export default function AiAnalysisQuickAsk({ analysis }: Props) {
   const t = useT("ai");
-  const isEnglish = useLocale() === "en";
   const context = useMemo(() => buildAnalysisContext(analysis), [analysis]);
-  const queries = useMemo(() => buildQueries(analysis, t, isEnglish), [analysis, t, isEnglish]);
+  const queries = useMemo(() => buildQueries(analysis, t), [analysis, t]);
   const sections = useMemo(() => buildSections(t), [t]);
 
   return (

@@ -11,13 +11,12 @@ import HideOnAdmin from "@/components/HideOnAdmin";
 import AdSenseScript from "@/components/AdSenseScript";
 import { ADSENSE_CLIENT } from "@/lib/adsConfig";
 import LazyGlobalWidgets from "@/components/LazyGlobalWidgets";
-import LanguageSuggestion from "@/components/i18n/LanguageSuggestion";
 import { GA_MEASUREMENT_ID, getConsentDefaultsScript, getGtagInitScript } from "@/lib/analytics";
 import { notFound } from "next/navigation";
-import { LOCALES, LOCALE_META, SITE_URL, isLocale, type Locale } from "@/lib/i18n/config";
+import { LOCALES, LOCALE_META, isLocale, type Locale } from "@/lib/i18n/config";
 import { getFontClassName } from "@/lib/i18n/fonts";
 import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
-import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
+import { getMessages, resolveLocale } from "@/lib/i18n/server";
 import { GLOBAL_NAMESPACES } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/client";
 import "../globals.css";
@@ -34,93 +33,13 @@ export const viewport: Viewport = {
 };
 
 /**
- * Site-wide defaults in the page's language. Every page sets its own title, description,
- * canonical and hreflang (lib/i18n/metadata.ts buildPageMetadata); there is deliberately no
+ * Site-wide defaults. Every page sets its own title, description,
+ * and canonical (lib/i18n/metadata.ts buildPageMetadata); there is deliberately no
  * default canonical here, so a page can never inherit the homepage's.
  */
-export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
-  const locale = await resolveLocale(params);
-  // English keeps its site-wide defaults exactly as before the language work.
-  if (locale === "en") return getLegacyEnglishRootMetadata();
-  const t = getT(locale, "seo");
-  const { ogLocale } = LOCALE_META[locale];
-
-  return {
-    metadataBase: new URL(SITE_URL),
-    title: {
-      default: t("siteTitle"),
-      template: `%s | ${t("titleSuffix")}`,
-    },
-    description: t("siteDescription"),
-    authors: [{ name: "Kerala Lottery Results Team" }],
-    creator: "Kerala Lottery Results",
-    publisher: "Kerala Lottery Results",
-    applicationName: t("siteName"),
-    appleWebApp: {
-      capable: true,
-      statusBarStyle: "default",
-      title: "Kerala Lottery",
-    },
-    formatDetection: {
-      telephone: false,
-    },
-    manifest: "/manifest.webmanifest",
-    icons: {
-      icon: [
-        { url: "/icon-48x48.png", sizes: "48x48", type: "image/png" },
-        { url: "/icon-128x128.png", sizes: "128x128", type: "image/png" },
-        { url: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
-        { url: "/icon-256x256.png", sizes: "256x256", type: "image/png" },
-        { url: "/icon-512x512.png", sizes: "512x512", type: "image/png" },
-        { url: "/favicon.ico", sizes: "any" },
-        { url: "/icon-16x16.png", sizes: "16x16", type: "image/png" },
-        { url: "/icon-32x32.png", sizes: "32x32", type: "image/png" },
-      ],
-      shortcut: "/favicon.ico",
-      apple: [
-        {
-          url: "/apple-touch-icon-180x180.png",
-          sizes: "180x180",
-          type: "image/png",
-        },
-      ],
-    },
-    openGraph: {
-      siteName: t("siteName"),
-      images: [
-        {
-          url: `${SITE_URL}/og-image.png`,
-          width: 1024,
-          height: 1024,
-          alt: t("siteName"),
-        },
-      ],
-      locale: ogLocale,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      images: [`${SITE_URL}/og-image.png`],
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-video-preview": -1,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
-    verification: {
-      google: "1XeVOR9aNk4f21LP_pNIRfrJHxYaPUuOzeV7HyPAAgw",
-    },
-    // No itunes/apple-itunes-app meta until a real App Store ID exists (placeholder IDs look deceptive).
-    other: {
-      "google-play-app": "app-id=com.keralalotteryresultstoday.app",
-    },
-  };
+export async function generateMetadata(): Promise<Metadata> {
+  // Site-wide defaults.
+  return getLegacyEnglishRootMetadata();
 }
 
 export const generateStaticParams = (): { lang: Locale }[] => LOCALES.map((lang) => ({ lang }));
@@ -136,7 +55,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const messages = getMessages(locale, GLOBAL_NAMESPACES);
 
   return (
-    <html lang={LOCALE_META[locale].hreflang} className={getFontClassName(locale)} suppressHydrationWarning>
+    <html lang={LOCALE_META[locale].hreflang} className={getFontClassName()} suppressHydrationWarning>
       <head>
         {/* Consent Mode v2 defaults: a plain inline script so it runs during parsing, before
             AdSense, GTM and gtag.js (all next/script) can set any cookie. */}
@@ -147,7 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <AdSenseScript />
         <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
 
-        {/* Search Console verification comes from metadata.verification (every language) and the
+        {/* Search Console verification comes from metadata.verification and the
             HTML file public/googlebdc0ae26b48716d4.html; no hand-written duplicates here. */}
 
         {/* Apple & Mobile PWA Meta Tags */}
@@ -238,9 +157,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               minHeight: "100vh",
             }}
           >
-            <HideOnAdmin>
-              <LanguageSuggestion />
-            </HideOnAdmin>
             <Navbar />
             <main style={{ flex: 1 }}>{children}</main>
 

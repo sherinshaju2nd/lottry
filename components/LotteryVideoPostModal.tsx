@@ -42,7 +42,7 @@ interface LotteryVideoPostModalProps {
   siteUrl?: string;
 }
 
-/** Vertical 9:16 (Reels / Shorts). The video and the YouTube copy stay English + Malayalam; the UI is translated. */
+/** Vertical 9:16 (Reels / Shorts). The video and the YouTube copy stay English + Malayalam */
 const FORMAT: LotteryVideoFormat = "vertical";
 const YOUTUBE_UPLOAD_URL = "https://studio.youtube.com/channel/UC/videos/upload?d=ud";
 
@@ -84,8 +84,7 @@ export default function LotteryVideoPostModal({
     if (isGenerating) return;
     setIsGenerating(true);
     setProgress(0);
-    // The generator reports English progress text; other languages show a translated generic line.
-    setStatusText(locale === "en" ? t("videoPreparing") : "");
+    setStatusText(t("videoPreparing"));
 
     if (videoUrl) {
       URL.revokeObjectURL(videoUrl);
@@ -101,7 +100,7 @@ export default function LotteryVideoPostModal({
         siteUrl: siteUrl || (typeof window !== "undefined" ? window.location.origin : undefined),
         onProgress: (p, text) => {
           setProgress(p);
-          if (locale === "en") setStatusText(text);
+          setStatusText(text);
         },
       });
 

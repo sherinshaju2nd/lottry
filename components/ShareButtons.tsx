@@ -35,7 +35,7 @@ interface ShareButtonsProps {
   title?: string;
   /** Share text. Omit it to build a localized one from drawResult, or to use a generic line. */
   text?: string;
-  /** Page to share. Paths and site URLs are moved to the page language. Defaults to the current URL. */
+  /** Page to share. Defaults to the current URL. */
   url?: string;
   pdfUrl?: string;
   variant?: "compact" | "full" | "inline";

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAllBlogs, getBlogBySlug, getBlogPath, getBlogUrl, getRelatedBlogs, resolveBlogPost } from "@/data/blogs";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
+import { getAllBlogs, getBlogBySlug, getBlogUrl, getRelatedBlogs, resolveBlogPost } from "@/data/blogs";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 import { guideToPostCard } from "@/lib/posts";
-import { DEFAULT_LOCALE, LOCALE_META, type Locale } from "@/lib/i18n/config";
+import { LOCALE_META, type Locale } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
-import { hasBlogTranslation, localizeBlogPost } from "@/lib/i18n/blog";
+import { localizeBlogPost } from "@/lib/i18n/blog";
 import { renderBlogContent } from "@/components/blog/blogContentRegistry";
 import { NOINDEX_BLOG_SLUGS } from "@/lib/sitemapBuilder";
 import BlogPostClient from "@/components/BlogPostClient";
@@ -19,9 +18,9 @@ export const revalidate = 3600;
 // Unknown slugs get a real 404 instead of a streamed notFound()
 export const dynamicParams = false;
 
-// Noindex posts: one list, shared with the sitemaps (lib/sitemapBuilder.ts), applied in every language.
+// Noindex posts: one list, shared with the sitemaps (lib/sitemapBuilder.ts), applied.
 
-/** Loads a post in the page language with its {{drawDate}} tokens filled from the database. */
+/** Loads a post with its {{drawDate}} tokens filled from the database. */
 const loadPost = async (slug: string, locale: Locale) => {
   const post = getBlogBySlug(slug);
   if (!post) return null;
@@ -58,8 +57,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const { post } = loaded;
-
-  const path = getBlogPath(post.slug);
   const robotsMeta = NOINDEX_BLOG_SLUGS.has(post.slug) ? { robots: { index: false, follow: true } } : {};
   const articleOpenGraph = {
     type: "article" as const,
@@ -73,11 +70,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
   const twitterImages = post.coverImage ? { images: [post.coverImage] } : {};
 
-  // English: the metadata exactly as before the language work, plus hreflang.
-  if (locale === DEFAULT_LOCALE) {
-    const url = getBlogUrl(post.slug);
-    return withLanguageAlternates(
-      {
+  // Page metadata.
+  const url = getBlogUrl(post.slug);
+    return {
         // The root layout's title template already appends " | Kerala Lottery".
         title: post.metaTitle,
         description: post.description,
@@ -97,24 +92,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           description: post.description,
           ...twitterImages,
         },
-      },
-      path,
-    );
-  }
-
-  // A language copy without a translation yet is noindex and canonical to the English URL.
-  return buildPageMetadata({
-    locale,
-    path,
-    translated: hasBlogTranslation(locale, post.slug),
-    // The root layout's title template already appends " | Kerala Lottery".
-    title: post.metaTitle,
-    description: post.description,
-    keywords: post.tags,
-    ...robotsMeta,
-    openGraph: articleOpenGraph,
-    twitter: twitterImages,
-  });
+      };
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -128,9 +106,7 @@ export default async function BlogPostPage({ params }: Props) {
   const { post, draw, recentDraws } = loaded;
   const aboutUrl = draw ? `https://www.keralalotteryresultstoday.in${draw.url}` : undefined;
 
-  const translated = hasBlogTranslation(locale, post.slug);
-  // JSON-LD describes the page in its language; an untranslated copy describes the English page.
-  const pageUrl = translated ? localizedUrl(locale, getBlogPath(post.slug)) : getBlogUrl(post.slug);
+  const pageUrl = getBlogUrl(post.slug);
   const tc = getT(locale, "common");
   const tn = getT(locale, "nav");
 
@@ -161,7 +137,7 @@ export default async function BlogPostPage({ params }: Props) {
       "@id": pageUrl,
     },
     keywords: post.tags.join(", "),
-    inLanguage: LOCALE_META[translated ? locale : "en"].bcp47,
+    inLanguage: LOCALE_META[locale].bcp47,
     image: `https://www.keralalotteryresultstoday.in${post.coverImage ?? "/logo-master-1024.png"}`,
     // AEO: point voice assistants / answer engines at the summary blocks
     speakable: {

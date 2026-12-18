@@ -4,7 +4,7 @@ import { renderRich } from "@/components/i18n/RichText";
 import Link from "@/components/i18n/LocaleLink";
 import TaxCalculator from "@/components/TaxCalculator";
 import { I18nProvider } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL } from "@/lib/i18n/config";
+import { LOCALE_META, SITE_URL } from "@/lib/i18n/config";
 import { buildPageMetadata } from "@/lib/i18n/metadata";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
@@ -69,7 +69,7 @@ export default async function KeralaLotteryTaxCalculatorPage({ params }: PagePro
       "@context": "https://schema.org",
       "@type": "WebApplication",
       // English keeps the JSON-LD of the original page (no @id).
-      ...(locale === DEFAULT_LOCALE ? {} : { "@id": `${pageUrl}#webapp` }),
+      ...({}),
       name: t("appName"),
       url: pageUrl,
       description: t("metaDescription"),
@@ -81,7 +81,7 @@ export default async function KeralaLotteryTaxCalculatorPage({ params }: PagePro
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
       publisher: {
         "@type": "Organization",
-        ...(locale === DEFAULT_LOCALE ? {} : { "@id": `${SITE_URL}/#organization` }),
+        ...({}),
         name: siteName,
         url: SITE_URL,
       },

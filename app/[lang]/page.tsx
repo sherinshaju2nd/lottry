@@ -7,7 +7,6 @@ import { getCachedDrawStatuses, getCachedHomeDraws } from "@/lib/drawCache";
 import { DRAW_STATUS_DISPLAY, getDrawStatusLabel, pickDrawStatus, type DrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
 import {
   buildHomeJsonLd,
-  buildHomeSeoText,
   getHomeSeoVars,
   getTodaySEOPackage,
   type TodaySEOData,
@@ -16,10 +15,8 @@ import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { PRIZE_TIER_MESSAGE_KEY, formatISTTime, getPrizeTierStatus } from "@/lib/liveStatus";
 import { TicketStub } from "@/components/TicketStub";
 import { I18nProvider } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import { type Locale } from "@/lib/i18n/config";
 import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 
 // Results syncs call revalidatePageInAllLocales("/") on demand, and /api/cron/midnight refreshes
@@ -27,18 +24,12 @@ import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 export const revalidate = 300;
 
 /** Title and description follow today's draw (LIVE before the 1st prize, OUT + ticket after). */
-export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
-  const locale = await resolveLocale(params);
+export async function generateMetadata(): Promise<Metadata> {
   // English: the old homepage had no metadata of its own and showed the root layout's (title of the
-  // day, two Open Graph images), so it keeps exactly that, plus hreflang.
-  if (locale === DEFAULT_LOCALE) {
-    const { title, ...legacy } = await getLegacyEnglishRootMetadata();
+  // day, two Open Graph images), so it keeps exactly that.
+  const { title, ...legacy } = await getLegacyEnglishRootMetadata();
     const absolute = title && typeof title === "object" && "default" in title ? title.default : String(title ?? "");
-    return withLanguageAlternates({ ...legacy, title: { absolute } }, "/");
-  }
-  const seo = await getTodaySEOPackage();
-  const { title, description, keywords } = buildHomeSeoText(locale, seo);
-  return buildPageMetadata({ locale, path: "/", title: { absolute: title }, description, keywords });
+    return { ...legacy, title: { absolute } };
 }
 
 const hasFirstPrize = (draw?: StructuredDrawResult | null): boolean => {
@@ -64,11 +55,9 @@ interface TodayDrawSummaryProps {
 const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, drawStatus }: TodayDrawSummaryProps) => {
   const t = getT(locale, "home");
   const common = getT(locale, "common");
-  const isEnglish = locale === DEFAULT_LOCALE;
   const vars = getHomeSeoVars(locale, seo);
-  // Database names stay as they are in English; other languages use the translated name.
   const drawName = ({ lottery_code, draw_name }: StructuredDrawResult): string =>
-    isEnglish ? draw_name : getLotteryName(locale, lottery_code, draw_name);
+    draw_name;
 
   const dashedDate = seo.formattedDate.replace(/\./g, "-");
   const todayUrl = seo.isPostponed ? null : getLotteryUrl(seo.drawResult?.lottery_code || seo.lotteryCode.split("-")[0], seo.isoDate);
@@ -101,7 +90,7 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
           ...vars,
           date: vars.longDate,
           // English pages name the lottery in Malayalam too; other pages add the English name.
-          altName: isEnglish ? seo.lotteryNameMl : seo.lotteryName,
+          altName: seo.lotteryNameMl,
           liveFrom,
           drawTime: vars.drawHour,
         });
@@ -125,19 +114,11 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
           <h2 id="today-draw-summary" className="text-xl font-extrabold leading-snug text-[#0B3C5D] sm:text-2xl">
             {t("summaryHeading", { ...vars, date: dashedDate })}
           </h2>
-          {isEnglish ? (
+          {(
             <p lang="ml" className="mt-1 font-semibold text-slate-600">
               ഇന്നത്തെ കേരള ലോട്ടറി ഫലം ({dashedDate}): {seo.lotteryNameMl}
               {firstTicket ? ` – ഒന്നാം സമ്മാനം ${firstTicket}` : ` – നറുക്കെടുപ്പ് ഉച്ചയ്ക്ക് ${drawHour} മണിക്ക്`}
             </p>
-          ) : (
-            !seo.isPostponed && (
-              <p className="mt-1 font-semibold text-slate-600">
-                {firstTicket
-                  ? t("summarySublineOut", { ...vars, ticket: firstTicket })
-                  : t("summarySublineLive", { ...vars, time: vars.drawHour })}
-              </p>
-            )
           )}
         </div>
 

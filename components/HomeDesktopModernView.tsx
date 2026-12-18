@@ -98,21 +98,15 @@ interface HomeDesktopModernViewProps {
   setHeroSlideIndex: (index: number) => void;
 }
 
-/** "Wednesday, 23 September 2026" in the page language. */
+/** "Wednesday, 23 September 2026". */
 const FULL_DATE: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 const SHORT_DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
 /** A known Sunday (4 Jan 2026): + 0…6 days gives the calendar's weekday headers. */
 const WEEK_START_ISO_DAY = 4;
 
-/** "3:00 PM" from the schedule data → the page language's clock ("பிற்பகல் 3:00"); English is kept as is. */
-const localizeClock = (locale: Locale, clock: string): string => {
-  const match = clock.trim().match(/^(\d{1,2}):(\d{2})\s*([AP])\.?M\.?$/i);
-  if (locale === "en" || !match) return clock;
-  const [, hourText = "0", minute = "00", meridiem = "A"] = match;
-  const hour = (Number(hourText) % 12) + (meridiem.toUpperCase() === "P" ? 12 : 0);
-  return formatIstTime(locale, new Date(`2026-01-01T${String(hour).padStart(2, "0")}:${minute}:00+05:30`)) || clock;
-};
+/** "3:00 PM" from the schedule data, kept as stored. */
+const localizeClock = (_locale: Locale, clock: string): string => clock;
 
 /** Lets MUI chips wrap long translated labels instead of cutting them with an ellipsis. */
 const WRAP_CHIP_SX = {
@@ -121,7 +115,6 @@ const WRAP_CHIP_SX = {
   "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere", py: 0.4 },
 } as const;
 
-/** Renders a translated sentence with its {placeholders} filled in bold. */
 /** Fills {placeholders} with bold values (the draw facts inside a translated sentence). */
 const renderBoldValues = (template: string, values: Record<string, string>): React.ReactNode[] =>
   renderRich(template, { values: Object.fromEntries(Object.entries(values).map(([key, value]) => [key, <strong key={key}>{value}</strong>])) });
@@ -553,9 +546,8 @@ export default function HomeDesktopModernView({
     year: "numeric",
   });
 
-  // Malayalam and Tamil short weekdays are wide; their one-letter forms fit the 7-column grid.
   const weekdayHeaders = useMemo(() => {
-    const style = locale === "ml" || locale === "ta" ? "narrow" : "short";
+    const style = "short";
     return Array.from({ length: 7 }, (_, idx) =>
       formatIsoDate(locale, `2026-01-${String(WEEK_START_ISO_DAY + idx).padStart(2, "0")}`, { weekday: style }),
     );

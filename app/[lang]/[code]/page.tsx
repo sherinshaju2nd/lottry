@@ -15,11 +15,10 @@ import { getCachedDrawHistory, getCachedLotteries, getCachedLotteryByCode } from
 import { getBumperPastDraws, getExpectedBumperDrawCode } from "@/lib/bumperHistory";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
+import { SITE_URL, type Locale } from "@/lib/i18n/config";
 import { getLocalizedLotteryEditorial } from "@/lib/i18n/editorial";
 import { formatIsoDate } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 import LotteryDetailsClient from "./LotteryDetailsClient";
@@ -97,8 +96,7 @@ const getLotteryPageData = cache(async (locale: Locale, rawCode: string) => {
     ticketPrice,
   ] as const;
   const editorial = getLocalizedLotteryEditorial(locale, ...editorialArgs);
-  // English copy, to tell translated editorial strings from not-yet-translated ones.
-  const englishEditorial = locale === DEFAULT_LOCALE ? editorial : getLocalizedLotteryEditorial(DEFAULT_LOCALE, ...editorialArgs);
+  const englishEditorial = editorial;
 
   const today = todayIst();
   const isConfirmedUpcoming = Boolean(dbMeta?.draw_date && dbMeta.draw_date >= today);
@@ -241,18 +239,8 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
     `Gorky Bhavan Thiruvananthapuram draw`,
     `Kerala lottery live draw today 3pm`,
   ];
-  const localizedKeywords = [
-    t("keywordResultToday", { name }),
-    t("keywordCodeResult", { name, code: lotteryInfo.code }),
-    `${lotteryInfo.name} Lottery Result Today`,
-    `${lotteryInfo.code} lottery result`,
-    t("keywordTicketPrice", { name }),
-    t("keywordWinningNumbers", { name }),
-    t("keywordPreviousResults", { name }),
-    t("keywordKeralaResult"),
-  ];
   const keywords =
-    seoField("keywords") ?? (locale === DEFAULT_LOCALE ? englishKeywords : localizedKeywords);
+    seoField("keywords") ?? (englishKeywords);
 
   const images = [
     {
@@ -272,11 +260,9 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
   ];
   const twitterImages = [ogImageUrl];
 
-  // English keeps the metadata object the page had before the language work; only hreflang is added.
-  if (locale === DEFAULT_LOCALE) {
-    const canonical = localizedUrl(locale, pagePath);
-    return withLanguageAlternates(
-      {
+  // Page metadata.
+  const canonical = localizedUrl(locale, pagePath);
+    return {
         title: { absolute: title }, // already contains "Kerala"; the "| Kerala Lottery" suffix pushed it past 85 chars
         description,
         keywords,
@@ -291,20 +277,7 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
           images,
         },
         twitter: { card: "summary_large_image", title, description, images: twitterImages },
-      },
-      pagePath,
-    );
-  }
-
-  return buildPageMetadata({
-    locale,
-    path: pagePath,
-    title: { absolute: title },
-    description,
-    keywords,
-    openGraph: { images },
-    twitter: { images: twitterImages },
-  });
+      };
 };
 
 const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
@@ -347,9 +320,7 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
   }
 
   const pageUrl = localizedUrl(locale, pagePath);
-  // English JSON-LD stays as it was before the language work: no @id, no inLanguage.
-  const isEnglish = locale === DEFAULT_LOCALE;
-  const inLanguage = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
+  const inLanguage = {};
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -366,7 +337,6 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
   const schemeSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    ...(!isEnglish && { "@id": `${pageUrl}#webpage` }),
     name: t("schemaName", { name, code: lotteryInfo.code }),
     description: lotteryInfo.is_bumper ? t("schemaDescriptionBumper", schemaVars) : t("schemaDescriptionWeekly", schemaVars),
     url: pageUrl,

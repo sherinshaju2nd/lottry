@@ -36,7 +36,7 @@ import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import CalculateRoundedIcon from "@mui/icons-material/CalculateRounded";
 import { streamAiChat, formatAiLatency } from "@/lib/aiChatClient";
-import { LOCALE_META, type Locale } from "@/lib/i18n/config";
+
 import { useLocale, useT } from "@/lib/i18n/client";
 import { intlLocale } from "@/lib/i18n/format";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -55,7 +55,7 @@ interface Message {
   id: string;
   role: "user" | "model";
   text: string;
-  /** Built-in assistant messages are translated at render time (follows a language switch). */
+  /** Built-in assistant messages are translated at render time (from the message files). */
   i18nKey?: MessageKey<"ai">;
   timestamp: string;
   isVoice?: boolean;
@@ -107,11 +107,13 @@ const CATEGORY_SUGGESTIONS: Suggestion[] = [
   { icon: <AccessTimeRoundedIcon />, label: "chipDrawTime", query: "chipDrawTimeQ" },
 ];
 
-/**
- * Speech languages offered in the header toggle: the page language plus English.
- * English pages keep Malayalam first (the site's main audience speaks Malayalam).
- */
-const speechLocalesFor = (locale: Locale): Locale[] => (locale === "en" ? ["ml", "en"] : [locale, "en"]);
+/** Speech recognition languages offered in the header toggle (Malayalam first: the main audience speaks it). */
+type SpeechLang = "ml" | "en";
+const SPEECH_LANGS: SpeechLang[] = ["ml", "en"];
+const SPEECH_META: Record<SpeechLang, { bcp47: string; label: string; name: string }> = {
+  ml: { bcp47: "ml-IN", label: "മലയാളം", name: "മലയാളം" },
+  en: { bcp47: "en-IN", label: "EN", name: "English" },
+};
 
 const formatTimer = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
@@ -142,13 +144,13 @@ export default function AiVoiceAssistantModal() {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  // The user's own pick in the header toggle; null = follow the page language.
-  const [chosenSpeech, setChosenSpeech] = useState<Locale | null>(null);
+  // The user's own pick in the header toggle; null = default (Malayalam).
+  const [chosenSpeech, setChosenSpeech] = useState<SpeechLang | null>(null);
   const [wasVoiceInput, setWasVoiceInput] = useState(false);
 
-  const speechLocales = speechLocalesFor(locale);
+  const speechLocales = SPEECH_LANGS;
   const speechLocale = chosenSpeech && speechLocales.includes(chosenSpeech) ? chosenSpeech : speechLocales[0];
-  const selectedLang = LOCALE_META[speechLocale].bcp47;
+  const selectedLang = SPEECH_META[speechLocale].bcp47;
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -652,7 +654,7 @@ export default function AiVoiceAssistantModal() {
                     <Button
                       key={option}
                       size="small"
-                      lang={LOCALE_META[option].hreflang}
+                      lang={option}
                       aria-pressed={active}
                       onClick={() => setChosenSpeech(option)}
                       sx={{
@@ -671,7 +673,7 @@ export default function AiVoiceAssistantModal() {
                         },
                       }}
                     >
-                      {option === "en" ? LOCALE_META.en.short : LOCALE_META[option].nativeName}
+                      {SPEECH_META[option].label}
                     </Button>
                   );
                 })}
@@ -817,7 +819,7 @@ export default function AiVoiceAssistantModal() {
                     variant="caption"
                     sx={{ color: "#B91C1C", fontWeight: 600, fontSize: "0.72rem" }}
                   >
-                    {t("listeningHint", { language: LOCALE_META[speechLocale].nativeName, time: formatTimer(recordingSeconds) })}
+                    {t("listeningHint", { language: SPEECH_META[speechLocale].name, time: formatTimer(recordingSeconds) })}
                   </Typography>
                 </Box>
               </Box>

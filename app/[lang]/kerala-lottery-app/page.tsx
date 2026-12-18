@@ -49,9 +49,7 @@ import {
 } from "@/components/DownloadAppModal";
 import { WEEKLY_LOTTERIES } from "@/lib/supabase";
 import { fetchDrawsForDateFromApi, fetchLotteriesFromApi, fetchPostponedFromApi } from "@/lib/drawsApiClient";
-import { useLocale, useT } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
+import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { APP_FAQS } from "./faqs";
 
@@ -245,7 +243,7 @@ const platformTabSx = (active: boolean) => ({
   alignItems: "center",
   justifyContent: "center",
   gap: { xs: 0.4, sm: 0.6 },
-  // Labels are brand names (iPhone, iOS, Windows, Android), identical in every language.
+  // Labels are brand names (iPhone, iOS, Windows, Android), identical.
   whiteSpace: "nowrap",
   transition: "all 0.25s ease",
   bgcolor: active ? "rgba(255, 255, 255, 0.16)" : "transparent",
@@ -290,12 +288,9 @@ const detectedDot = (
 );
 
 export default function KeralaLotteryAppPage() {
-  const locale = useLocale();
   const t = useT("appPage");
   const tc = useT("common");
-  const isEnglish = locale === DEFAULT_LOCALE;
-  /** Tight display letter-spacing only for Latin text; it squeezes joined Indic glyphs. */
-  const tight = (value: string) => (isEnglish ? value : "normal");
+  const tight = (value: string) => (value);
 
   const detectedOs = useDetectedOs();
   const isDirectInstallReady = usePwaPromptReady();
@@ -460,14 +455,12 @@ export default function KeralaLotteryAppPage() {
 
   const drawName = todayDraw.isPostponed
     ? todayDraw.name || tc("noDrawToday")
-    : isEnglish
-      ? todayDraw.name
-      : getLotteryName(locale, todayDraw.lotteryCode, todayDraw.name);
+    : todayDraw.name;
   const drawCode = todayDraw.isPostponed ? t("postponedCode") : todayDraw.code;
   const prizeAmount = localizeCrore(todayDraw.amount ?? tc("jackpot"));
   const drawPrize = todayDraw.isPostponed
     ? t("drawPostponedCancelled")
-    : isEnglish && !todayDraw.loaded
+    : !todayDraw.loaded
       ? prizeAmount
       : t("firstPrizeAmount", { amount: prizeAmount });
   const detectedLabel = detectedOs === "Desktop" ? t("osDesktop") : detectedOs;
@@ -603,9 +596,7 @@ export default function KeralaLotteryAppPage() {
             component="h1"
             sx={{
               fontWeight: 900,
-              fontSize: isEnglish
-                ? { xs: "2rem", sm: "2.8rem", md: "3.4rem" }
-                : { xs: "1.65rem", sm: "2.3rem", md: "2.8rem" },
+              fontSize: { xs: "2rem", sm: "2.8rem", md: "3.4rem" },
               lineHeight: 1.15,
               letterSpacing: tight("-0.03em"),
               color: "#FFFFFF",

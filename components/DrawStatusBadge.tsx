@@ -9,14 +9,14 @@ interface DrawStatusBadgeProps {
   size?: "sm" | "md";
   /** On English pages, adds the Malayalam label after the English one. */
   showMalayalam?: boolean;
-  /** Overrides the page language (defaults to the I18nProvider locale). */
+  /** Overrides the locale (defaults to the I18nProvider locale). */
   locale?: Locale;
   className?: string;
 }
 
 /**
  * Pill showing the admin-set status of today's draw ("Live: result in progress" /
- * "Result completed") in the page language. Renders nothing when no status is set.
+ * "Result completed"). Renders nothing when no status is set.
  * A client component, so it can be used from server and client components alike.
  */
 export const DrawStatusBadge = ({ status, size = "sm", showMalayalam = false, locale, className = "" }: DrawStatusBadgeProps) => {
@@ -34,7 +34,7 @@ export const DrawStatusBadge = ({ status, size = "sm", showMalayalam = false, lo
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
       <span className="min-w-0">
         {getDrawStatusLabel(activeLocale, status)}
-        {showMalayalam && activeLocale === "en" && (
+        {showMalayalam && (
           <span lang="ml" className="font-semibold opacity-80">
             {` · ${labelMl}`}
           </span>

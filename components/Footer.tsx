@@ -16,7 +16,7 @@ import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES } from "@/lib/lotteryCatalog";
 import { getLotteryUrl } from "@/lib/lotterySlugs";
 import { MIN_TAP_SIZE } from "@/lib/responsiveSx";
 import { useLocale, usePathWithoutLocale, useT } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE, SITE_URL } from "@/lib/i18n/config";
+import { SITE_URL } from "@/lib/i18n/config";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -100,7 +100,6 @@ export default function Footer() {
   const tc = useT("common");
   const pathname = usePathWithoutLocale();
   const isAppPage = pathname === "/kerala-lottery-app" || pathname === "/app";
-  const isEnglish = locale === DEFAULT_LOCALE;
 
   const linkLabel = ({ ns, key }: (typeof PAGE_LINKS)[number]): string => {
     if (ns === "common") return tc(key);
@@ -309,13 +308,11 @@ export default function Footer() {
                 component="h2"
                 sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#0B3C5D", mb: 1, lineHeight: 1.5 }}
               >
-                {isEnglish ? (
+                {(
                   <>
                     <Box component="span" lang="ml">{titleMl}</Box>
                     <Box component="span" sx={{ color: "#64748B", fontWeight: 600 }}>{` · ${t(titleKey)}`}</Box>
                   </>
-                ) : (
-                  t(titleKey)
                 )}
               </Typography>
               <Box
@@ -330,7 +327,7 @@ export default function Footer() {
                         component={Link}
                         href={getLotteryUrl(code)}
                         prefetch={false}
-                        lang={isEnglish ? "ml" : undefined}
+                        lang={"ml"}
                         title={t("lotteryResultTitle", { name: localName })}
                         sx={{
                           display: "inline-block",
@@ -348,7 +345,7 @@ export default function Footer() {
                           "&:hover": { color: "#0B3C5D", borderColor: "#93C5FD", bgcolor: "#EFF6FF" },
                         }}
                       >
-                        {isEnglish ? nameMl : localName}
+                        {nameMl}
                       </Typography>
                     </Box>
                   );
@@ -366,7 +363,7 @@ export default function Footer() {
             maxWidth: 850,
             mx: "auto",
             fontSize: "0.75rem",
-            fontStyle: isEnglish ? "italic" : "normal",
+            fontStyle: "italic",
             lineHeight: 1.7,
             overflowWrap: "anywhere",
           }}

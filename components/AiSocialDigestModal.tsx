@@ -22,7 +22,6 @@ import CloseIcon from "@mui/icons-material/Close";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import type { SocialMediaDigest } from "@/lib/gemini";
-import { LOCALE_META } from "@/lib/i18n/config";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { localizedUrl } from "@/lib/i18n/paths";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -52,7 +51,7 @@ const DIGEST_TABS: DigestTab[] = [
     key: "wa_ml",
     field: "whatsapp_malayalam",
     platform: "whatsapp",
-    label: { text: `WhatsApp (${LOCALE_META.ml.nativeName})` },
+    label: { text: `WhatsApp (${"മലയാളം"})` },
     shareKey: "shareWhatsAppStatus",
     paper: { bg: "#E7F8EE", border: "#A7F3D0", color: "#064E3B" },
   },
@@ -60,7 +59,7 @@ const DIGEST_TABS: DigestTab[] = [
     key: "wa_en",
     field: "whatsapp_english",
     platform: "whatsapp",
-    label: { text: `WhatsApp (${LOCALE_META.en.nativeName})` },
+    label: { text: "WhatsApp (English)" },
     shareKey: "shareWhatsApp",
     paper: { bg: "#F8FAFC", border: "#E2E8F0", color: "#1E293B" },
   },
@@ -133,7 +132,7 @@ export default function AiSocialDigestModal({ open, onClose, drawCode, drawDate 
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     // The audio script is always written in Malayalam.
-    utterance.lang = LOCALE_META.ml.bcp47;
+    utterance.lang = "ml-IN";
     window.speechSynthesis.speak(utterance);
   };
 
@@ -260,7 +259,7 @@ export default function AiSocialDigestModal({ open, onClose, drawCode, drawDate 
               <Box sx={{ mt: 1, p: 2, bgcolor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "12px" }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                   <Typography variant="caption" sx={{ fontWeight: 800, color: "#92400E" }}>
-                    {t("audioScript", { language: LOCALE_META.ml.nativeName })}
+                    {t("audioScript", { language: "മലയാളം" })}
                   </Typography>
                   <Button
                     size="small"

@@ -13,7 +13,7 @@ type DrawRef = { lottery_code?: string; draw_date?: string } | null | undefined;
  */
 export const revalidateDrawPages = (draw?: DrawRef): void => {
   try {
-    // Pages: every language copy (app/[lang]); route handlers: their own path.
+    // Pages (app/[lang]); route handlers: their own path.
     revalidatePageInAllLocales("/");
     revalidateSitemaps();
     revalidatePath("/feed.xml");

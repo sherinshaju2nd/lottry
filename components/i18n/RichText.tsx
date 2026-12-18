@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Light markup for translated strings, so a sentence can keep its bold words and inline links
- * in every language without being split into fragments:
+ * without being split into fragments:
  *   "Pay <b>₹50</b>. See the <claim>claim guide</claim>. Tap {icon}"
  * <b>…</b> renders <strong>, <i>…</i> renders <em>; other tags need a renderer in `tags`.
  * {name} placeholders are replaced with React nodes from `values` (plain-string placeholders

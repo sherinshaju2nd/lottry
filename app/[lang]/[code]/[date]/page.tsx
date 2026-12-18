@@ -26,12 +26,10 @@ import DrawInsightsSection from "@/components/DrawInsightsSection";
 import { cache } from "react";
 import { formatDrawDateDotted, getExpectedDrawCode, isIndexableDrawPage } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
-import { DEFAULT_LOCALE, LOCALE_META, SITE_URL, type Locale } from "@/lib/i18n/config";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
-import { buildPageMetadata, withLanguageAlternates } from "@/lib/i18n/metadata";
+import { SITE_URL, type Locale } from "@/lib/i18n/config";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale, type Translator } from "@/lib/i18n/server";
-import { altLotteryName, localizeClockTime, localizeDay } from "./drawI18n";
+import { altLotteryName, localizeClockTime } from "./drawI18n";
 import { localizeAmountUnits as localizeAmount } from "@/lib/i18n/format";
 
 // Shared between generateMetadata and the page; all reads go through the change-driven cache.
@@ -73,9 +71,9 @@ const resolveDrawParams = async (params: DrawPageProps["params"]) => {
   };
 };
 
-/** Lottery name in the page language (English keeps the catalog name). */
+/** Lottery name (English keeps the catalog name). */
 const localLotteryName = (locale: Locale, lotteryInfo: LotteryInfo): string =>
-  locale === DEFAULT_LOCALE ? lotteryInfo.name : getLotteryName(locale, lotteryInfo.code, lotteryInfo.name);
+  lotteryInfo.name;
 
 const amountWords = (tc: Translator<"common">) => ({ crore: tc("crore"), lakh: tc("lakh") });
 
@@ -125,7 +123,7 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
   if (!lotteryInfo) {
     // English: the old page title, which no route template suffixed.
     return {
-      title: locale === DEFAULT_LOCALE ? { absolute: t("metaNotFoundTitle") } : t("metaNotFoundTitle"),
+      title: { absolute: t("metaNotFoundTitle") },
       description: t("metaNotFoundDescription"),
       robots: { index: false, follow: false },
     };
@@ -137,7 +135,7 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
     getPostponementCached(dateParam, lotteryCode),
   ]);
 
-  // Same index window for every language: old weekly draws, empty past dates and random
+  // Index window: old weekly draws, empty past dates and random
   // future dates → noindex, follow.
   const indexable = isIndexableDrawPage({
     announcedDrawDate: lotteryInfo.is_bumper ? dbMeta?.draw_date : null,
@@ -182,20 +180,7 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
   const drawTimeLabel = isBumper ? "2pm" : "3pm";
   const englishName = lotteryInfo.name;
 
-  // Native search phrases first on translated pages; the English ones stay (people type both).
-  const localizedKeywords =
-    locale === DEFAULT_LOCALE
-      ? []
-      : [
-          `${name} ${tc("result")} ${dottedDate}`,
-          `${name} ${tc("result")} ${dateParam}`,
-          `${tc("keralaLotteryResult")} ${dottedDate}`,
-          `${tc("keralaLotteryResult")} ${tc("today")}`,
-          ...(drawCode ? [`${drawCode} ${tc("result")}`] : []),
-        ];
-
   const keywords = [
-    ...localizedKeywords,
     // 1. Core Brand & Date Queries
     `${englishName} result ${dateParam}`,
     `${englishName} lottery result today`,
@@ -238,12 +223,10 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
 
   const path = `/${lotterySlug}/${dateParam}`;
 
-  // English keeps the metadata it had before the language work (only hreflang is added). Its old
+  // Page metadata. Its old
   // route layout set a plain-string title, so the root " | Kerala Lottery" template never applied.
-  if (locale === DEFAULT_LOCALE) {
-    const url = localizedUrl(locale, path);
-    return withLanguageAlternates(
-      {
+  const url = localizedUrl(locale, path);
+    return {
         title: { absolute: title },
         description,
         keywords,
@@ -258,33 +241,7 @@ export async function generateMetadata({ params }: DrawPageProps): Promise<Metad
           type: "article",
         },
         twitter: { card: "summary_large_image", title, description, images: [shareImage] },
-      },
-      path,
-    );
-  }
-
-  return buildPageMetadata({
-    locale,
-    path,
-    // The title already names the site's subject (Kerala lottery); the suffix only pushed it past ~60 chars.
-    title: { absolute: title },
-    description,
-    keywords,
-    robots: indexable ? undefined : { index: false, follow: true },
-    openGraph: {
-      siteName: tc("siteName"),
-      images: [
-        {
-          url: shareImage,
-          width: 1200,
-          height: 630,
-          alt: t("logoAlt", { name, day: localizeDay(locale, lotteryInfo.day, tc("bumper")) }),
-        },
-      ],
-      type: "article",
-    },
-    twitter: { images: [shareImage] },
-  });
+      };
 }
 
 export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPageProps) {
@@ -329,9 +286,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   const lotteryPath = `/${lotterySlug}`;
   const drawPath = `/${lotterySlug}/${dateParam}`;
   const drawUrl = localizedUrl(locale, drawPath);
-  // English JSON-LD stays as it was before the language work: no inLanguage, no @id.
-  const isEnglish = locale === DEFAULT_LOCALE;
-  const inLanguageField = isEnglish ? {} : { inLanguage: LOCALE_META[locale].bcp47 };
+  const inLanguageField = {};
   const drawCodeOrCode = drawResult?.draw_code || lotteryInfo.code;
 
   const jackpotAmount = localizeAmount(
@@ -399,7 +354,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
     },
     publisher: {
       "@type": "Organization",
-      ...(isEnglish ? {} : { "@id": `${SITE_URL}/#organization` }),
+      ...({}),
       name: "Kerala Lottery Result Today",
       logo: {
         "@type": "ImageObject",

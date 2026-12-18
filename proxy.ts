@@ -3,8 +3,7 @@ import type { NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionToken } from "@/lib/admin-auth";
 import { LOTTERY_SLUGS, SLUG_TO_LOTTERY_CODE } from "@/lib/lotterySlugs";
 import { getBlogBySlug, getBlogPath } from "@/data/blogs";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
-import { localizePath, splitLocale } from "@/lib/i18n/paths";
+import { DEFAULT_LOCALE, REMOVED_LOCALES } from "@/lib/i18n/config";
 
 /**
  * Top-level app routes that are NOT lottery slugs. Anything else with 1–2 path
@@ -79,7 +78,7 @@ const isValidChartPath = ([year, month, extra, ...rest]: string[]): boolean => {
   return extra === "csv" && rest.length === 0;
 };
 
-/** Where a request ends up: rewritten into app/[lang] (English) or passed through (/ml/...). */
+/** Where a request ends up: rewritten into app/[lang], redirected, or answered directly. */
 type Outcome =
   | { kind: "serve"; path: string }
   | { kind: "redirect"; path: string }
@@ -89,7 +88,7 @@ const serve = (path: string): Outcome => ({ kind: "serve", path });
 const redirectTo = (path: string): Outcome => ({ kind: "redirect", path });
 const respond = (response: NextResponse): Outcome => ({ kind: "response", response });
 
-/** Canonicalise /{lottery}[/{date}] paths (locale prefix already removed) with real 308s / 404s. */
+/** Canonicalise /{lottery}[/{date}] paths with real 308s / 404s. */
 const handleLotteryRoute = (segments: string[]): Outcome => {
   const isLegacyPrefix = segments[0] === "lottery";
   const [slugSegment, dateSegment, ...rest] = isLegacyPrefix ? segments.slice(1) : segments;
@@ -110,7 +109,7 @@ const handleLotteryRoute = (segments: string[]): Outcome => {
   return serve(`/${segments.join("/")}`);
 };
 
-/** Routing for a public path without its locale prefix ("/karunya", "/faq", "/"). */
+/** Routing for a public path ("/karunya", "/faq", "/"). */
 const routePublicPath = (path: string): Outcome => {
   const segments = path.split("/").filter(Boolean);
 
@@ -125,9 +124,6 @@ const routePublicPath = (path: string): Outcome => {
 
   // /chart/{year}[/{month}[/csv]]: real 404 for bad params (page-level notFound() streams a 200)
   if (segments[0] === "chart" && !isValidChartPath(segments.slice(1))) return respond(notFoundResponse());
-
-  // Admin and API exist only once, unprefixed: /ml/admin, /ta/api/... are real 404s.
-  if (segments[0] === "admin" || segments[0] === "api") return respond(notFoundResponse());
 
   if (segments.length === 0 || RESERVED_ROUTES.has(segments[0])) return serve(path);
 
@@ -146,36 +142,34 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // English lives at the root: /en/... would duplicate it, so 308 to the unprefixed URL.
-  if (pathname === `/${DEFAULT_LOCALE}` || pathname.startsWith(`/${DEFAULT_LOCALE}/`)) {
-    const target = new URL(pathname.slice(DEFAULT_LOCALE.length + 1) || "/", request.url);
+  // The site is English only and served at the root: /en/... (internal) and the old language
+  // prefixes (/ml/..., /ta/..., /hi/..., /te/..., /kn/..., /bn/...) 308 to the unprefixed URL.
+  const [, firstSegment = "", ...rest] = pathname.split("/");
+  const isOldLanguagePrefix = (REMOVED_LOCALES as readonly string[]).includes(firstSegment);
+  // "kn" is also the Karunya Plus code: old /kn/{date} result links go to that draw.
+  if (firstSegment === "kn" && rest.length === 1 && isValidDrawDate(decodeURIComponent(rest[0]))) {
+    const target = new URL(`/${LOTTERY_SLUGS.KN}/${rest[0]}`, request.url);
+    target.search = search;
+    return NextResponse.redirect(target, 308);
+  }
+  if (firstSegment === DEFAULT_LOCALE || isOldLanguagePrefix) {
+    const target = new URL(`/${rest.join("/")}`, request.url);
     target.search = search;
     return NextResponse.redirect(target, 308);
   }
 
-  // "kn" is both Kannada and the Karunya Plus code. Old /kn/{date} result links (shared in social
-  // posts) keep redirecting to the draw; Kannada has no date-only page, so nothing clashes.
-  const [, firstSegment, dateSegment, ...extra] = pathname.split("/");
-  if (firstSegment === "kn" && dateSegment && extra.length === 0 && isValidDrawDate(decodeURIComponent(dateSegment))) {
-    const target = new URL(`/${LOTTERY_SLUGS.KN}/${dateSegment}`, request.url);
-    target.search = search;
-    return NextResponse.redirect(target, 308);
-  }
-
-  const { locale, path } = splitLocale(pathname);
-  const outcome = routePublicPath(path);
+  const outcome = routePublicPath(pathname);
 
   if (outcome.kind === "response") return outcome.response;
 
   if (outcome.kind === "redirect") {
-    const target = new URL(localizePath(locale, outcome.path), request.url);
+    const target = new URL(outcome.path, request.url);
     target.search = search;
     return NextResponse.redirect(target, 308);
   }
 
-  // Every public page is rendered by app/[lang]/...; English URLs carry no prefix.
-  const internalPath = outcome.path === "/" ? `/${locale}` : `/${locale}${outcome.path}`;
-  if (internalPath === pathname) return NextResponse.next();
+  // Every public page is rendered by app/[lang]/... (internally /en/...); URLs carry no prefix.
+  const internalPath = outcome.path === "/" ? `/${DEFAULT_LOCALE}` : `/${DEFAULT_LOCALE}${outcome.path}`;
   const target = request.nextUrl.clone();
   target.pathname = internalPath;
   return NextResponse.rewrite(target);

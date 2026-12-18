@@ -10,8 +10,8 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import EventIcon from "@mui/icons-material/Event";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import type { BlogDrawContext } from "@/data/blogs";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
-import { formatIsoDate, formatMessage, formatNumber, formatWeekday, localizeAmountUnits } from "@/lib/i18n/format";
+import { type Locale } from "@/lib/i18n/config";
+import { formatMessage, formatNumber, localizeAmountUnits } from "@/lib/i18n/format";
 import { getT } from "@/lib/i18n/server";
 import { renderRich } from "@/components/i18n/RichText";
 import { POOJA_BUMPER_2026_COPY, type PoojaBumper2026Copy } from "./copy/PoojaBumper2026.copy";
@@ -45,21 +45,14 @@ interface DrawView {
   isUpcoming: boolean;
 }
 
-/** English keeps the server-formatted dates; other languages format the ISO date themselves. */
+/** Draw date view from the server-formatted dates. */
 const toDrawView = (draw: BlogDrawContext | null, locale: Locale, c: PoojaBumper2026Copy): DrawView => {
   const date = draw?.date ?? null;
-  const isEnglish = locale === DEFAULT_LOCALE;
   const weekday = date
-    ? isEnglish
-      ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })
-      : formatWeekday(locale, date)
+    ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })
     : null;
-  const dateLong = isEnglish ? (draw?.dateLong ?? c.dateFallback) : date ? formatIsoDate(locale, date) : c.dateFallback;
-  const dateShort = isEnglish
-    ? (draw?.dateShort ?? c.tba)
-    : date
-      ? formatIsoDate(locale, date, { day: "numeric", month: "short" })
-      : c.tba;
+  const dateLong = (draw?.dateLong ?? c.dateFallback);
+  const dateShort = (draw?.dateShort ?? c.tba);
   return {
     url: draw?.url ?? "/pooja-bumper",
     dateLong,
@@ -155,7 +148,6 @@ const PoojaBumper2026GuideContent = ({ draw, locale }: { draw: BlogDrawContext |
   const c = POOJA_BUMPER_2026_COPY[locale];
   const tc = getT(locale, "common");
   const units = { crore: tc("crore"), lakh: tc("lakh") };
-  const isEnglish = locale === DEFAULT_LOCALE;
   const view = toDrawView(draw, locale, c);
   const linkTo = (href: string, style: object = LINK_STYLE) => {
     const renderLink = (children: ReactNode) => (
@@ -249,7 +241,7 @@ const PoojaBumper2026GuideContent = ({ draw, locale }: { draw: BlogDrawContext |
               {PRIZE_TABLE.map(({ tier, category, amount, winners }) => (
                 <tr key={tier}>
                   <th scope="row" style={{ fontWeight: 700 }}>
-                    {isEnglish ? category : tc(tier)}
+                    {category}
                   </th>
                   <td>{localizeAmountUnits(locale, amount, units)}</td>
                   <td>{formatNumber(locale, winners)}</td>

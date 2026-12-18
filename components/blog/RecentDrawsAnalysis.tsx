@@ -11,8 +11,6 @@ import Typography from "@mui/material/Typography";
 import InsightsIcon from "@mui/icons-material/Insights";
 import type { BlogRecentDraw } from "@/data/blogs";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
-import { formatIsoDate } from "@/lib/i18n/format";
-import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { getT, type Translator } from "@/lib/i18n/server";
 
 /**
@@ -26,14 +24,14 @@ interface Props {
   draws: BlogRecentDraw[];
   /** "verify": winning numbers to check a ticket against. "deadline": 90-day surrender dates. */
   variant: Variant;
-  /** Already in the page language. */
+  /** Already. */
   title: string;
   intro: string;
   /** Page language of the table labels, dates and lottery names (default English). */
   locale?: Locale;
 }
 
-/** A draw with its name and dates in the page language (English keeps the stored strings). */
+/** A draw with its name and dates (English keeps the stored strings). */
 interface LocalizedDraw extends BlogRecentDraw {
   displayName: string;
   displayDate: string;
@@ -44,14 +42,7 @@ const HEAD_SX = { fontWeight: 800, color: "#0B3C5D", fontSize: "0.8rem", bgcolor
 const CELL_SX = { fontSize: "0.86rem", color: "#334155", whiteSpace: "nowrap" } as const;
 
 const localizeDraw = (locale: Locale, draw: BlogRecentDraw): LocalizedDraw =>
-  locale === DEFAULT_LOCALE
-    ? { ...draw, displayName: draw.name, displayDate: draw.dateLong, displayDeadline: draw.claimDeadlineLong }
-    : {
-        ...draw,
-        displayName: getLotteryName(locale, draw.code, draw.name),
-        displayDate: formatIsoDate(locale, draw.date),
-        displayDeadline: formatIsoDate(locale, draw.claimDeadline),
-      };
+  ({ ...draw, displayName: draw.name, displayDate: draw.dateLong, displayDeadline: draw.claimDeadlineLong });
 
 const deadlineChip = (t: Translator<"blog">, daysLeft: number) => {
   if (daysLeft < 0) return { label: t("rdExpired"), bg: "#FEE2E2", color: "#991B1B" };
@@ -86,8 +77,7 @@ const RecentDrawsAnalysis = ({ draws, variant, title, intro, locale = DEFAULT_LO
   const tc = getT(locale, "common");
   const isDeadline = variant === "deadline";
   const rows = draws.map((draw) => localizeDraw(locale, draw));
-  // Short English headers stay on one line; longer translated ones may wrap.
-  const headSx = locale === DEFAULT_LOCALE ? { ...HEAD_SX, whiteSpace: "nowrap" } : { ...HEAD_SX, minWidth: 96 };
+  const headSx = { ...HEAD_SX, whiteSpace: "nowrap" };
 
   return (
     <Paper

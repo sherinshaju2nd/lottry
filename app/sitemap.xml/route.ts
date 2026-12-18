@@ -1,8 +1,7 @@
 import { buildSitemapEntries, fallbackSitemapEntries, renderEnglishSitemap, SITEMAP_HEADERS, type SitemapEntry } from "@/lib/sitemapBuilder";
 
 /**
- * /sitemap.xml: the English sitemap, same URLs and format as before the language work. The six
- * language sitemaps are /sitemaps/{ml,ta,hi,te,kn,bn}.xml (listed in robots.txt).
+ * /sitemap.xml.
  *
  * A Route Handler, not app/sitemap.ts: in production that metadata route stayed frozen at the
  * build of 2026-12-06 (neither `revalidate` nor revalidatePath refreshed it); Route Handlers

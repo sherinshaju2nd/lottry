@@ -58,7 +58,7 @@ const INITIAL_DOCS: Record<DocId, boolean> = {
   bank: false,
 };
 
-// Rupee amounts keep the en-IN lakh/crore grouping and "₹" prefix in every language.
+// Rupee amounts keep the en-IN lakh/crore grouping and "₹" prefix.
 const inrFormatter = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const formatINR = (value: number): string => inrFormatter.format(value);
 

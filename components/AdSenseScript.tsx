@@ -9,7 +9,7 @@ import { ADSENSE_SCRIPT_SRC } from "@/lib/adsConfig";
  * Excluded on /support (UPI donation page) and /admin to comply with AdSense policy.
  */
 export default function AdSenseScript() {
-  // Path without the language prefix, so /ml/support (and the internal /en/support) are excluded too.
+  // Path without the internal /en prefix, so /en/support is excluded too.
   const pathname = usePathWithoutLocale();
   if (pathname.startsWith("/support") || pathname.startsWith("/admin")) {
     return null;
