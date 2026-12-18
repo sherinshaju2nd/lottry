@@ -10,25 +10,8 @@ export const home = defineMessages({
     // Times ("3 PM", "2:55 PM") used inside the templates below.
     hourPm: "{hour} PM",
     timePm: "{time} PM",
-
-    // <title> / meta description (lib/homeSeo.ts buildHomeSeoText). English is SEO-tuned: keep stable.
-    metaTitleLive: "Kerala Lottery Result Today LIVE {date}: {name} {code} ({time})",
-    metaTitleOut: "Kerala Lottery Result Today {date} OUT: {name} {code} – {ticket}",
-    metaTitleNoDraw: "Kerala Lottery Result Today {date} | No Draw Today ({reason})",
-    metaDescLive:
-      "Kerala Lottery Result Today Live {date}: {name} {code} live updates from {liveFrom} – winning numbers, {jackpot} 1st prize and full winners list. Official PDF by 4 PM.",
-    metaDescOutWeekly:
-      "Kerala Lottery Result Today Live {date}: {name} {code} winning numbers out – jackpot {jackpot} won by {ticket}. Full winners list, ticket checker and PDF.",
-    metaDescOutBumper:
-      "Kerala Lottery Result Today Live {date}: {name} {code} winning numbers out – 1st prize {jackpot} {ticket}. Full winners list, ticket checker and PDF.",
-    metaDescNoDraw:
-      "Kerala Lottery notice for {longDate}: today's draw is {status} ({reason}). See the new draw date, yesterday's result, the weekly schedule and previous results.",
-    metaDescFallback:
-      "Kerala Lottery Result Today {date}: {name} LIVE from 3 PM. Winning numbers, prize list, ticket checker and Result PDF.",
+    metaTitleLive: "Kerala Lottery Result Today LIVE {date}: {name} {code}",
     defaultPostponedReason: "Draw Postponed",
-    bumperJackpot: "Bumper Jackpot",
-    kwResultToday: "{name} Result Today",
-    kwResultCode: "{name} {code} Result",
 
     // JSON-LD
     ldTierHeadline: "{name} {code} {prize}: {tickets}",
@@ -41,7 +24,8 @@ export const home = defineMessages({
     ldFaqTimeA:
       "The {name} draw starts at {time} IST at Gorky Bhavan, Thiruvananthapuram. Winning numbers appear here live, and the official Result PDF follows by about 4 PM.",
     ldFaqScheduleQ: "Which Kerala lottery is drawn on each day of the week?",
-    ldFaqScheduleA: "{schedule}. All weekly draws are at 3 PM with a ₹1 Crore first prize.",
+    ldFaqScheduleA:
+      "{schedule}. All weekly draws are at 3 PM with a ₹1 Crore first prize.",
     ldFaqCheckQ: "How can I check my Kerala Lottery ticket number?",
     ldFaqCheckA:
       "Open {url} and enter your full ticket number or its last 4 digits to see every prize it matches. Always confirm a win against the official Kerala Gazette before claiming.",
@@ -50,7 +34,8 @@ export const home = defineMessages({
       "Winning tickets must be surrendered within 90 days of the draw (Kerala Paper Lotteries Rules as amended in 2024) at a District Lottery Office or the Directorate of State Lotteries, with ID proof.",
 
     // Server-rendered today summary (app/[lang]/page.tsx)
-    summaryHeading: "Kerala Lottery Result Today Live Updates {date}: {name} {code}",
+    summaryHeading:
+      "Kerala Lottery Result Today Live Updates {date}: {name} {code}",
     summaryFirstPrize: "1st prize ({jackpot})",
     summaryNoDraw: "There is no Kerala lottery draw today, {date} ({reason}).",
     summaryOut:
@@ -67,7 +52,8 @@ export const home = defineMessages({
     summaryWaiting: "Waiting for the draw",
     summaryResultLink: "{name} result {date}",
     summaryCheckTicket: "Check your ticket number",
-    summaryNoPredictions: "We only publish official results; we never predict or guess numbers.",
+    summaryNoPredictions:
+      "We only publish official results; we never predict or guess numbers.",
     yesterdayTitle: "Kerala lottery result yesterday",
     yesterdayFirstPrize: "1st prize",
     yesterdayFullList: "Kerala lottery result yesterday – full winners list",
@@ -77,7 +63,8 @@ export const home = defineMessages({
 
     // HomeLiveClient: ticket search form
     searchRequired: "Please enter a ticket number or last 4 digits",
-    searchMinDigits: "Please enter at least 4 digits (e.g. 6429, 136429, or MJ 136429)",
+    searchMinDigits:
+      "Please enter at least 4 digits (e.g. 6429, 136429, or MJ 136429)",
 
     // HomeLiveClient: info section
     infoBadge: "Official 2026 Government Information & Schedule",
@@ -90,7 +77,8 @@ export const home = defineMessages({
     factDrawValue: "Starts at 2:55 PM IST daily",
     factDrawDesc: "Live stream telecast commences from Gorky Bhavan.",
     factPdfValue: "Published at 4:00 PM IST",
-    factPdfDesc: "Printable prize chart for every draw, available after results are published.",
+    factPdfDesc:
+      "Printable prize chart for every draw, available after results are published.",
     factVenueLabel: "Live Venue Location",
     factVenueValue: "Gorky Bhavan, Trivandrum",
     factVenueDesc: "Near Bakery Junction, Thiruvananthapuram, Kerala.",
@@ -105,20 +93,24 @@ export const home = defineMessages({
     factPriceDesc: "Online digital purchase is strictly unauthorized.",
     posterTitle: "Weekly Schedule & Results Infographic Poster",
     posterChip: "Official Chart",
-    posterAlt: "Kerala State Lottery Weekly Draw Schedule and Results Chart - Monday to Sunday ({names})",
+    posterAlt:
+      "Kerala State Lottery Weekly Draw Schedule and Results Chart - Monday to Sunday ({names})",
     welcome:
       "Welcome to {brand} (केरल लॉटरी के नतीजे / கேரளா லாட்டரி குலுக்கல்), your trusted platform for instant daily draw updates. All draws are conducted by authorized lottery officials live at Gorky Bhavan, Near Bakery Junction, Thiruvananthapuram.",
     streaming:
       "The live streaming commences at {liveTime}, and winning numbers are drawn live starting at 3:00 PM. Following the draw conclusion, the full official Kerala lottery result chart and Result PDF are available at {pdfTime}.",
     bookmarkTitle: "Independent Reference Portal",
-    bookmarkText: "Save and bookmark {url} for daily live prize updates, yesterday's draw archives, and instant ticket barcode scanning.",
+    bookmarkText:
+      "Save and bookmark {url} for daily live prize updates, yesterday's draw archives, and instant ticket barcode scanning.",
     weeklyTitle: "Kerala Lottery Weekly Draw Schedule & Prizes",
-    weeklySubtitle: "The Kerala State Lottery Department runs seven regular weekly lotteries across Monday to Sunday.",
+    weeklySubtitle:
+      "The Kerala State Lottery Department runs seven regular weekly lotteries across Monday to Sunday.",
     weeklyChip: "1st Prize: ₹1 Crore Guaranteed",
     rosterLabel: "2026 Active Roster Note:",
     rosterText: "The active weekly schedule features {list}.",
     prizeTitle: "Understanding the Ticket Prize & Consolation Structure",
-    prizeIntro: "Kerala State Lotteries are authentic paper tickets containing a {series} followed by a {digits} (e.g., {example}).",
+    prizeIntro:
+      "Kerala State Lotteries are authentic paper tickets containing a {series} followed by a {digits} (e.g., {example}).",
     prizeSeries: "2-letter Alphabetical Series Code",
     prizeDigits: "6-digit number",
     firstTitle: "1st Prize (Jackpot Winning Match)",
@@ -133,7 +125,8 @@ export const home = defineMessages({
     consOtherSeries: "[Other Series]",
     consPayout: "₹5,000 Payout",
     bumperTitle: "Kerala State Bumper Lotteries Seasonal Calendar",
-    bumperSubtitle: "Massive festive bumper draws held throughout the year with jackpots ranging up to ₹30 Crore.",
+    bumperSubtitle:
+      "Massive festive bumper draws held throughout the year with jackpots ranging up to ₹30 Crore.",
     bumperDrawOn: "Draw: {date}",
     bumperMonthDraw: "{month} Draw",
     bumperAnnual: "Annual",
@@ -150,16 +143,20 @@ export const home = defineMessages({
     fraudAgentsText:
       "Always buy your genuine paper tickets directly from authorized offline retailers across Kerala at the standard ₹50 price.",
     claimTitle: "How to Claim Your Prize Money",
-    claimIntro: "Prize claims must be officially filed within {days} from the draw date. Sign the back of your ticket immediately upon winning.",
+    claimIntro:
+      "Prize claims must be officially filed within {days} from the draw date. Sign the back of your ticket immediately upon winning.",
     claimDays: "90 days",
     claimTier1: "Tier 1: Up to ₹5,000",
-    claimTier1Desc: "Claimable instantly directly at any authorized retail lottery shop across Kerala upon ticket handover.",
+    claimTier1Desc:
+      "Claimable instantly directly at any authorized retail lottery shop across Kerala upon ticket handover.",
     claimTier1Badge: "Instant Cash Payout",
     claimTier2: "Tier 2: ₹5,001 – ₹1,00,000",
-    claimTier2Desc: "Must be submitted at any District Lottery Office across Kerala with original identity proofs.",
+    claimTier2Desc:
+      "Must be submitted at any District Lottery Office across Kerala with original identity proofs.",
     claimTier2Badge: "District Office Verification",
     claimTier3: "Tier 3: Above ₹1,00,000",
-    claimTier3Desc: "Must be presented at the Directorate of Kerala State Lotteries at Vikas Bhavan, Thiruvananthapuram.",
+    claimTier3Desc:
+      "Must be presented at the Directorate of Kerala State Lotteries at Vikas Bhavan, Thiruvananthapuram.",
     claimTier3Badge: "Direct Bank Transfer",
     tdsTitle: "Mandatory Tax Deduction at Source (TDS):",
     tdsText:
@@ -192,14 +189,16 @@ export const home = defineMessages({
       "To download the Result PDF, visit any lottery draw result page on our website and tap 'Download Result PDF'. Always verify winning numbers with the official Kerala Government Gazette before claiming. The PDF format includes all winning ticket numbers from 1st prize down to consolation and 9th prize.",
 
     // HomeLiveClient: ticket search dialog
-    dialogTitle: "Search Results for {draw}: \"{query}\"",
+    dialogTitle: 'Search Results for {draw}: "{query}"',
     previousDraw: "Previous Draw",
-    dialogFound: "🎉 CONGRATULATIONS! Matching winning ticket found in {draw} draw!",
+    dialogFound:
+      "🎉 CONGRATULATIONS! Matching winning ticket found in {draw} draw!",
     matchDrawLine: "{name} ({code}) on {date}",
     matchTicketLabel: "Matching Ticket Number:",
     viewBreakdown: "View Full Draw Breakdown →",
     noMatchTitle: "No Winning Match Found for {draw}",
-    noMatchText: "Ticket \"{query}\" did not match any winning ticket for {draw}. Please double-check your ticket number.",
+    noMatchText:
+      'Ticket "{query}" did not match any winning ticket for {draw}. Please double-check your ticket number.',
     drawFrom: "{name} ({code}) draw from {date}",
   },
 });
