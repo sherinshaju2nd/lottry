@@ -182,7 +182,7 @@ export const buildHomeSeoText = (
   // 4. Today's result is synced (the draw has started)
   if (seo.drawResult) {
     return {
-      title: `${prefix} | ${name} (${code}) Results${ticket ? ` | 1st Prize: ${ticket}` : ""}`,
+      title: `${prefix} | ${name} (${code}) Results`,
       description: `Kerala Lottery Result Today (${date}) for ${name} (${code}). Check today's 1st prize winning ticket numbers${ticket ? ` (${ticket})` : ""}, live 3 PM draw results, prize breakdown, and Result PDF download.`,
       keywords: [
         "LIVE Kerala Lottery Result Today",
