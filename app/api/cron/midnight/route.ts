@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { revalidatePageInAllLocales, revalidateSitemaps } from "@/lib/i18n/revalidate";
 import { isAuthorizedCronRequest } from "@/lib/cronAuth";
-import { getTodayIST } from "@/lib/drawIndexing";
+import { addDaysISO, getTodayIST, getUpcomingWeeklyDraws } from "@/lib/drawIndexing";
 import { submitUrlsToIndexNow, SITE_URL } from "@/lib/indexNow";
 import { WEEKLY_LOTTERIES, getAnnouncedBumperDraws, getLotteryUrl } from "@/lib/supabase";
 
@@ -52,6 +52,13 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
   const weekly = WEEKLY_LOTTERIES.find(({ day }) => day.toLowerCase() === weekday.toLowerCase());
   const bumpersToday = (await getAnnouncedBumperDraws(today)).filter(({ date }) => date === today);
   const todaysCodes = [...bumpersToday.map(({ code }) => code), ...(weekly ? [weekly.code] : [])];
+  // Weekly draw pages 1..WEEKLY_ANNOUNCE_DAYS days ahead: rendered and sent to IndexNow before
+  // draw day, so search engines know the URL when draw-day searches start.
+  const upcomingDrawPaths = getUpcomingWeeklyDraws(WEEKLY_LOTTERIES, today)
+    .filter(({ date }) => date > today)
+    .map(({ code, date }) => getLotteryUrl(code, date));
+  // Yesterday's weekly lottery hub: its "next draw" link moves on to next week's date.
+  const [yesterdaysWeekly] = getUpcomingWeeklyDraws(WEEKLY_LOTTERIES, addDaysISO(today, -1), 0);
 
   const paths = [
     "/",
@@ -61,6 +68,8 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
     "/feed.xml",
     "/lotteries",
     ...todaysCodes.flatMap((code) => [getLotteryUrl(code), getLotteryUrl(code, today)]),
+    ...upcomingDrawPaths,
+    ...(yesterdaysWeekly ? [getLotteryUrl(yesterdaysWeekly.code)] : []),
   ];
 
   const revalidated: string[] = [];
@@ -99,6 +108,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
     today,
     weekday,
     todaysCodes,
+    upcomingDrawPaths,
     revalidated,
     warmed: { firstPass, secondPass },
     indexNow: { success: indexNow.success, status: indexNow.status, count: indexNow.count },

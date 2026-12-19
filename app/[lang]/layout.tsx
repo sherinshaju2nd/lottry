@@ -5,7 +5,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollRestorer from "@/components/ScrollRestorer";
 import PwaRegister from "@/components/PwaRegister";
-import IosInstallPrompt from "@/components/IosInstallPrompt";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import AdSenseScript from "@/components/AdSenseScript";
@@ -146,10 +145,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <ScrollRestorer />
           {/* No full-screen splash on the website: it covered content on every page load (interstitial / LCP).
               The installed app uses the phone's own launch screen from the web manifest. */}
-          {/* Public-site prompts & fixed overlays are hidden on /admin (they covered admin save buttons on phones) */}
-          <HideOnAdmin>
-            <IosInstallPrompt />
-          </HideOnAdmin>
           <div
             style={{
               display: "flex",

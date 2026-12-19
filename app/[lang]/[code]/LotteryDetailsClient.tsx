@@ -135,6 +135,8 @@ interface LotteryDetailsClientProps {
   upcomingDrawCode?: string;
   /** Bumpers only: first-prize winners of every known edition, newest first (lib/bumperHistory). */
   pastBumperDraws?: PastBumperDraw[];
+  /** Weekly lotteries: the next draw without a result (server-computed), linked before draw day. */
+  nextWeeklyDraw?: { date: string; dottedDate: string; drawCode?: string };
 }
 
 export default function LotteryDetailsClient({
@@ -150,6 +152,7 @@ export default function LotteryDetailsClient({
   relatedGuides,
   upcomingDrawCode,
   pastBumperDraws = [],
+  nextWeeklyDraw,
 }: LotteryDetailsClientProps) {
   const router = useLocalizedRouter();
   const locale = useLocale();
@@ -745,6 +748,55 @@ export default function LotteryDetailsClient({
               }}
             >
               {t("viewDrawDetails")}
+            </Button>
+          </Paper>
+        )}
+
+        {/* NEXT WEEKLY DRAW: plain link to the upcoming draw page (countdown, prize structure). */}
+        {nextWeeklyDraw && (
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 2, sm: 2.25 },
+              mb: 2,
+              borderRadius: "14px",
+              border: "1.5px solid #FCD34D",
+              bgcolor: "#FFFDF0",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1.5,
+            }}
+          >
+            <Box>
+              <Typography
+                variant="caption"
+                sx={{ color: "#92400E", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.5px" }}
+              >
+                ⏳ {t("nextDrawCaption")}
+              </Typography>
+              <Typography sx={{ color: "#0B3C5D", fontWeight: 900, fontSize: { xs: "1rem", sm: "1.15rem" } }}>
+                {t("nextDrawTitle", {
+                  name,
+                  code: nextWeeklyDraw.drawCode ?? lotteryCode,
+                  date: nextWeeklyDraw.dottedDate,
+                })}
+              </Typography>
+            </Box>
+            <Button
+              component={Link}
+              href={getLotteryUrl(lotterySlug, nextWeeklyDraw.date)}
+              variant="contained"
+              sx={{
+                bgcolor: "#0B3C5D",
+                color: "#FFFFFF",
+                fontWeight: 800,
+                borderRadius: "8px",
+                "&:hover": { bgcolor: "#07273D" },
+              }}
+            >
+              {t("nextDrawLink", { date: nextWeeklyDraw.dottedDate })}
             </Button>
           </Paper>
         )}

@@ -274,6 +274,16 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   // Previous draw of the same lottery, for the server-rendered comparison summary
   const previousDate = drawResult ? availableDates.find((d) => d < dateParam) : undefined;
   const previousDraw = previousDate ? await getDrawResultCached(lotteryCode, previousDate) : null;
+  // Upcoming weekly draw: its expected number (KR-779) for the countdown page, as in the title.
+  const expectedDrawCode =
+    drawResult || lotteryInfo.is_bumper
+      ? undefined
+      : (getExpectedDrawCode(
+          lotteryCode,
+          dateParam,
+          (await getCachedDrawSummariesForLottery(lotteryCode, 3)).data,
+          lotteryInfo.day,
+        ) ?? undefined);
 
   const now = new Date();
   const todayISTDate = new Intl.DateTimeFormat("en-CA", {
@@ -454,6 +464,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
         recentOtherDraws={recentOtherDraws}
         serverTodayDate={todayISTDate}
         initialLotteryMeta={lotteryDbMeta}
+        expectedDrawCode={expectedDrawCode}
         relatedGuides={getRelatedGuidesProps(locale, lotteryCode, lotteryInfo.name)}
       />
       {/* Ads only when the result exists (no ads on empty / pending draw pages): ADS_PLACEMENT_PLAN.md */}

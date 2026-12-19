@@ -60,6 +60,9 @@ export const home = defineMessages({
     last7Title: "Kerala lottery results – last 7 days",
     srResult: "result",
     chartLink: "Kerala lottery result chart",
+    upcomingTitle: "Upcoming Kerala lottery draws",
+    upcomingItem: "{name} – {date}, 3:00 PM",
+    upcomingCountdown: "Countdown →",
 
     // HomeLiveClient: ticket search form
     searchRequired: "Please enter a ticket number or last 4 digits",

@@ -64,6 +64,52 @@ export const isIndexableDrawPage = ({
   return drawWeekday === weeklyDay && daysBetween(today, date) <= WEEKLY_LOOKAHEAD_DAYS;
 };
 
+/**
+ * How many days ahead a weekly draw page is announced (sitemap, IndexNow, "next draw" links).
+ * Two days gives Google time to crawl the URL before draw-day searches start; the same URL then
+ * becomes the result page, so it keeps that age.
+ */
+export const WEEKLY_ANNOUNCE_DAYS = 2;
+
+/** "2026-12-18" + 2 → "2026-12-20" (date-only, timezone-free). */
+export const addDaysISO = (isoDate: string, days: number): string =>
+  new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** Weekday name ("Saturday") of an ISO date. */
+export const weekdayOfISO = (isoDate: string): string => WEEKDAYS[new Date(`${isoDate}T00:00:00Z`).getUTCDay()] ?? "";
+
+/**
+ * Weekly draws from today to today + aheadDays, in date order: one per day (the lottery whose
+ * weekday matches). Used to publish upcoming draw pages before their result exists.
+ */
+export const getUpcomingWeeklyDraws = <T extends { code: string; day: string }>(
+  weeklyLotteries: readonly T[],
+  today: string = getTodayIST(),
+  aheadDays: number = WEEKLY_ANNOUNCE_DAYS,
+): { lottery: T; code: string; date: string }[] =>
+  Array.from({ length: aheadDays + 1 }, (_, offset) => addDaysISO(today, offset)).flatMap((date) => {
+    const weekday = weekdayOfISO(date).toLowerCase();
+    const lottery = weeklyLotteries.find(({ day }) => day.toLowerCase() === weekday);
+    return lottery ? [{ lottery, code: lottery.code, date }] : [];
+  });
+
+/**
+ * Next weekly draw date that still has no result: the first `weeklyDay` on or after today, or
+ * the week after when today's result is already published.
+ */
+export const getNextWeeklyDrawDate = (
+  weeklyDay: string,
+  latestResultDate?: string | null,
+  today: string = getTodayIST(),
+): string | null => {
+  const offset = Array.from({ length: 7 }, (_, days) => days).find(
+    (days) => weekdayOfISO(addDaysISO(today, days)).toLowerCase() === weeklyDay.toLowerCase(),
+  );
+  if (offset === undefined) return null;
+  const nextDate = addDaysISO(today, offset);
+  return latestResultDate && latestResultDate >= nextDate ? addDaysISO(nextDate, 7) : nextDate;
+};
+
 /** "2026-11-28" → "28 November 2026" (IST-agnostic, date-only). */
 export const formatDrawDateLong = (isoDate: string): string =>
   new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {

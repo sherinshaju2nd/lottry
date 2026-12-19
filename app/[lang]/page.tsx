@@ -11,7 +11,8 @@ import {
   getTodaySEOPackage,
   type TodaySEOData,
 } from "@/lib/homeSeo";
-import { formatDrawDateDotted } from "@/lib/drawIndexing";
+import { formatDrawDateDotted, getUpcomingWeeklyDraws } from "@/lib/drawIndexing";
+import { WEEKLY_LOTTERIES } from "@/lib/lotteryCatalog";
 import { PRIZE_TIER_MESSAGE_KEY, formatISTTime, getPrizeTierStatus } from "@/lib/liveStatus";
 import { TicketStub } from "@/components/TicketStub";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -68,6 +69,8 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
   const updatedIsToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(updatedAt)) === seo.isoDate;
   const updatedLabel = updatedIsToday ? formatISTTime(updatedAt) : "";
   const tiers = getPrizeTierStatus(seo.drawResult);
+  // Tomorrow's and the day after's weekly draws (today's is the card above).
+  const upcomingDraws = getUpcomingWeeklyDraws(WEEKLY_LOTTERIES, seo.isoDate).filter(({ date }) => date > seo.isoDate);
   const announcedCount = tiers.filter(({ announced }) => announced).length;
   // The admin's manual status wins over the guess from the published prizes.
   const status = seo.isPostponed
@@ -253,6 +256,28 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
           </article>
         )}
       </div>
+
+      {/* Next weekly draws: links to their pages (countdown, prize structure) before draw day. */}
+      {upcomingDraws.length > 0 && (
+        <article className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
+          <h3 className="text-base font-extrabold text-[#0B3C5D]">{t("upcomingTitle")}</h3>
+          <ul className="mt-2 divide-y divide-amber-100">
+            {upcomingDraws.map(({ lottery, code, date }) => (
+              <li key={`${code}-${date}`}>
+                <Link
+                  href={getLotteryUrl(code, date)}
+                  className="flex items-center justify-between gap-3 py-2.5 hover:bg-amber-50"
+                >
+                  <span className="min-w-0 font-semibold text-slate-800">
+                    {t("upcomingItem", { name: lottery.name, date: formatDrawDateDotted(date) })}
+                  </span>
+                  <span className="shrink-0 text-sm font-bold text-[#0B3C5D]">{t("upcomingCountdown")}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
     </section>
   );
 };

@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase";
 import { getCachedDrawHistory, getCachedLotteries, getCachedLotteryByCode } from "@/lib/drawCache";
 import { getBumperPastDraws, getExpectedBumperDrawCode } from "@/lib/bumperHistory";
-import { formatDrawDateDotted } from "@/lib/drawIndexing";
+import { formatDrawDateDotted, getExpectedDrawCode, getNextWeeklyDrawDate } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
 import { SITE_URL, type Locale } from "@/lib/i18n/config";
 import { getLocalizedLotteryEditorial } from "@/lib/i18n/editorial";
@@ -119,6 +119,17 @@ const getLotteryPageData = cache(async (locale: Locale, rawCode: string) => {
   }
   const pastBumperDraws = lotteryInfo.is_bumper ? getBumperPastDraws(lotteryCode, drawHistory ?? []) : [];
 
+  // Weekly lotteries: link to the next draw's page (countdown, prize structure) before its result,
+  // so crawlers find that URL from the hub days ahead of draw day.
+  const nextDrawDate = lotteryInfo.is_bumper ? null : getNextWeeklyDrawDate(lotteryInfo.day, latestDraw?.draw_date, today);
+  const nextWeeklyDraw = nextDrawDate
+    ? {
+        date: nextDrawDate,
+        dottedDate: formatDrawDateDotted(nextDrawDate),
+        drawCode: getExpectedDrawCode(lotteryCode, nextDrawDate, drawHistory ?? [], lotteryInfo.day) ?? undefined,
+      }
+    : undefined;
+
   return {
     t,
     tc,
@@ -134,6 +145,7 @@ const getLotteryPageData = cache(async (locale: Locale, rawCode: string) => {
     isUpcomingBumper,
     bumperDrawCode,
     pastBumperDraws,
+    nextWeeklyDraw,
     targetDate,
     drawTime,
     numericTicketPrice: ticketPrice.replace(/[^0-9.]/g, ""),
@@ -304,6 +316,7 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
     isUpcomingBumper,
     bumperDrawCode,
     pastBumperDraws,
+    nextWeeklyDraw,
     drawTime,
     numericTicketPrice,
     ticketPrice,
@@ -430,6 +443,7 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
         h1Pattern={h1Pattern}
         upcomingDrawCode={isUpcomingBumper ? bumperDrawCode : undefined}
         pastBumperDraws={pastBumperDraws}
+        nextWeeklyDraw={nextWeeklyDraw}
         latestFormattedDate={formattedDate}
         relatedGuides={getRelatedGuidesProps(locale, lotteryCode, lotteryInfo.name)}
       />

@@ -54,6 +54,9 @@ export const lottery = defineMessages({
     daysToDrawMany: "{count} Days to Draw",
     nextScheduledDraw: "Next Scheduled Draw: {date}",
     viewDrawDetails: "View Draw Details →",
+    nextDrawCaption: "Next Draw",
+    nextDrawTitle: "{name} {code} on {date}, 3:00 PM",
+    nextDrawLink: "Countdown & Prize Structure ({date}) →",
     // Latest draw banner
     latestDraw: "LATEST DRAW",
     lastEdition: "LAST EDITION",

@@ -8,7 +8,7 @@ import {
   getAnnouncedBumperDraws,
   getLotteryUrl,
 } from "@/lib/supabase";
-import { getIndexCutoffDate, getTodayIST } from "@/lib/drawIndexing";
+import { getIndexCutoffDate, getTodayIST, getUpcomingWeeklyDraws } from "@/lib/drawIndexing";
 import { getChartSitemapPaths } from "@/lib/chartData";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { localizedUrl } from "@/lib/i18n/paths";
@@ -95,14 +95,14 @@ export const buildSitemapEntries = async (): Promise<SitemapEntry[]> => {
   );
   const newestResult = latestOf(...Object.values(newestByCode));
 
-  // Today's scheduled weekly draw page exists from 00:00 IST, before its result is in.
-  const weekday = new Date(`${today}T00:00:00+05:30`).toLocaleDateString("en-US", {
-    weekday: "long",
-    timeZone: "Asia/Kolkata",
-  });
-  const todaysWeekly = WEEKLY_LOTTERIES.find(({ day }) => day.toLowerCase() === weekday.toLowerCase());
+  // Scheduled weekly draw pages from today to WEEKLY_ANNOUNCE_DAYS ahead, before their result is
+  // in, so Google has crawled the URL by draw day. Each one changes at 00:00 IST of its day at the
+  // latest (countdown → draw day), which is its lastmod; announced ones keep today's midnight.
+  const upcomingWeeklyEntries = getUpcomingWeeklyDraws(WEEKLY_LOTTERIES, today).map(({ code, date }) =>
+    entry(getLotteryUrl(code, date), todayMidnightIST),
+  );
   const upcomingEntries = [
-    ...(todaysWeekly ? [entry(getLotteryUrl(todaysWeekly.code, today), todayMidnightIST)] : []),
+    ...upcomingWeeklyEntries,
     ...upcomingBumpers.map(({ code, date }) => entry(getLotteryUrl(code, date))),
   ];
 

@@ -82,6 +82,7 @@ import {
   withFreshParam,
   LIVE_CHANGE_REFETCH_DELAY_MS,
 } from "@/lib/supabase";
+import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
 import { fixAmountSeparators } from "@/lib/drawInsights";
 
@@ -233,6 +234,8 @@ interface DedicatedLotteryDateClientProps {
   recentOtherDraws: StructuredDrawResult[];
   serverTodayDate?: string;
   initialLotteryMeta?: LotteryDbMeta | null;
+  /** Upcoming weekly draw: expected draw number (previous code + 1, e.g. "KR-779"). */
+  expectedDrawCode?: string;
   /** Related guides box, built on the server (lib/i18n/blog getRelatedGuidesProps). */
   relatedGuides?: RelatedGuidesText;
 }
@@ -243,12 +246,17 @@ function UpcomingBumperCountdownSection({
   lotterySlug,
   selectedDate,
   lotteryDbMeta,
+  expectedDrawCode,
+  previousDrawDate,
 }: {
   lotteryInfo: LotteryInfoType;
   lotteryCode: string;
   lotterySlug: string;
   selectedDate: string;
   lotteryDbMeta?: LotteryDbMeta | null;
+  expectedDrawCode?: string;
+  /** Newest earlier draw of this lottery with a result, linked as "last draw result". */
+  previousDrawDate?: string;
 }) {
   const text = useDrawText();
   const { t } = text;
@@ -397,6 +405,102 @@ function UpcomingBumperCountdownSection({
     ] as const
   ).map(([question, answer]) => ({ q: t(question, faqVars), a: t(answer, faqVars) }));
 
+  /** Countdown to the draw; rendered under the logo on phones and in the right column on desktop. */
+  const countdownClock = (
+    <Box sx={{ mb: 2 }}>
+      <Typography
+        variant="subtitle2"
+        sx={{
+          color: "#64748B",
+          fontWeight: 800,
+          mb: 1,
+          textTransform: "uppercase",
+          letterSpacing: "0.5px",
+        }}
+      >
+        ⏳ {t("countdownCaption")}
+      </Typography>
+      {timeLeft.isPast && timeLeft.isToday ? (
+        <Box
+          sx={{
+            p: 2,
+            borderRadius: "12px",
+            bgcolor: "#FEF2F2",
+            border: "1.5px solid #EF4444",
+            textAlign: "center",
+          }}
+        >
+          <Typography
+            variant="h6"
+            sx={{ color: "#991B1B", fontWeight: 900 }}
+          >
+            🔴 {t("drawInProgressBanner")}
+          </Typography>
+        </Box>
+      ) : (
+        // Four equal columns that can shrink below their content, so the seconds box never
+        // runs past the card edge on narrow phones.
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+            gap: { xs: 0.75, sm: 1.5 },
+          }}
+        >
+          {[
+            { label: t("unitDays"), value: timeLeft.days },
+            { label: t("unitHours"), value: timeLeft.hours },
+            { label: t("unitMinutes"), value: timeLeft.minutes },
+            { label: t("unitSeconds"), value: timeLeft.seconds },
+          ].map((unit) => (
+              <Box
+                key={unit.label}
+                sx={{
+                  minWidth: 0,
+                  bgcolor: "#F8FAFC",
+                  border: "1.5px solid #E2E8F0",
+                  borderRadius: "12px",
+                  px: { xs: 0.5, sm: 1.75 },
+                  py: { xs: 1, sm: 1.75 },
+                  textAlign: "center",
+                  boxShadow: "0 2px 6px rgba(0, 0, 0, 0.02)",
+                }}
+              >
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontWeight: 900,
+                    color: "#0B3C5D",
+                    fontSize: { xs: "1.3rem", sm: "2rem" },
+                    lineHeight: 1,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {String(unit.value).padStart(2, "0")}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#64748B",
+                    fontWeight: 800,
+                    fontSize: { xs: "0.58rem", sm: "0.75rem" },
+                    letterSpacing: { xs: 0, sm: "0.02em" },
+                    display: "block",
+                    mt: 0.5,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {unit.label}
+                </Typography>
+              </Box>
+          ))}
+        </Box>
+      )}
+    </Box>
+  );
+
   return (
     <Box sx={{ mt: 3, mb: 6 }}>
       {/* 1. Hero Showcase Card with Brand Navy & Gold Theme */}
@@ -464,13 +568,15 @@ function UpcomingBumperCountdownSection({
                 }}
               />
             </Box>
+            {/* Phones: the countdown comes straight after the logo, before the title and prize. */}
+            <Box sx={{ display: { xs: "block", md: "none" }, mt: 3.5, textAlign: "left" }}>{countdownClock}</Box>
           </Grid>
 
           {/* Right Column: Title, Jackpot & Countdown */}
           <Grid size={{ xs: 12, md: 8 }}>
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.5 }}>
               <Chip
-                label={t("codeChip", { code: lotteryCode })}
+                label={expectedDrawCode ? t("drawNoChip", { code: expectedDrawCode }) : t("codeChip", { code: lotteryCode })}
                 size="small"
                 sx={{ ...WRAP_CHIP_SX, bgcolor: "#EFF6FF", color: "#1D4ED8", fontWeight: 800 }}
               />
@@ -557,87 +663,8 @@ function UpcomingBumperCountdownSection({
               </Box>
             </Box>
 
-            {/* Live Countdown Clock */}
-            <Box sx={{ mb: 2 }}>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: "#64748B",
-                  fontWeight: 800,
-                  mb: 1,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                ⏳ {t("countdownCaption")}
-              </Typography>
-              {timeLeft.isPast && timeLeft.isToday ? (
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: "12px",
-                    bgcolor: "#FEF2F2",
-                    border: "1.5px solid #EF4444",
-                    textAlign: "center",
-                  }}
-                >
-                  <Typography
-                    variant="h6"
-                    sx={{ color: "#991B1B", fontWeight: 900 }}
-                  >
-                    🔴 {t("drawInProgressBanner")}
-                  </Typography>
-                </Box>
-              ) : (
-                <Grid container spacing={1.5}>
-                  {[
-                    { label: t("unitDays"), value: timeLeft.days },
-                    { label: t("unitHours"), value: timeLeft.hours },
-                    { label: t("unitMinutes"), value: timeLeft.minutes },
-                    { label: t("unitSeconds"), value: timeLeft.seconds },
-                  ].map((unit, idx) => (
-                    <Grid size={{ xs: 3 }} key={idx}>
-                      <Box
-                        sx={{
-                          bgcolor: "#F8FAFC",
-                          border: "1.5px solid #E2E8F0",
-                          borderRadius: "12px",
-                          p: { xs: 1.25, sm: 1.75 },
-                          textAlign: "center",
-                          boxShadow: "0 2px 6px rgba(0, 0, 0, 0.02)",
-                        }}
-                      >
-                        <Typography
-                          variant="h4"
-                          sx={{
-                            fontWeight: 900,
-                            color: "#0B3C5D",
-                            fontSize: { xs: "1.4rem", sm: "2rem" },
-                            lineHeight: 1,
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          {String(unit.value).padStart(2, "0")}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#64748B",
-                            fontWeight: 800,
-                            fontSize: { xs: "0.6rem", sm: "0.75rem" },
-                            display: "block",
-                            mt: 0.5,
-                            overflowWrap: "anywhere",
-                          }}
-                        >
-                          {unit.label}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                  ))}
-                </Grid>
-              )}
-            </Box>
+            {/* Live countdown (desktop: here beside the logo column; phones: under the logo) */}
+            <Box sx={{ display: { xs: "none", md: "block" } }}>{countdownClock}</Box>
 
             {/* Interactive Quick CTAs */}
             <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", mt: 3 }}>
@@ -686,9 +713,24 @@ function UpcomingBumperCountdownSection({
                 {t("viewPreviousResults")}
               </Button>
             </Box>
+            {previousDrawDate && (
+              <Typography variant="body2" sx={{ mt: 2, color: "#475569", fontWeight: 600 }}>
+                {t("lastDrawLabel")}{" "}
+                <Link
+                  href={getLotteryUrl(lotterySlug, previousDrawDate)}
+                  style={{ color: "#0B3C5D", fontWeight: 800 }}
+                >
+                  {t("lastDrawLink", { name, date: formatDrawDateDotted(previousDrawDate) })}
+                </Link>
+              </Typography>
+            )}
           </Grid>
         </Grid>
       </Paper>
+
+      {/* Small banner under the countdown card: below the reminder / app buttons, never between
+          them and the timer, so a tap meant for a button cannot land on the ad. */}
+      <DisplayAd variant="topBanner" framed sx={{ mt: 3, mb: 0 }} />
 
       {/* 2. Key Specifications Grid */}
       <Grid container spacing={2} sx={{ mt: 2 }}>
@@ -1076,6 +1118,7 @@ export default function DedicatedLotteryDateClient({
   recentOtherDraws,
   serverTodayDate,
   initialLotteryMeta,
+  expectedDrawCode,
   relatedGuides,
 }: DedicatedLotteryDateClientProps) {
   const router = useLocalizedRouter();
@@ -1762,6 +1805,8 @@ export default function DedicatedLotteryDateClient({
               lotterySlug={lotterySlug}
               selectedDate={selectedDate}
               lotteryDbMeta={initialLotteryMeta}
+              expectedDrawCode={expectedDrawCode}
+              previousDrawDate={availableDates.find((d) => d < selectedDate)}
             />
           ) : (
             <Paper
