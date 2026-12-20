@@ -365,9 +365,36 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
   }
 };
 
+/**
+ * The highest-volume Google searches in India for the homepage's topic (Google Ads data,
+ * Dec 2025 – Nov 2026): added to every homepage variant's keywords.
+ */
+const TOP_SEARCH_KEYWORDS = [
+  "kerala lottery result today live",
+  "kl result today",
+  "kerala lottery result today",
+  "kl lottery result",
+  "kerala lottery",
+  "kerala lottery result yesterday",
+  "kerala lottery result today 3pm",
+  "kerala lottery monthly chart",
+  "kerala state today lottery result",
+  "kerala jackpot result today",
+];
+
+/** The variant's keywords, then the top searches it does not already carry (case-insensitive). */
+const withTopSearchKeywords = (keywords: string[]): string[] => {
+  const seen = new Set(keywords.map((keyword) => keyword.toLowerCase()));
+  return [
+    ...keywords,
+    ...TOP_SEARCH_KEYWORDS.filter((keyword) => !seen.has(keyword)),
+  ];
+};
+
 export const getTodaySEOPackage = cache(async (): Promise<TodaySEOData> => {
   const data = await loadTodaySeoData();
-  return { ...data, ...buildHomeSeoText(DEFAULT_LOCALE, data) };
+  const text = buildHomeSeoText(DEFAULT_LOCALE, data);
+  return { ...data, ...text, keywords: withTopSearchKeywords(text.keywords) };
 });
 
 const PUBLISHER = {
