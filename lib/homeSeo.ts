@@ -11,6 +11,12 @@ import {
   getCachedPostponedDraws,
 } from "@/lib/drawCache";
 import { formatDrawDateDotted, getExpectedDrawCode } from "@/lib/drawIndexing";
+import {
+  DRAW_EVENT_LOCATION,
+  DRAW_EVENT_ORGANIZER,
+  DRAW_EVENT_PERFORMER,
+  buildDrawTicketOffer,
+} from "@/lib/drawEventSchema";
 import { PRIZE_TIER_MESSAGE_KEY, getPrizeTierStatus } from "@/lib/liveStatus";
 import { getWeeklyScheduleEntries } from "@/lib/homeInitialData";
 import {
@@ -29,7 +35,8 @@ import { getT, localizeAmount } from "@/lib/i18n/server";
  * (lib/drawCache.ts). React cache() shares one result per render.
  *
  * Title, description and keywords: buildHomeSeoText (the wording that ranked from September to
- * 11 December 2026, e.g. "LIVE Kerala Lottery Result Today (29.11.2026) | Samrudhi (SM) Results").
+ * 11 December 2026, e.g. "LIVE Kerala Lottery Result Today (29.11.2026) | Samrudhi (SM-86) Results"; before the draw it
+ * carries the expected draw number, the bare lottery code only when that number is unknown).
  */
 
 const SITE_NAME = "Kerala Lottery Result Today";
@@ -50,6 +57,8 @@ export interface TodaySEOData {
   lotteryCode: string;
   lotteryNameMl: string;
   jackpot: string;
+  /** Ticket price as stored ("₹50"), "" when unknown. */
+  ticketPrice: string;
   /** 1st prize ticket once it is published, else "". */
   firstTicket: string;
   /** "11.12.2026" */
@@ -195,15 +204,17 @@ export const buildHomeSeoText = (
     };
   }
 
-  // 5. Before the draw: today's weekly lottery from 00:00 IST
+  // 5. Before the draw: today's weekly lottery from 00:00 IST, with its expected draw number
+  //    ("SM-86"); the bare lottery code ("SM") only when the number is unknown.
   const shortCode = seo.lotteryKey || code;
   return {
-    title: `${prefix} | ${name} (${shortCode}) Results`,
-    description: `Kerala Lottery Result Today (${date}) for ${name} (${seo.lotteryNameMl}, ${shortCode}). Check 1st prize ${seo.jackpot} winning ticket, live 3:00 PM draw results, prize chart, and PDF download.`,
+    title: `${prefix} | ${name} (${code}) Results`,
+    description: `Kerala Lottery Result Today (${date}) for ${name} (${seo.lotteryNameMl}, ${code}). Check 1st prize ${seo.jackpot} winning ticket, live 3:00 PM draw results, prize chart, and PDF download.`,
     keywords: [
       "LIVE Kerala Lottery Result Today",
       `${name} Result Today`,
-      `${name} ${shortCode} Results`,
+      `${name} ${code} Results`,
+      ...(code !== shortCode ? [`${name} ${shortCode} Results`] : []),
       `${name} Kerala Lottery`,
       `${seo.lotteryNameMl} ഫലം`,
       `Kerala Lottery Result ${date}`,
@@ -275,6 +286,7 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
         lotteryCode: postponed.lottery_code || "",
         lotteryNameMl: "കേരള ലോട്ടറി",
         jackpot: "₹1 Crore",
+        ticketPrice: "",
         isPostponed: true,
         postponedReason: postponed.reason || "",
         postponedStatus: postponed.status,
@@ -304,6 +316,8 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
         jackpot: bumperDraw.jackpot?.trim()
           ? withRupee(bumperDraw.jackpot)
           : BUMPER_JACKPOT_FALLBACK,
+        ticketPrice: resolveLotteryDisplayMeta(bumperDraw.code, bumperDraw)
+          .ticketPrice,
         firstTicket,
         isBumper: true,
         drawResult,
@@ -320,7 +334,7 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
       getExpectedDrawCode(weekly.code, isoDate, previousDraws, weekly.day) ||
       drawResult?.lottery_code ||
       weekly.code;
-    const { jackpot } = resolveLotteryDisplayMeta(weekly.code);
+    const { jackpot, ticketPrice } = resolveLotteryDisplayMeta(weekly.code);
     return {
       ...base,
       variant,
@@ -329,6 +343,7 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
       lotteryCode: code,
       lotteryNameMl: weekly.nameMl,
       jackpot: withRupee(jackpot),
+      ticketPrice,
       firstTicket,
       drawResult,
     };
@@ -345,6 +360,7 @@ const loadTodaySeoData = async (): Promise<SeoData> => {
       lotteryCode: weekly.code,
       lotteryNameMl: weekly.nameMl,
       jackpot: withRupee(weekly.jackpot ?? "1 Crore"),
+      ticketPrice: resolveLotteryDisplayMeta(weekly.code).ticketPrice,
     };
   }
 };
@@ -414,6 +430,7 @@ export const buildHomeJsonLd = (
       };
     })
     .reverse();
+  const ticketOffer = buildDrawTicketOffer(seo.ticketPrice, homeUrl);
   const schedule = getWeeklyScheduleEntries(locale)
     .map(({ weekday, name, code }) => `${weekday} ${name} (${code})`)
     .join(", ");
@@ -456,23 +473,10 @@ export const buildHomeJsonLd = (
           : "https://schema.org/EventScheduled",
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         image: [`${SITE_URL}/og-image.png`],
-        location: {
-          "@type": "Place",
-          name: "Gorky Bhavan",
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: "Near Bakery Junction",
-            addressLocality: "Thiruvananthapuram",
-            addressRegion: "Kerala",
-            postalCode: "695014",
-            addressCountry: "IN",
-          },
-        },
-        organizer: {
-          "@type": "Organization",
-          name: "Directorate of Kerala State Lotteries",
-          url: "https://statelottery.kerala.gov.in",
-        },
+        location: DRAW_EVENT_LOCATION,
+        organizer: DRAW_EVENT_ORGANIZER,
+        performer: DRAW_EVENT_PERFORMER,
+        ...(ticketOffer && { offers: ticketOffer }),
       },
       coverageStartTime: dayStart,
       coverageEndTime: `${seo.isoDate}T23:59:59+05:30`,

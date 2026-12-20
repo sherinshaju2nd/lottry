@@ -21,6 +21,12 @@ import { formatIsoDate } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
+import {
+  DRAW_EVENT_LOCATION,
+  DRAW_EVENT_ORGANIZER,
+  DRAW_EVENT_PERFORMER,
+  buildDrawTicketOffer,
+} from "@/lib/drawEventSchema";
 import LotteryDetailsClient from "./LotteryDetailsClient";
 import { localizeDrawDay, translatedOnly } from "./lotteryLocale";
 import { localizeAmountUnits } from "@/lib/i18n/format";
@@ -387,31 +393,11 @@ const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           image: [schemeSchema.image],
           url: pageUrl,
-          location: {
-            "@type": "Place",
-            name: "Gorky Bhavan",
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: "Near Bakery Junction",
-              addressLocality: "Thiruvananthapuram",
-              addressRegion: "Kerala",
-              postalCode: "695014",
-              addressCountry: "IN",
-            },
-          },
-          organizer: {
-            "@type": "Organization",
-            name: "Directorate of Kerala State Lotteries",
-            url: "https://statelottery.kerala.gov.in",
-          },
+          location: DRAW_EVENT_LOCATION,
+          organizer: DRAW_EVENT_ORGANIZER,
+          performer: DRAW_EVENT_PERFORMER,
           ...(numericTicketPrice && {
-            offers: {
-              "@type": "Offer",
-              price: numericTicketPrice,
-              priceCurrency: "INR",
-              availability: "https://schema.org/InStoreOnly",
-              url: pageUrl,
-            },
+            offers: buildDrawTicketOffer(numericTicketPrice, pageUrl),
           }),
         }
       : null;

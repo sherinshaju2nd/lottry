@@ -21,6 +21,12 @@ import {
   getCachedRecentDraws,
   getCachedSingleDraw,
 } from "@/lib/drawCache";
+import {
+  DRAW_EVENT_LOCATION,
+  DRAW_EVENT_ORGANIZER,
+  DRAW_EVENT_PERFORMER,
+  buildDrawTicketOffer,
+} from "@/lib/drawEventSchema";
 import DedicatedLotteryDateClient from "./DedicatedLotteryDateClient";
 import DrawInsightsSection from "@/components/DrawInsightsSection";
 import { cache } from "react";
@@ -374,6 +380,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
     description: t("ldArticleDescription", { name, altName: alt.text, date: dateParam, jackpot: jackpotAmount }),
   };
 
+  const drawOffer = buildDrawTicketOffer(numericPrice, drawUrl);
   const eventSchema = {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -383,18 +390,7 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
     endDate: `${dateParam}T17:00:00+05:30`,
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location: {
-      "@type": "Place",
-      name: "Gorky Bhavan",
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "Near Bakery Junction",
-        addressLocality: "Thiruvananthapuram",
-        addressRegion: "Kerala",
-        postalCode: "695014",
-        addressCountry: "IN",
-      },
-    },
+    location: DRAW_EVENT_LOCATION,
     image: `${SITE_URL}${getLotteryLogo(lotteryCode) || "/logo-round-512.png"}`,
     description: t("ldEventDescription", {
       name,
@@ -403,18 +399,9 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
       time: drawTime,
       jackpot: jackpotAmount,
     }),
-    offers: {
-      "@type": "Offer",
-      price: numericPrice,
-      priceCurrency: "INR",
-      availability: "https://schema.org/InStoreOnly",
-      url: drawUrl,
-    },
-    organizer: {
-      "@type": "Organization",
-      name: "Directorate of Kerala State Lotteries",
-      url: "https://statelottery.kerala.gov.in",
-    },
+    ...(drawOffer && { offers: drawOffer }),
+    organizer: DRAW_EVENT_ORGANIZER,
+    performer: DRAW_EVENT_PERFORMER,
   };
 
   const faqVars = { name, date: dateParam, time: drawTime, firstTime: firstPrizeTime, jackpot: jackpotAmount, price: dbTicketPrice };
