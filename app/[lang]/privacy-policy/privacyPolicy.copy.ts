@@ -23,7 +23,7 @@ const en: LegalCopy = {
           "<b>Automatically collected data:</b> IP address, device and browser type, operating system, app version, and usage data such as pages viewed, collected through cookies, server logs and similar technologies.",
           "<b>Information you provide:</b> for example your name and email address if you email us.",
           "<b>Data stored on your device:</b> ticket numbers you save to your watchlist and display preferences are kept in your browser's local storage and are not sent to our servers.",
-          "<b>Advertising and analytics data:</b> collected by Google AdSense and Google Analytics as described in Sections 5 and 6.",
+          "<b>Advertising and analytics data:</b> collected by Google AdSense (website), Google AdMob (Android app) and Google Analytics as described in Sections 5 and 6. In the Android app this includes your device's Advertising ID.",
         ],
         "We do not collect payment details, government ID numbers, or lottery ticket purchase data.",
       ],
@@ -49,7 +49,7 @@ const en: LegalCopy = {
     },
     {
       id: "advertising",
-      heading: "Advertising (Google AdSense)",
+      heading: "Advertising (Google AdSense and Google AdMob)",
       blocks: [
         "We use Google AdSense to show advertisements on this website. In connection with this:",
         [
@@ -59,6 +59,14 @@ const en: LegalCopy = {
           "If you opt out, you will still see ads, but they will be less relevant to you. Ads may also be shown based on the page you are reading (contextual ads), which does not rely on your browsing history.",
           "Learn more about how Google uses information from sites that use its services at <partnerSites>How Google uses information from sites or apps that use our services</partnerSites>.",
         ],
+        "<b>Advertising in our mobile app (Google AdMob):</b> our Android app shows banner ads from Google AdMob. In connection with this:",
+        [
+          "The Google Mobile Ads SDK collects and shares with Google your device's Advertising ID, your IP address (used for approximate location), device and app information, and ad interactions (such as ad views and taps), to show ads, measure them, limit repeated ads and prevent fraud.",
+          "Where you have agreed to personalised ads, Google may use this data to show ads based on your interests. Otherwise only non-personalised ads are shown.",
+          "You can reset or delete your Advertising ID, or opt out of personalised ads, in your Android device settings under <b>Settings → Google → Ads</b> (or <b>Settings → Privacy → Ads</b>, depending on your device).",
+          "Learn more at <partnerSites>How Google uses information from sites or apps that use our services</partnerSites>.",
+        ],
+        "<b>Users in the EEA, UK, Switzerland and US states with privacy laws:</b> where required, the app asks for your choice before ads are requested, through a consent message provided by Google. You can change it at any time from <b>Ad privacy settings</b> in the app's side menu.",
         "<b>Visitors in the EEA, UK and Switzerland:</b> we ask for your consent before personalised ads or non-essential cookies are used, through a consent message provided by Google (a Google-certified consent management platform). You can change or withdraw your choice at any time from the privacy settings link shown with that message, or by clearing this site's cookies.",
         'Advertisers have no influence over our lottery results or articles. We never show or accept advertising for online lottery sales, betting, or "lucky number" services.',
       ],

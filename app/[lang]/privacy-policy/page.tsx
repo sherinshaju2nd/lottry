@@ -4,7 +4,7 @@ import { LegalDocument, legacyLegalMetadata, externalLink } from "../_legal/Lega
 import { PRIVACY_POLICY_COPY } from "./privacyPolicy.copy";
 
 const PATH = "/privacy-policy";
-const LAST_UPDATED = "2026-11-14";
+const LAST_UPDATED = "2026-12-20";
 
 /** Page metadata. */
 const EN_METADATA = legacyLegalMetadata({
