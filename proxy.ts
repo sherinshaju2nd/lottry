@@ -24,6 +24,7 @@ const RESERVED_ROUTES = new Set([
   "faq",
   "guide",
   "kerala-lottery-app",
+  "kerala-lottery-result-tomorrow",
   "kerala-lottery-result-yesterday",
   "kerala-lottery-tax-calculator",
   "lotteries",

@@ -25,6 +25,7 @@ const buildFullUrlList = async (): Promise<string[]> => {
     SITE_URL,
     `${SITE_URL}/lotteries`,
     `${SITE_URL}/kerala-lottery-result-yesterday`,
+    `${SITE_URL}/kerala-lottery-result-tomorrow`,
     `${SITE_URL}/analytics`,
     `${SITE_URL}/search`,
     `${SITE_URL}/kerala-lottery-app`,

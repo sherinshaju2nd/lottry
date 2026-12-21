@@ -30,6 +30,7 @@ export const yesterday = defineMessages({
     todayHeading: "Kerala lottery result today",
     todayText: "Today's draw is live from 3 PM (bumper draws from 2 PM).",
     todayLink: "Kerala lottery result today live",
+    tomorrowLink: "Kerala lottery result tomorrow",
     previousHeading: "Previous Kerala lottery results",
     chartLink: "Kerala lottery result chart",
     /** Screen-reader suffix of a previous-result link (lowercase in English). */

@@ -27,6 +27,7 @@ import { search } from "./search";
 import { seo } from "./seo";
 import { taxCalculator } from "./taxCalculator";
 import { widgets } from "./widgets";
+import { tomorrow } from "./tomorrow";
 import { yesterday } from "./yesterday";
 
 export const MESSAGES = {
@@ -54,6 +55,7 @@ export const MESSAGES = {
   seo,
   taxCalculator,
   widgets,
+  tomorrow,
   yesterday,
 };
 

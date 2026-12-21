@@ -328,6 +328,12 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
           >
             {t("todayLink")}
           </Link>
+          <Link
+            href="/kerala-lottery-result-tomorrow"
+            className="mt-3 block text-center font-bold text-[#0B3C5D] underline-offset-4 hover:underline"
+          >
+            {t("tomorrowLink")}
+          </Link>
         </section>
 
         {/* Previous results */}

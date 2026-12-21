@@ -120,6 +120,7 @@ export const buildSitemapEntries = async (): Promise<SitemapEntry[]> => {
     entry("/", latestOf(todayMidnightIST, newestResult)),
     // Switches to the previous day's draw at 00:00 IST.
     entry("/kerala-lottery-result-yesterday", todayMidnightIST),
+    entry("/kerala-lottery-result-tomorrow", todayMidnightIST),
     ...ALL_LOTTERIES.map(({ code }) => entry(getLotteryUrl(code), newestByCode[code])),
     ...upcomingEntries,
     ...drawEntries,

@@ -276,6 +276,12 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
               </li>
             ))}
           </ul>
+          <Link
+            href="/kerala-lottery-result-tomorrow"
+            className="mt-3 inline-block font-bold text-[#0B3C5D] underline-offset-4 hover:underline"
+          >
+            {t("upcomingTomorrowLink", { date: formatDrawDateDotted(upcomingDraws[0]?.date ?? seo.isoDate) })}
+          </Link>
         </article>
       )}
     </section>

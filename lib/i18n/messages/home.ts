@@ -63,6 +63,7 @@ export const home = defineMessages({
     upcomingTitle: "Upcoming Kerala lottery draws",
     upcomingItem: "{name} – {date}, 3:00 PM",
     upcomingCountdown: "Countdown →",
+    upcomingTomorrowLink: "Kerala lottery result tomorrow ({date}) and draw dates",
 
     // HomeLiveClient: ticket search form
     searchRequired: "Please enter a ticket number or last 4 digits",
