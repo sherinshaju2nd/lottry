@@ -7,7 +7,9 @@ import { buildSitemapEntries, fallbackSitemapEntries, renderEnglishSitemap, SITE
  * build of 2026-12-06 (neither `revalidate` nor revalidatePath refreshed it); Route Handlers
  * like /feed.xml refresh normally.
  */
-export const revalidate = 3600; // also refreshed on-demand: revalidatePath("/sitemap.xml") on sync + midnight
+// Daily fallback only: refreshed on demand by result syncs (new draw / 1st prize), admin article
+// saves and the 00:15 IST midnight job.
+export const revalidate = 86400;
 
 export async function GET(): Promise<Response> {
   let entries: SitemapEntry[];

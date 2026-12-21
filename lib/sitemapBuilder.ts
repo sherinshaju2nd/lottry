@@ -160,5 +160,5 @@ export const renderEnglishSitemap = (entries: SitemapEntry[]): string => {
 
 export const SITEMAP_HEADERS = {
   "Content-Type": "application/xml; charset=utf-8",
-  "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+  "Cache-Control": "public, max-age=900, s-maxage=900, stale-while-revalidate=1800",
 };

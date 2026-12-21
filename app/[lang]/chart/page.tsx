@@ -8,7 +8,8 @@ import { YearChart, buildYearChartMetadata } from "./YearChart";
  * "Kerala lottery result chart": the current (IST) year, with the two newest months in full and
  * the earlier months of the year as links. Older years live at /chart/{year}.
  */
-export const revalidate = 3600;
+// Daily fallback: a new draw or 1st prize refreshes its chart pages on demand (lib/drawRevalidation.ts).
+export const revalidate = 86400;
 
 export const generateMetadata = async ({ params }: PageProps<"/[lang]/chart">): Promise<Metadata> =>
   buildYearChartMetadata({

@@ -341,7 +341,7 @@ async function runSync(todayIST: string, isVercelCron: boolean, startTime: numbe
     ];
 
     // Refresh caches first so search engines fetch the new pages; IndexNow never throws.
-    await refreshAfterDrawChange(draw);
+    await refreshAfterDrawChange(draw, { listing: lastResult.listingChanged !== false });
     const indexNow = await submitUrlsToIndexNow(updatedUrls);
     if (!indexNow.success) console.warn("[Post-Sync] IndexNow ping failed:", indexNow.error ?? indexNow.status);
   } catch (syncPostErr) {

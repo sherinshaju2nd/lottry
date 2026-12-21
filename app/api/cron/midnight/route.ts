@@ -67,6 +67,8 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
     "/chart",
     "/sitemap.xml",
     "/feed.xml",
+    "/llms.txt",
+    "/llms-full.txt",
     "/lotteries",
     ...todaysCodes.flatMap((code) => [getLotteryUrl(code), getLotteryUrl(code, today)]),
     ...upcomingDrawPaths,
@@ -78,7 +80,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
     try {
       // Pages (app/[lang]); route handlers (sitemap, feed) by their own path.
       if (path === "/sitemap.xml") revalidateSitemaps();
-      else if (path.endsWith(".xml")) revalidatePath(path);
+      else if (path.endsWith(".xml") || path.endsWith(".txt")) revalidatePath(path);
       else revalidatePageInAllLocales(path);
       revalidated.push(path);
     } catch (err: unknown) {
@@ -97,7 +99,7 @@ const handle = async (req: NextRequest): Promise<NextResponse> => {
   const homeOk = [firstPass, secondPass].some((pass) => pass[0]?.status === 200);
   // Only ping IndexNow once the new day is actually being served.
   const indexNow = homeOk
-    ? await submitUrlsToIndexNow(urls.filter((url) => !url.endsWith(".xml")))
+    ? await submitUrlsToIndexNow(urls.filter((url) => !url.endsWith(".xml") && !url.endsWith(".txt")))
     : { success: false, status: undefined, error: "skipped: homepage not refreshed", count: 0 };
 
   const log = `[midnight] run=${run} ${today} (${weekday}) refreshed ${revalidated.length} paths, homepage ${homeOk ? "OK" : "FAILED"}; IndexNow ${indexNow.status ?? indexNow.error}`;

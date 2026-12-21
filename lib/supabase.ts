@@ -302,6 +302,8 @@ export interface SaveDrawOptions {
 /** A stored draw code is worth keeping only if it is a real code (has a number, e.g. SM-84). */
 const isUsableDrawCode = (code: unknown): code is string => typeof code === "string" && /\d/.test(code);
 
+const firstTicketOf = (first: unknown): string => (first as FirstPrize | null)?.ticket?.trim() ?? "";
+
 export async function saveDrawResultToSupabase(
   data: {
     draw_date: string;
@@ -406,8 +408,15 @@ export async function saveDrawResultToSupabase(
         mergedPayload,
       );
       if (unchanged) {
-        return { ...stored, first_prize: storedFirst, prizes: storedPrizes, changed: false };
+        return { ...stored, first_prize: storedFirst, prizes: storedPrizes, changed: false, listingChanged: false };
       }
+
+      // The sitemap and feed only list the draw (name, code, date, 1st prize): lower prize tiers
+      // arriving during the live draw don't change them.
+      const listingChanged =
+        stored.draw_name !== mergedPayload.draw_name ||
+        stored.draw_code !== mergedPayload.draw_code ||
+        firstTicketOf(storedFirst) !== firstTicketOf(mergedPayload.first_prize);
 
       const { data: updated, error: updateErr } = await supabaseServer
         .from("draw_results")
@@ -416,7 +425,7 @@ export async function saveDrawResultToSupabase(
         .select();
 
       if (!updateErr && updated && updated.length > 0) {
-        return { ...updated[0], changed: true };
+        return { ...updated[0], changed: true, listingChanged };
       }
       // Never fall through to the raw upsert below: it would overwrite admin data with empty API values.
       console.error("[supabase] draw_results update failed:", updateErr?.message ?? "no row returned");
@@ -430,7 +439,7 @@ export async function saveDrawResultToSupabase(
       .select();
 
     if (!upsertError && upsertData && upsertData.length > 0) {
-      return { ...upsertData[0], changed: true };
+      return { ...upsertData[0], changed: true, listingChanged: true };
     }
 
     // 3. Fallback Insert
@@ -442,7 +451,7 @@ export async function saveDrawResultToSupabase(
     if (insertError) {
       console.error("[supabase] draw_results save failed:", upsertError?.message ?? "", insertError.message);
     }
-    return inserted?.[0] ? { ...inserted[0], changed: true } : null;
+    return inserted?.[0] ? { ...inserted[0], changed: true, listingChanged: true } : null;
   } catch (err: unknown) {
     console.error("[supabase] draw_results save error:", err instanceof Error ? err.message : String(err));
     return null;

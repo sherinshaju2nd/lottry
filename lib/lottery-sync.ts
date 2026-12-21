@@ -29,6 +29,11 @@ export interface SyncLotteryResult {
    * was written). Callers refresh caches/pages only when this is true.
    */
   changed?: boolean;
+  /**
+   * True when the draw is new or its name, code or 1st prize changed: what the sitemap and feed
+   * show. False for lower prize tiers arriving during the live draw.
+   */
+  listingChanged?: boolean;
   /** True when nothing was saved because no source showed today's draw yet (not an error). */
   skipped?: boolean;
 }
@@ -96,6 +101,7 @@ const saveSourceResponse = async (
     first_prize?: StructuredDrawResult["first"];
     prizes?: StructuredDrawResult["prizes"];
     changed?: boolean;
+    listingChanged?: boolean;
   };
   const storedIdentity = {
     draw_name: storedRow.draw_name ?? payload.draw_name,
@@ -122,6 +128,7 @@ const saveSourceResponse = async (
     source: sourceName,
     attempts: attemptSummary,
     changed: storedRow.changed !== false,
+    listingChanged: storedRow.listingChanged !== false,
   };
 };
 

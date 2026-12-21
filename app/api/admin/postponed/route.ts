@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refreshAfterDrawChange } from "@/lib/drawRevalidation";
+import { revalidatePageInAllLocales } from "@/lib/i18n/revalidate";
 import {
   getPostponedDraws,
   savePostponedDraw,
@@ -52,6 +53,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: result.error }, { status: 500 });
     }
     await refreshAfterDrawChange({ lottery_code: body.lottery_code, draw_date: body.draw_date });
+    // Today's draw moved to a later date: the upcoming-draws page must show the new date too.
+    if (body.rescheduled_date) revalidatePageInAllLocales("/kerala-lottery-result-tomorrow");
 
     return NextResponse.json({
       success: true,

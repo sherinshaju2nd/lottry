@@ -6,7 +6,9 @@ import {
 } from "@/lib/supabase";
 import { getAllBlogs, getBlogPath } from "@/data/blogs";
 import { fetchArticlesForSitemap, getArticlePath, getCategoryMeta } from "@/lib/articles";
-export const revalidate = 3600; // 1 hour (revalidated on-demand when draws sync)
+// Daily fallback only: refreshed on demand by result syncs (new draw / 1st prize), admin article
+// saves and the 00:15 IST midnight job.
+export const revalidate = 86400;
 
 function getTodayISTInfo() {
   const now = new Date();

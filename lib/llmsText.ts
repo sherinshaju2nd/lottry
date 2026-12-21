@@ -41,7 +41,7 @@ export const llmsTextResponse = async (fileName: "llms.txt" | "llms-full.txt"): 
       status: 200,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
         "Access-Control-Allow-Origin": "*",
       },
     });

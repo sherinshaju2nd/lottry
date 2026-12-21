@@ -2,7 +2,8 @@ import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { getChartRowsForMonth, parseChartMonth, parseChartYear } from "@/lib/chartData";
 
 /** CSV download of one month of the Kerala lottery result chart (/chart/{year}/{month}/csv). */
-export const revalidate = 3600;
+// Daily fallback: a new draw or 1st prize refreshes its chart pages on demand (lib/drawRevalidation.ts).
+export const revalidate = 86400;
 
 /** Quotes a CSV field when needed; a leading =,+,-,@ is prefixed with ' so spreadsheets don't run it. */
 const csvField = (value: string): string => {

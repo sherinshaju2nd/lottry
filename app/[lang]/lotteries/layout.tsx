@@ -18,8 +18,9 @@ import { getMessages, getT, resolveLocale, localizeAmount } from "@/lib/i18n/ser
 import { seasonLabel } from "./lotteryLabels";
 
 
-// Latest-result links refresh hourly; result syncs also revalidate on demand.
-export const revalidate = 3600;
+// Refreshed on demand by result syncs (new draw / 1st prize), lottery edits and the midnight job;
+// daily fallback.
+export const revalidate = 86400;
 
 const PAGE_PATH = "/lotteries";
 

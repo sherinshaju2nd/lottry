@@ -21,8 +21,9 @@ import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 
 // Results syncs call revalidatePageInAllLocales("/") on demand, and /api/cron/midnight refreshes
-// it at 00:15 IST; this is the fallback refresh interval.
-export const revalidate = 300;
+// it at 00:15 IST; live numbers reach the browser over the socket in HomeLiveClient. This is
+// only the fallback refresh interval (1 h keeps ISR writes low).
+export const revalidate = 3600;
 
 /** Title and description follow today's draw (LIVE before the 1st prize, OUT + ticket after). */
 export async function generateMetadata(): Promise<Metadata> {

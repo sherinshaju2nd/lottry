@@ -16,7 +16,7 @@ import {
 } from "@/lib/articles";
 
 // Admin saves call revalidatePath(`/news/${slug}`); new slugs render on first request.
-export const revalidate = 300;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 /** "More articles" grid size (2 rows of 3 on desktop). */

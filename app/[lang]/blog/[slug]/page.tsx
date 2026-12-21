@@ -13,8 +13,9 @@ import BlogPostClient from "@/components/BlogPostClient";
 import { getBlogDrawContext, getBlogRecentDraws } from "@/lib/blogDraw";
 import { founderPersonSchema, isFounderAuthor } from "@/lib/siteAuthor";
 
-// Draw dates come from the DB (lotteries.draw_date) — refresh hourly
-export const revalidate = 3600;
+// Recent draws + bumper dates come from the DB: refreshed on demand when a new draw or 1st prize
+// is saved (lib/drawRevalidation.ts); daily fallback.
+export const revalidate = 86400;
 // Unknown slugs get a real 404 instead of a streamed notFound()
 export const dynamicParams = false;
 

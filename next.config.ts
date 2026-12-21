@@ -102,7 +102,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+            value: "public, max-age=900, s-maxage=900, stale-while-revalidate=1800",
           },
         ],
       },

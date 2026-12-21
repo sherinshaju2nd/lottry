@@ -34,7 +34,8 @@ import {
 } from "../../ChartSections";
 
 /** "Kerala lottery result chart {Month} {Year}": every draw of one month with the 1st prize winner. */
-export const revalidate = 3600;
+// Daily fallback: a new draw or 1st prize refreshes its chart pages on demand (lib/drawRevalidation.ts).
+export const revalidate = 86400;
 export const dynamicParams = true;
 export const generateStaticParams = async (): Promise<{ year: string; month: string }[]> => [];
 

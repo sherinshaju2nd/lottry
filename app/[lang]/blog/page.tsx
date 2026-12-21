@@ -17,8 +17,8 @@ import {
 } from "@/lib/posts";
 
 // Merged "Articles & News" listing. Admin article saves revalidate "/blog";
-// the timer also picks up scheduled articles once their publish time passes.
-export const revalidate = 300;
+// the timer also picks up scheduled articles once their publish time passes (within 24 h).
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ lang: string }> };
 

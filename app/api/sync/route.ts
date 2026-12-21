@@ -40,13 +40,14 @@ const isAutomatedCall = (req: NextRequest): boolean =>
 
 const syncAll = async (forceRefresh: boolean) => {
   const outcomes = await fetchAndSyncAllSources();
-  const results = outcomes.map(({ sourceId, name, result: { success, error, data, changed } }) => ({
+  const results = outcomes.map(({ sourceId, name, result: { success, error, data, changed, listingChanged } }) => ({
     sourceId,
     name,
     success,
     error,
     data,
     changed,
+    listingChanged,
   }));
   const synced = results.filter(({ success }) => success);
 
@@ -58,7 +59,9 @@ const syncAll = async (forceRefresh: boolean) => {
       .map(({ data }) => [`${data?.lottery_code}:${data?.draw_date}`, data]),
   );
   if (refreshDraws.size > 0) {
-    refreshDraws.forEach((draw) => revalidateDrawPages(draw));
+    // Sitemap + feed once, and only for a manual sync or a draw whose listing changed.
+    const listing = forceRefresh || synced.some(({ changed, listingChanged }) => changed !== false && listingChanged !== false);
+    [...refreshDraws.values()].forEach((draw, index) => revalidateDrawPages(draw, { listing: listing && index === 0 }));
     await invalidateDrawData([...refreshDraws.values()]);
   }
 
@@ -82,7 +85,7 @@ const handleSync = async (req: NextRequest, successMessage: string) => {
     if (mode.kind === "all") return await syncAll(forceRefresh);
 
     const result = mode.kind === "source" ? await fetchAndSyncFromSource(mode.sourceId) : await fetchAndSyncLatestLottery("admin-sync");
-    const { success, error, data, source, attempts, changed, skipped } = result;
+    const { success, error, data, source, attempts, changed, listingChanged, skipped } = result;
 
     if (!success) {
       // skipped = sources still show another day's draw: expected before results are out, not a failure.
@@ -93,7 +96,9 @@ const handleSync = async (req: NextRequest, successMessage: string) => {
     }
 
     // Refresh pages + data cache on a real change, or always when an admin pressed Sync.
-    if (forceRefresh || changed !== false) await refreshAfterDrawChange(data);
+    if (forceRefresh || changed !== false) {
+      await refreshAfterDrawChange(data, { listing: forceRefresh || listingChanged !== false });
+    }
     return NextResponse.json(
       { success: true, message: successMessage, data, source, attempts, changed: changed !== false },
       { headers: noStore },
