@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef, type ReactNode } from "react";
+import React, { useState, useEffect, type ReactNode } from "react";
+import { useInstallVideo, INSTALL_VIDEO_POSTER } from "@/lib/useInstallVideo";
+import InstallVideoPlayButton from "@/components/InstallVideoPlayButton";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -299,10 +301,8 @@ export default function KeralaLotteryAppPage() {
   const [installNotice, setInstallNotice] = useState<InstallNotice | null>(null);
   const [expandedFaq, setExpandedFaq] = useState<string | false>("faq_ios");
 
-  // Video Player state
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [isMuted, setIsMuted] = useState<boolean>(true);
+  // Video Player state (lazy: downloads only once on screen)
+  const { videoRef, isPlaying, isMuted, hasStarted, togglePlay, restartVideo, toggleMute } = useInstallVideo("KeralaLotteryAppPage");
 
   const [todayDraw, setTodayDraw] = useState<TodayDraw>(() => weeklyDrawFor(getTodayISTInfo().weekday, false));
 
@@ -413,41 +413,6 @@ export default function KeralaLotteryAppPage() {
 
   const handleOpenPlayStore = () => {
     window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
-  };
-
-  const playVideo = async (video: HTMLVideoElement) => {
-    try {
-      await video.play();
-      setIsPlaying(true);
-    } catch (err: unknown) {
-      console.warn("Install video could not play:", err instanceof Error ? err.message : String(err));
-      setIsPlaying(false);
-    }
-  };
-
-  const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (isPlaying) {
-      video.pause();
-      setIsPlaying(false);
-    } else {
-      playVideo(video);
-    }
-  };
-
-  const restartVideo = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.currentTime = 0;
-    playVideo(video);
-  };
-
-  const toggleMute = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = !video.muted;
-    setIsMuted(video.muted);
   };
 
   /** "₹1 Crore" → "₹1 കോടി" (numbers stay as written). */
@@ -863,9 +828,9 @@ export default function KeralaLotteryAppPage() {
                     >
                       <video
                         ref={videoRef}
-                        src="/ios-install-steps.mp4"
+                        poster={INSTALL_VIDEO_POSTER}
+                        preload="none"
                         aria-label={t("videoLabel")}
-                        autoPlay
                         loop
                         muted={isMuted}
                         playsInline
@@ -877,42 +842,46 @@ export default function KeralaLotteryAppPage() {
                         }}
                       />
 
-                      {/* Video Quick Controls Overlay */}
-                      <Box
-                        sx={{
-                          position: "absolute",
-                          bottom: 12,
-                          left: "50%",
-                          transform: "translateX(-50%)",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                          p: 0.6,
-                          borderRadius: "100px",
-                          bgcolor: "rgba(15, 23, 42, 0.75)",
-                          backdropFilter: "blur(12px)",
-                          border: "1px solid rgba(255, 255, 255, 0.2)",
-                          zIndex: 5,
-                        }}
-                      >
-                        <Tooltip title={isPlaying ? t("videoPause") : t("videoPlay")}>
-                          <IconButton size="small" onClick={togglePlay} sx={videoButtonSx}>
-                            {isPlaying ? <PauseIcon sx={{ fontSize: 16 }} /> : <PlayArrowIcon sx={{ fontSize: 16 }} />}
-                          </IconButton>
-                        </Tooltip>
+                      {!hasStarted && <InstallVideoPlayButton onClick={togglePlay} label={t("videoPlay")} size={72} />}
 
-                        <Tooltip title={t("videoReplay")}>
-                          <IconButton size="small" onClick={restartVideo} sx={videoButtonSx}>
-                            <ReplayIcon sx={{ fontSize: 16 }} />
-                          </IconButton>
-                        </Tooltip>
+                      {/* Video Quick Controls Overlay (shown once started) */}
+                      {hasStarted && (
+                        <Box
+                          sx={{
+                            position: "absolute",
+                            bottom: 12,
+                            left: "50%",
+                            transform: "translateX(-50%)",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                            p: 0.6,
+                            borderRadius: "100px",
+                            bgcolor: "rgba(15, 23, 42, 0.75)",
+                            backdropFilter: "blur(12px)",
+                            border: "1px solid rgba(255, 255, 255, 0.2)",
+                            zIndex: 5,
+                          }}
+                        >
+                          <Tooltip title={isPlaying ? t("videoPause") : t("videoPlay")}>
+                            <IconButton size="small" onClick={togglePlay} sx={videoButtonSx}>
+                              {isPlaying ? <PauseIcon sx={{ fontSize: 16 }} /> : <PlayArrowIcon sx={{ fontSize: 16 }} />}
+                            </IconButton>
+                          </Tooltip>
 
-                        <Tooltip title={isMuted ? t("videoUnmute") : t("videoMute")}>
-                          <IconButton size="small" onClick={toggleMute} sx={videoButtonSx}>
-                            {isMuted ? <VolumeOffIcon sx={{ fontSize: 16 }} /> : <VolumeUpIcon sx={{ fontSize: 16 }} />}
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
+                          <Tooltip title={t("videoReplay")}>
+                            <IconButton size="small" onClick={restartVideo} sx={videoButtonSx}>
+                              <ReplayIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Tooltip>
+
+                          <Tooltip title={isMuted ? t("videoUnmute") : t("videoMute")}>
+                            <IconButton size="small" onClick={toggleMute} sx={videoButtonSx}>
+                              {isMuted ? <VolumeOffIcon sx={{ fontSize: 16 }} /> : <VolumeUpIcon sx={{ fontSize: 16 }} />}
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      )}
                     </Box>
                   </Box>
 

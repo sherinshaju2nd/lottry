@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
+import { useInstallVideo, INSTALL_VIDEO_POSTER } from "@/lib/useInstallVideo";
+import InstallVideoPlayButton from "@/components/InstallVideoPlayButton";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import Box from "@mui/material/Box";
@@ -58,10 +60,8 @@ export default function IosInstallGuideModal({
   const tc = useT("common");
   const [internalOpen, setInternalOpen] = useState(false);
 
-  // Video Player state
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [isMuted, setIsMuted] = useState<boolean>(true);
+  // Video Player state (lazy: downloads only once on screen)
+  const { videoRef, isPlaying, isMuted, hasStarted, togglePlay, restartVideo, toggleMute } = useInstallVideo("IosInstallGuideModal");
 
   // Allow both controlled prop and global event bus
   const isOpen = controlledOpen ?? internalOpen;
@@ -79,41 +79,6 @@ export default function IosInstallGuideModal({
     window.addEventListener("open-ios-install-guide", handleOpenEvent);
     return () => window.removeEventListener("open-ios-install-guide", handleOpenEvent);
   }, []);
-
-  const playVideo = async (video: HTMLVideoElement) => {
-    try {
-      await video.play();
-      setIsPlaying(true);
-    } catch (err: unknown) {
-      console.warn("[IosInstallGuideModal] video play failed:", err instanceof Error ? err.message : String(err));
-      setIsPlaying(false);
-    }
-  };
-
-  const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (isPlaying) {
-      video.pause();
-      setIsPlaying(false);
-    } else {
-      void playVideo(video);
-    }
-  };
-
-  const restartVideo = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.currentTime = 0;
-    void playVideo(video);
-  };
-
-  const toggleMute = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = !video.muted;
-    setIsMuted(video.muted);
-  };
 
   return (
     <Dialog
@@ -371,8 +336,8 @@ export default function IosInstallGuideModal({
                 >
                   <video
                     ref={videoRef}
-                    src="/ios-install-steps.mp4"
-                    autoPlay
+                    poster={INSTALL_VIDEO_POSTER}
+                    preload="none"
                     loop
                     muted={isMuted}
                     playsInline
@@ -384,42 +349,46 @@ export default function IosInstallGuideModal({
                     }}
                   />
 
-                  {/* Video Overlay Controls */}
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      bottom: 8,
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.5,
-                      p: 0.4,
-                      borderRadius: "100px",
-                      bgcolor: "rgba(15, 23, 42, 0.8)",
-                      backdropFilter: "blur(12px)",
-                      border: "1px solid rgba(255, 255, 255, 0.2)",
-                      zIndex: 5,
-                    }}
-                  >
-                    <Tooltip title={isPlaying ? t("videoPause") : t("videoPlay")}>
-                      <IconButton size="small" onClick={togglePlay} aria-label={isPlaying ? t("videoPause") : t("videoPlay")} sx={videoButtonSx}>
-                        {isPlaying ? <PauseIcon sx={{ fontSize: 14 }} /> : <PlayArrowIcon sx={{ fontSize: 14 }} />}
-                      </IconButton>
-                    </Tooltip>
+                  {!hasStarted && <InstallVideoPlayButton onClick={togglePlay} label={t("videoPlay")} size={56} />}
 
-                    <Tooltip title={t("videoReplay")}>
-                      <IconButton size="small" onClick={restartVideo} aria-label={t("videoReplay")} sx={videoButtonSx}>
-                        <ReplayIcon sx={{ fontSize: 14 }} />
-                      </IconButton>
-                    </Tooltip>
+                  {/* Video Overlay Controls (shown once started) */}
+                  {hasStarted && (
+                    <Box
+                      sx={{
+                        position: "absolute",
+                        bottom: 8,
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.5,
+                        p: 0.4,
+                        borderRadius: "100px",
+                        bgcolor: "rgba(15, 23, 42, 0.8)",
+                        backdropFilter: "blur(12px)",
+                        border: "1px solid rgba(255, 255, 255, 0.2)",
+                        zIndex: 5,
+                      }}
+                    >
+                      <Tooltip title={isPlaying ? t("videoPause") : t("videoPlay")}>
+                        <IconButton size="small" onClick={togglePlay} aria-label={isPlaying ? t("videoPause") : t("videoPlay")} sx={videoButtonSx}>
+                          {isPlaying ? <PauseIcon sx={{ fontSize: 14 }} /> : <PlayArrowIcon sx={{ fontSize: 14 }} />}
+                        </IconButton>
+                      </Tooltip>
 
-                    <Tooltip title={isMuted ? t("videoUnmute") : t("videoMute")}>
-                      <IconButton size="small" onClick={toggleMute} aria-label={isMuted ? t("videoUnmute") : t("videoMute")} sx={videoButtonSx}>
-                        {isMuted ? <VolumeOffIcon sx={{ fontSize: 14 }} /> : <VolumeUpIcon sx={{ fontSize: 14 }} />}
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
+                      <Tooltip title={t("videoReplay")}>
+                        <IconButton size="small" onClick={restartVideo} aria-label={t("videoReplay")} sx={videoButtonSx}>
+                          <ReplayIcon sx={{ fontSize: 14 }} />
+                        </IconButton>
+                      </Tooltip>
+
+                      <Tooltip title={isMuted ? t("videoUnmute") : t("videoMute")}>
+                        <IconButton size="small" onClick={toggleMute} aria-label={isMuted ? t("videoUnmute") : t("videoMute")} sx={videoButtonSx}>
+                          {isMuted ? <VolumeOffIcon sx={{ fontSize: 14 }} /> : <VolumeUpIcon sx={{ fontSize: 14 }} />}
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  )}
                 </Box>
               </Box>
 
