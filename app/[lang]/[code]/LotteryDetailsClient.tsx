@@ -1217,6 +1217,7 @@ export default function LotteryDetailsClient({
                         <TableCell align="right">
                           <Button
                             component={Link}
+                            prefetch={false}
                             href={getLotteryUrl(lotterySlug, draw.draw_date)}
                             size="small"
                             variant="outlined"
@@ -1281,6 +1282,7 @@ export default function LotteryDetailsClient({
                     >
                       <CardActionArea
                         component={Link}
+                        prefetch={false}
                         href={getLotteryUrl(lotterySlug, draw.draw_date)}
                         sx={{ p: 2.5, height: "100%" }}
                       >

@@ -234,7 +234,7 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
             <ul className="mt-2 divide-y divide-slate-100">
               {recentDraws.map((draw) => (
                 <li key={`${draw.lottery_code}-${draw.draw_date}`}>
-                  <Link
+                  <Link prefetch={false}
                     href={getLotteryUrl(draw.lottery_code, draw.draw_date)}
                     className="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 sm:grid sm:grid-cols-[5.5rem_1fr_auto]"
                   >
@@ -265,7 +265,7 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
           <ul className="mt-2 divide-y divide-amber-100">
             {upcomingDraws.map(({ lottery, code, date }) => (
               <li key={`${code}-${date}`}>
-                <Link
+                <Link prefetch={false}
                   href={getLotteryUrl(code, date)}
                   className="flex items-center justify-between gap-3 py-2.5 hover:bg-amber-50"
                 >

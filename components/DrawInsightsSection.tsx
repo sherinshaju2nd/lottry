@@ -464,7 +464,7 @@ const DrawInsightsSection = ({ draw, previousDraw, lotteryName, lotterySlug, loc
         <h3 className="mb-2.5 text-sm font-bold text-slate-900">{ts("guidesTitle")}</h3>
         <div className="grid gap-2.5 sm:grid-cols-3">
           {nextStepsGuides.map(({ href, titleKey, subtitleKey }) => (
-            <Link
+            <Link prefetch={false}
               key={href}
               href={lp(href)}
               className="block rounded-lg border border-sky-200/80 bg-white p-3 transition hover:border-sky-400"

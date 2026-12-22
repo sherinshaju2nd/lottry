@@ -87,7 +87,7 @@ export const ChartTable = ({ rows, caption, locale }: { rows: ReadonlyArray<Char
                 </td>
                 <td style={cellStyle}>{weekday}</td>
                 <td style={cellStyle}>
-                  <Link href={getLotteryUrl(lotteryCode, date)} style={LINK_STYLE}>
+                  <Link prefetch={false} href={getLotteryUrl(lotteryCode, date)} style={LINK_STYLE}>
                     {chartDrawLabel(locale, row)}
                   </Link>
                 </td>
@@ -163,7 +163,7 @@ export const MonthLinks = ({ year, months, locale }: { year: number; months: Rea
     <ul style={{ margin: 0, paddingLeft: 20, columns: "2 220px", columnGap: 24 }}>
       {months.map((month) => (
         <li key={month} style={{ breakInside: "avoid", marginBottom: 4 }}>
-          <Link href={getChartMonthPath(year, month)} style={{ color: "#0B3C5D" }}>
+          <Link prefetch={false} href={getChartMonthPath(year, month)} style={{ color: "#0B3C5D" }}>
             {t("monthHeading", { month: monthLabel(locale, year, month) })}
           </Link>
         </li>
@@ -184,7 +184,7 @@ export const YearLinks = ({ years, current, locale }: { years: ReadonlyArray<num
             {year === current ? (
               <strong>{year}</strong>
             ) : (
-              <Link href={getChartYearPath(year)} style={LINK_STYLE}>
+              <Link prefetch={false} href={getChartYearPath(year)} style={LINK_STYLE}>
                 {year}
               </Link>
             )}

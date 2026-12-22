@@ -233,7 +233,7 @@ export default async function KeralaLotteryResultTomorrowPage({ params }: PagePa
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {draws.map(({ code, label }) => (
-              <Link
+              <Link prefetch={false}
                 key={code}
                 href={getLotteryUrl(code, tomorrow)}
                 className="inline-flex max-w-full items-center justify-center rounded-lg bg-[#0B3C5D] px-4 py-2 text-center font-bold text-white hover:bg-[#0F2C59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B3C5D]"
@@ -251,7 +251,7 @@ export default async function KeralaLotteryResultTomorrowPage({ params }: PagePa
             {t("drawHeading", { draw: label, date })}
           </h2>
           {!isBumper && <p className="mt-2 text-slate-700">{t("drawText", { draw: label, nameMl, weekday, time: drawTime })}</p>}
-          <Link href={getLotteryUrl(code, tomorrow)} className={`mt-3 inline-block ${LINK}`}>
+          <Link prefetch={false} href={getLotteryUrl(code, tomorrow)} className={`mt-3 inline-block ${LINK}`}>
             {t("drawPageLink", { date, draw: label })}
           </Link>
         </section>
@@ -279,7 +279,7 @@ export default async function KeralaLotteryResultTomorrowPage({ params }: PagePa
                   <td className="py-2.5 pr-3 tabular-nums text-slate-700">{formatDrawDateDotted(drawDate)}</td>
                   <td className="py-2.5 pr-3 text-slate-700">{formatWeekday(locale, drawDate)}</td>
                   <td className="py-2.5">
-                    <Link href={getLotteryUrl(code, drawDate)} className={isBumper ? `${LINK} text-amber-800` : LINK}>
+                    <Link prefetch={false} href={getLotteryUrl(code, drawDate)} className={isBumper ? `${LINK} text-amber-800` : LINK}>
                       {label}
                     </Link>
                   </td>
@@ -301,7 +301,7 @@ export default async function KeralaLotteryResultTomorrowPage({ params }: PagePa
                 const meta = resolveLotteryDisplayMeta(code, bumpers.find((record) => record.code === code));
                 return (
                   <li key={code} className="py-2.5">
-                    <Link href={getLotteryUrl(code, bumperDate)} className={LINK}>
+                    <Link prefetch={false} href={getLotteryUrl(code, bumperDate)} className={LINK}>
                       {t("bumperItem", { name, date: formatDrawDateDotted(bumperDate), time: meta.drawTime })}
                     </Link>
                     <span className="block text-sm text-slate-500">{t("bumperJackpot", { jackpot: localizeAmount(locale, meta.jackpot) })}</span>

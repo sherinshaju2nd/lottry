@@ -53,11 +53,11 @@ const LatestCell = ({
   locale: Locale;
 }) =>
   latest ? (
-    <Link href={getLotteryUrl(lottery.code, latest.draw_date)} className="font-semibold text-sky-800 underline">
+    <Link prefetch={false} href={getLotteryUrl(lottery.code, latest.draw_date)} className="font-semibold text-sky-800 underline">
       {latest.draw_code || lottery.code} · {formatIsoDate(locale, latest.draw_date)}
     </Link>
   ) : (
-    <Link href={getLotteryUrl(lottery.code)} className="font-semibold text-sky-800 underline">
+    <Link prefetch={false} href={getLotteryUrl(lottery.code)} className="font-semibold text-sky-800 underline">
       {getT(locale, "lotteries")("resultsArchive")}
     </Link>
   );

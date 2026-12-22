@@ -323,13 +323,13 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2">
           <h2 className="text-base font-extrabold text-[#0B3C5D]">{t("todayHeading")}</h2>
           <p className="mt-1 text-slate-600">{t("todayText")}</p>
-          <Link
+          <Link prefetch={false}
             href="/"
             className="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-[#0B3C5D] px-4 py-2 text-center font-bold text-[#0B3C5D] hover:bg-sky-50"
           >
             {t("todayLink")}
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/kerala-lottery-result-tomorrow"
             className="mt-3 block text-center font-bold text-[#0B3C5D] underline-offset-4 hover:underline"
           >
@@ -344,7 +344,7 @@ export default async function KeralaLotteryResultYesterdayPage({ params }: PageP
             <ul className="mt-2 divide-y divide-slate-100">
               {earlier.map((draw) => (
                 <li key={`${draw.lottery_code}-${draw.draw_date}`}>
-                  <Link
+                  <Link prefetch={false}
                     href={getLotteryUrl(draw.lottery_code, draw.draw_date)}
                     className="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 sm:grid sm:grid-cols-[5.5rem_1fr_auto]"
                   >
