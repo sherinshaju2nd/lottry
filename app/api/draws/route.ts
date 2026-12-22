@@ -45,9 +45,9 @@ const isHistoricalRequest = (type: string | null, searchParams: URLSearchParams)
   if (type === "page") return toNonNegativeInt(searchParams.get("offset"), 0, 100_000) > 0;
   if (type === "month") return (searchParams.get("month") ?? "") < yesterday.slice(0, 7);
   if (type === "date") return (searchParams.get("date") ?? "9999") < yesterday;
-  // One lottery's draw on a date (result pages, mobile app): only today's and yesterday's can
-  // still change, so older ones get the long CDN cache instead of a 15 s refetch per region.
-  if (!type && searchParams.has("code")) return (searchParams.get("date") ?? "9999") < yesterday;
+  // One lottery's draw on a date (result pages, mobile app): only today's draw changes, so
+  // earlier ones get the long CDN cache instead of a 15 s refetch per region.
+  if (!type && searchParams.has("code")) return (searchParams.get("date") ?? "9999") < getISTDateOffset(0);
   return false;
 };
 

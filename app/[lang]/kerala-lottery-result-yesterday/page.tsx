@@ -19,9 +19,9 @@ import type { MessageKey } from "@/lib/i18n/messages";
  * "Kerala lottery result yesterday": yesterday's (IST) draw with the full winners list.
  * If there was no draw yesterday (holiday / postponement), it shows the latest draw before today
  * and says so. Refreshed by the 00:15 IST midnight job (/api/cron/midnight), on every result
- * sync or edit (lib/drawRevalidation.ts), and hourly as a fallback.
+ * sync or edit (lib/drawRevalidation.ts), and once a day as a fallback.
  */
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const PAGE_PATH = "/kerala-lottery-result-yesterday";
 
