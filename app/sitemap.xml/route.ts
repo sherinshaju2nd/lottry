@@ -1,4 +1,5 @@
 import { buildSitemapEntries, fallbackSitemapEntries, renderEnglishSitemap, SITEMAP_HEADERS, type SitemapEntry } from "@/lib/sitemapBuilder";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 
 /**
  * /sitemap.xml.
@@ -7,11 +8,12 @@ import { buildSitemapEntries, fallbackSitemapEntries, renderEnglishSitemap, SITE
  * build of 2026-12-06 (neither `revalidate` nor revalidatePath refreshed it); Route Handlers
  * like /feed.xml refresh normally.
  */
-// Daily fallback only: refreshed on demand by result syncs (new draw / 1st prize), admin article
-// saves and the 00:15 IST midnight job.
+// Refreshed on demand by result syncs (new draw / 1st prize) and admin article saves; expires at
+// midnight IST.
 export const revalidate = 86400;
 
 export async function GET(): Promise<Response> {
+  await expireAtMidnightIST();
   let entries: SitemapEntry[];
   try {
     entries = await buildSitemapEntries();

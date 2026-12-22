@@ -6,8 +6,9 @@ import {
 } from "@/lib/supabase";
 import { getAllBlogs, getBlogPath } from "@/data/blogs";
 import { fetchArticlesForSitemap, getArticlePath, getCategoryMeta } from "@/lib/articles";
-// Daily fallback only: refreshed on demand by result syncs (new draw / 1st prize), admin article
-// saves and the 00:15 IST midnight job.
+import { expireAtMidnightIST } from "@/lib/dayRollover";
+// Refreshed on demand by result syncs (new draw / 1st prize) and admin article saves; expires at
+// midnight IST.
 export const revalidate = 86400;
 
 function getTodayISTInfo() {
@@ -32,6 +33,7 @@ function getTodayISTInfo() {
 }
 
 export async function GET() {
+  await expireAtMidnightIST();
   const baseUrl = "https://www.keralalotteryresultstoday.in";
   const { formattedDate, isoDate, weekday } = getTodayISTInfo();
 

@@ -4,6 +4,7 @@ import Link from "@/components/i18n/LocaleLink";
 import HomeLiveClient from "./HomeLiveClient";
 import { getLotteryUrl, type StructuredDrawResult } from "@/lib/supabase";
 import { getCachedDrawStatuses, getCachedHomeDraws } from "@/lib/drawCache";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 import { DRAW_STATUS_DISPLAY, getDrawStatusLabel, pickDrawStatus, type DrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
 import {
   buildHomeJsonLd,
@@ -20,10 +21,9 @@ import { type Locale } from "@/lib/i18n/config";
 import { getLegacyEnglishRootMetadata } from "@/lib/i18n/legacyEnglishMetadata";
 import { getMessages, getT, resolveLocale } from "@/lib/i18n/server";
 
-// Results syncs call revalidatePageInAllLocales("/") on demand, and /api/cron/midnight refreshes
-// it at 00:15 IST; live numbers reach the browser over the socket in HomeLiveClient. This is
-// only the fallback refresh interval: once a day, since the page only changes on a result sync
-// or at midnight, and both already refresh it.
+// Results syncs call revalidatePageInAllLocales("/") on demand, and expireAtMidnightIST() below ends
+// the cached copy when the day changes; live numbers reach the browser over the socket in
+// HomeLiveClient. This is only the upper limit.
 export const revalidate = 86400;
 
 /** Title and description follow today's draw (LIVE before the 1st prize, OUT + ticket after). */
@@ -323,6 +323,7 @@ const getLastSevenDays = (draws: StructuredDrawResult[], today: string): Structu
  * "Load more". Countdown, live socket updates and search still run in HomeLiveClient.
  */
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
+  await expireAtMidnightIST();
   const locale = await resolveLocale(params);
   let initialDraws: StructuredDrawResult[] = [];
   let initialRecentMap: Record<string, StructuredDrawResult> = {};

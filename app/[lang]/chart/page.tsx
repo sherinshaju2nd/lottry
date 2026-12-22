@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdContainer, MultiplexAd } from "@/components/ads/Ads";
 import { CHART_BASE_PATH, getCurrentYearMonthIST } from "@/lib/chartData";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 import { resolveLocale } from "@/lib/i18n/server";
 import { YearChart, buildYearChartMetadata } from "./YearChart";
 
@@ -19,6 +20,7 @@ export const generateMetadata = async ({ params }: PageProps<"/[lang]/chart">): 
   });
 
 export default async function ChartOverviewPage({ params }: PageProps<"/[lang]/chart">) {
+  await expireAtMidnightIST();
   const locale = await resolveLocale(params);
   const { year } = getCurrentYearMonthIST();
   return (

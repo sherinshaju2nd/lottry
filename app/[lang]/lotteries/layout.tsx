@@ -10,6 +10,7 @@ import {
   type WeeklyLotteryItem,
 } from "@/lib/supabase";
 import { getCachedRecentDraws } from "@/lib/drawCache";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 import { I18nProvider } from "@/lib/i18n/client";
 import { type Locale } from "@/lib/i18n/config";
 import { formatIsoDate, formatCatalogWeekday, catalogWeekdayIndex } from "@/lib/i18n/format";
@@ -18,8 +19,7 @@ import { getMessages, getT, resolveLocale, localizeAmount } from "@/lib/i18n/ser
 import { seasonLabel } from "./lotteryLabels";
 
 
-// Refreshed on demand by result syncs (new draw / 1st prize), lottery edits and the midnight job;
-// daily fallback.
+// Refreshed on demand by result syncs (new draw / 1st prize) and lottery edits; expires at midnight IST.
 export const revalidate = 86400;
 
 const PAGE_PATH = "/lotteries";
@@ -127,6 +127,7 @@ const LotteryTable = ({
  * server-rendered context: a heading, an intro, and a full schedule table with latest results.
  */
 export default async function LotteriesLayout({ children, params }: LayoutProps<"/[lang]/lotteries">) {
+  await expireAtMidnightIST();
   const locale = await resolveLocale(params);
   const t = getT(locale, "lotteries");
   const latest = latestByCode((await getCachedRecentDraws(60)).data);

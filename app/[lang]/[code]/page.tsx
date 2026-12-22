@@ -12,6 +12,7 @@ import {
   resolveLotteryDisplayMeta,
 } from "@/lib/supabase";
 import { getCachedDrawHistory, getCachedLotteries, getCachedLotteryByCode } from "@/lib/drawCache";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 import { getBumperPastDraws, getExpectedBumperDrawCode } from "@/lib/bumperHistory";
 import { formatDrawDateDotted, getExpectedDrawCode, getNextWeeklyDrawDate } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -33,7 +34,7 @@ import { localizeAmountUnits } from "@/lib/i18n/format";
 
 // ISR: each lottery page is rendered on its first visit and then served from the cache.
 // It is re-rendered only when a result changes (revalidatePath in lib/drawRevalidation.ts)
-// or after 24 h. Without generateStaticParams, Next 16
+// or at midnight IST (its "next draw" moves on). Without generateStaticParams, Next 16
 // renders this route on EVERY request (that was 72% of all Supabase traffic).
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -299,6 +300,7 @@ export const generateMetadata = async ({ params }: LotteryPageProps): Promise<Me
 };
 
 const LotteryDetailsPage = async ({ params }: LotteryPageProps) => {
+  await expireAtMidnightIST();
   // Taken before the draws are read, so the client can tell if a later fetch is newer.
   const initialGeneratedAt = new Date().toISOString();
   const locale = await resolveLocale(params);

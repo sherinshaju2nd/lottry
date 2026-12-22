@@ -13,13 +13,14 @@ import { formatIsoDate, formatWeekday } from "@/lib/i18n/format";
 import { localizedUrl } from "@/lib/i18n/paths";
 import { getT, resolveLocale, localizeAmount } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 
 
 /**
  * "Kerala lottery result yesterday": yesterday's (IST) draw with the full winners list.
  * If there was no draw yesterday (holiday / postponement), it shows the latest draw before today
- * and says so. Refreshed by the 00:15 IST midnight job (/api/cron/midnight), on every result
- * sync or edit (lib/drawRevalidation.ts), and once a day as a fallback.
+ * and says so. Expires at midnight IST (lib/dayRollover.ts) and is refreshed on every result sync
+ * or edit (lib/drawRevalidation.ts).
  */
 export const revalidate = 86400;
 
@@ -170,6 +171,7 @@ const PrizeList = ({ draw, locale }: { draw: StructuredDrawResult; locale: Local
 };
 
 export default async function KeralaLotteryResultYesterdayPage({ params }: PageParams) {
+  await expireAtMidnightIST();
   const locale = await resolveLocale(params);
   const t = getT(locale, "yesterday");
   const tc = getT(locale, "common");

@@ -30,7 +30,8 @@ import {
 import DedicatedLotteryDateClient from "./DedicatedLotteryDateClient";
 import DrawInsightsSection from "@/components/DrawInsightsSection";
 import { cache } from "react";
-import { formatDrawDateDotted, getExpectedDrawCode, isIndexableDrawPage } from "@/lib/drawIndexing";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
+import { formatDrawDateDotted, getExpectedDrawCode, getTodayIST, isIndexableDrawPage } from "@/lib/drawIndexing";
 import { I18nProvider } from "@/lib/i18n/client";
 import { SITE_URL, type Locale } from "@/lib/i18n/config";
 import { localizePath, localizedUrl } from "@/lib/i18n/paths";
@@ -258,6 +259,8 @@ export default async function DedicatedLotteryDateDetailsPage({ params }: DrawPa
   if (!lotteryInfo) {
     notFound();
   }
+  // Only today's and upcoming draws read differently the next day; older ones keep the long cache.
+  if (dateParam >= getTodayIST()) await expireAtMidnightIST();
 
   // Enforce canonical slug URL (e.g. /BT/2026-10-03 -> /bhagyathara/2026-10-03), in the same language
   if (rawCode !== lotterySlug) {

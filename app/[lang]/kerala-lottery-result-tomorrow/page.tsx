@@ -10,6 +10,7 @@ import { localizedUrl } from "@/lib/i18n/paths";
 import { getT, localizeAmount, resolveLocale } from "@/lib/i18n/server";
 import { WEEKLY_LOTTERIES } from "@/lib/lotteryCatalog";
 import { getLotteryUrl } from "@/lib/lotterySlugs";
+import { expireAtMidnightIST } from "@/lib/dayRollover";
 import { resolveLotteryDisplayMeta, type LotteryRecord } from "@/lib/supabase";
 
 /**
@@ -17,8 +18,8 @@ import { resolveLotteryDisplayMeta, type LotteryRecord } from "@/lib/supabase";
  * ranking (the per-date pages change every day). The title also carries the dotted date, so
  * "kerala lottery result 22.12.2026" searches match it too. Lists the next 7 draw dates and the
  * announced bumper dates for "kerala lottery draw dates" / "bumper next date" searches.
- * Refreshed by the 00:15 IST midnight job (/api/cron/midnight), on demand when a future draw
- * changes (postponement, lottery/bumper edits: lib/drawRevalidation.ts), and daily as a fallback.
+ * Expires at midnight IST (lib/dayRollover.ts) and is refreshed on demand when a future draw
+ * changes (postponement, lottery/bumper edits: lib/drawRevalidation.ts).
  */
 export const revalidate = 86400;
 
@@ -148,6 +149,7 @@ const CARD = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
 const LINK = "font-bold text-[#0B3C5D] underline-offset-4 hover:underline";
 
 export default async function KeralaLotteryResultTomorrowPage({ params }: PageParams) {
+  await expireAtMidnightIST();
   const locale = await resolveLocale(params);
   const t = getT(locale, "tomorrow");
   const { tomorrow, draws, schedule, bumpers } = await getTomorrowData();
