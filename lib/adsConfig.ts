@@ -56,9 +56,8 @@ export const AD_UNITS = {
   /** "Lottery page banner": the short banner between the latest result and the search on /{lottery}. */
   lotteryBanner: { slot: "", format: "horizontal", fullWidthResponsive: true, minHeight: { xs: 100, sm: 90 }, fallback: "banner" },
   /**
-   * "Top banner": the small banner high on the page: under the 1st-prize card on draw pages
-   * (above the ticket checker heading, never next to its input) and under the featured card on the
-   * phone home page. Short banner shapes only.
+   * "Top banner": the small banner under the countdown card on draw pages whose result is not out
+   * yet. Short banner shapes only.
    */
   topBanner: { slot: "", format: "horizontal", fullWidthResponsive: true, minHeight: { xs: 100, sm: 90 }, fallback: "banner" },
   /** "After results": the first ad after the home results grid and after a draw's full prize list. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import AdSlot, { type AdSlotProps } from "@/components/ads/AdSlot";
 import { DESKTOP_ONLY_UNITS, isInArticleAdPosition, type AdUnitKey } from "@/lib/adsConfig";
@@ -28,14 +28,24 @@ export const DisplayAd = ({
 
 /**
  * End-of-page Multiplex (recommended-content grid): one column on phones, a grid from 600 px.
- * Both variants are rendered and switched with CSS; only the visible one is ever requested.
+ * Both variants are rendered and switched with CSS until one is requested. That one then stays,
+ * also after a rotation: hiding a loaded ad makes AdSense log a zero-width error.
  */
-export const MultiplexAd = ({ sx }: Pick<AdSlotProps, "sx">) => (
-  <>
-    <AdSlot unit="multiplexVertical" sx={sx} display={{ xs: "block", sm: "none" }} />
-    <AdSlot unit="multiplexHorizontal" sx={sx} display={{ xs: "none", sm: "block" }} />
-  </>
-);
+export const MultiplexAd = ({ sx }: Pick<AdSlotProps, "sx">) => {
+  const [loaded, setLoaded] = useState<"vertical" | "horizontal" | null>(null);
+  const keepVertical = useCallback(() => setLoaded("vertical"), []);
+  const keepHorizontal = useCallback(() => setLoaded("horizontal"), []);
+  return (
+    <>
+      {loaded !== "horizontal" && (
+        <AdSlot unit="multiplexVertical" sx={sx} display={loaded ? undefined : { xs: "block", sm: "none" }} onRequest={keepVertical} />
+      )}
+      {loaded !== "vertical" && (
+        <AdSlot unit="multiplexHorizontal" sx={sx} display={loaded ? undefined : { xs: "none", sm: "block" }} onRequest={keepHorizontal} />
+      )}
+    </>
+  );
+};
 
 /** Phones and tablets only (below 1200 px), e.g. where a desktop sidebar stacks under the content. */
 export const MobileOnlyAd = (props: PlacementProps & { variant: "horizontal" | "square" }) => (

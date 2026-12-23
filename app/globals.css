@@ -120,7 +120,8 @@ a {
 
 @media (max-width: 899px) {
   body {
-    padding-bottom: 64px;
+    /* Floating tab bar (components/MobileBottomNav): 64px bar + 10px gap + its bottom offset */
+    padding-bottom: calc(74px + max(12px, env(safe-area-inset-bottom, 0px) - 8px));
   }
 }
 

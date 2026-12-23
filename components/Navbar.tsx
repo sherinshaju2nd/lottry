@@ -38,6 +38,8 @@ import ShareIcon from "@mui/icons-material/Share";
 import DescriptionIcon from "@mui/icons-material/Description";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LocalCafeIcon from "@mui/icons-material/LocalCafe";
+import AiHeaderButton from "@/components/AiHeaderButton";
+import HideOnAdmin from "@/components/HideOnAdmin";
 import { glowSx } from "@/lib/glowEffect";
 import { useLocale, usePathWithoutLocale, useT } from "@/lib/i18n/client";
 import { formatCatalogWeekday } from "@/lib/i18n/format";
@@ -446,7 +448,7 @@ export default function Navbar() {
         <Toolbar
           disableGutters
           // Compact on phones so the sticky header doesn't eat ~11% of the screen
-          sx={{ justifyContent: "space-between", gap: 1, py: { xs: 0.5, md: 1 }, minHeight: { xs: 60, md: 64 } }}
+          sx={{ justifyContent: "space-between", gap: 1, py: { xs: 0.5, md: 1 }, minHeight: { xs: 60, md: 64 }, "@media (max-width: 429px)": { minHeight: 52 } }}
         >
           {/* Logo & Brand Name */}
           <Box
@@ -461,6 +463,8 @@ export default function Navbar() {
               sx={{
                 width: { xs: 50, md: 73 },
                 height: { xs: 50, md: 75 },
+                "@media (max-width: 429px)": { width: 42, height: 42 },
+                "@media (max-width: 349px)": { width: 38, height: 38 },
                 borderRadius: "50%",
                 boxShadow: "0 2px 8px rgba(15,90,36,0.3)",
                 objectFit: "contain",
@@ -657,6 +661,8 @@ export default function Navbar() {
                 border: "1px solid rgba(255, 255, 255, 0.15)",
                 textTransform: "none",
                 ...glowSx({ rgb: "37, 99, 235" }),
+                "@media (max-width: 429px)": { fontSize: "0.68rem", px: 1, py: 0.45, "& .MuiButton-startIcon": { mr: 0.5 }, "& .MuiButton-startIcon svg": { fontSize: 14 } },
+                "@media (max-width: 349px)": { fontSize: "0.62rem", px: 0.8 },
                 "&:hover": {
                   background: "linear-gradient(135deg, #0F2C59 0%, #1E3A8A 100%)",
                 },
@@ -665,6 +671,10 @@ export default function Navbar() {
               {t("downloadAppShort")}
             </Button>
 
+            {/* The assistant itself is not loaded on /admin */}
+            <HideOnAdmin>
+              <AiHeaderButton />
+            </HideOnAdmin>
 
             <IconButton
               color="inherit"
@@ -677,9 +687,10 @@ export default function Navbar() {
                 borderRadius: "8px",
                 border: "1px solid #E5E7EB",
                 "&:hover": { bgcolor: "#E5E7EB" },
+                "@media (max-width: 429px)": { p: 0.7 },
               }}
             >
-              <MenuIcon sx={{ color: "#0B3C5D", fontSize: 22 }} />
+              <MenuIcon sx={{ color: "#0B3C5D", fontSize: 22, "@media (max-width: 429px)": { fontSize: 19 } }} />
             </IconButton>
           </Box>
         </Toolbar>

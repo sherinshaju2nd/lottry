@@ -2144,9 +2144,6 @@ export default function DedicatedLotteryDateClient({
               </Box>
             </Paper>
 
-            {/* Small banner after the 1st prize: above the checker's heading and help text, so
-                about 100 px of non-tappable content separates it from the ticket input */}
-            {drawResult && <DisplayAd variant="topBanner" framed sx={{ mt: { xs: 1, sm: 0 }, mb: { xs: 3, sm: 3.5 } }} />}
 
             {/* Instant Draw Ticket Checker Form */}
             <Paper

@@ -69,6 +69,7 @@ export const nav = defineMessages({
     bottomSearch: "Search",
     bottomScan: "Scan",
     bottomLotteries: "Lotteries",
+    bottomStatistics: "Statistics",
     openScanner: "Open ticket camera scanner",
   },
 });

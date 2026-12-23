@@ -17,6 +17,8 @@ export const ai = defineMessages({
     statusListening: "Listening… speak now",
     statusSpeaking: "Speaking…",
     statusIdle: "Voice & chat assistant",
+    heroTitle: "How can I help?",
+    heroSub: "Results, tickets, prizes: tap the mic and ask",
     speechLanguage: "Speech language",
     clearChat: "Clear chat",
     greeting: "Hello! I'm the Kerala Lottery AI assistant. Tap the mic to speak, or type your question in Malayalam or English.",

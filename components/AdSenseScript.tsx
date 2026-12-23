@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathWithoutLocale } from "@/lib/i18n/client";
 import { ADSENSE_SCRIPT_SRC } from "@/lib/adsConfig";
+import "@/lib/adsReady"; // must be listening before the script below loads
 
 /**
  * Loads Google AdSense only on ad-eligible public pages.
