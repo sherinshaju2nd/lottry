@@ -5,9 +5,11 @@ import { useT } from "@/lib/i18n/client";
 
 const openAssistant = () => window.dispatchEvent(new CustomEvent("open-ai-voice-assistant"));
 
+const REDUCED_MOTION = "@media (prefers-reduced-motion: reduce)";
+
 /**
- * AI assistant entry in the phone header, same as the mobile app's AiHeaderButton: gradient
- * ring, sparkle mark, and a gentle shimmer every few seconds.
+ * AI assistant entry in the phone header: a labelled pill in the site's own navy and gold. Light,
+ * so it reads as a second action next to the solid navy "Download App" button.
  */
 export default function AiHeaderButton() {
   const t = useT("ai");
@@ -16,47 +18,54 @@ export default function AiHeaderButton() {
       component="button"
       type="button"
       onClick={openAssistant}
-      aria-label={t("launcherAria")}
+      aria-label={t("askAi")}
       sx={{
         flexShrink: 0,
-        width: 38,
         height: 38,
-        "@media (max-width: 429px)": { width: 33, height: 33, "& svg": { width: 17, height: 17 } },
-        "@media (max-width: 349px)": { width: 30, height: 30, "& svg": { width: 15, height: 15 } },
-        p: 0,
+        m: 0,
+        py: 0,
+        pl: "10px",
+        pr: "13px",
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
-        borderRadius: "50%",
-        border: "2px solid transparent",
-        background:
-          "linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(135deg, #1A73E8 0%, #7C3AED 40%, #DB2777 75%, #F59E0B 100%) border-box",
+        gap: "5px",
+        border: "1.5px solid #EDB92E",
+        boxSizing: "border-box",
+        borderRadius: "999px",
+        color: "#0B3C5D",
+        font: "inherit",
+        fontSize: 13,
+        lineHeight: 1,
+        fontWeight: 700,
+        letterSpacing: "-0.01em",
+        whiteSpace: "nowrap",
+        bgcolor: "#FFF3CC",
         cursor: "pointer",
         transition: "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)",
         WebkitTapHighlightColor: "transparent",
-        "&:active": { transform: "scale(0.86)" },
-        "&:focus-visible": { outline: "2px solid #7C3AED", outlineOffset: "2px" },
-        "& svg": {
-          animation: "aiSparkle 4.3s ease-in-out infinite",
-          "@keyframes aiSparkle": {
-            "0%, 74%, 100%": { transform: "scale(1) rotate(0deg)" },
-            "85%": { transform: "scale(1.18) rotate(14deg)" },
-          },
-          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+        "&:active": { transform: "scale(0.94)", bgcolor: "#FFE69A" },
+        "&:focus-visible": { outline: "2px solid #0B3C5D", outlineOffset: "2px" },
+        "& svg": { width: 19, height: 19, flexShrink: 0 },
+        "& .ai-star": {
+          transformOrigin: "10px 13px",
+          animation: "aiTwinkle 4.2s ease-in-out infinite",
+          "@keyframes aiTwinkle": { "0%, 72%, 100%": { transform: "scale(1) rotate(0deg)" }, "84%": { transform: "scale(1.14) rotate(16deg)" } },
         },
+        "& .ai-star-small": {
+          transformOrigin: "19px 5px",
+          animation: "aiTwinkleSmall 4.2s ease-in-out infinite",
+          "@keyframes aiTwinkleSmall": { "0%, 66%, 100%": { opacity: 1, transform: "scale(1)" }, "78%": { opacity: 0.35, transform: "scale(0.6)" } },
+        },
+        [REDUCED_MOTION]: { "& .ai-star, & .ai-star-small": { animation: "none" } },
+        "@media (max-width: 429px)": { height: 33, pl: "8px", pr: "10px", gap: "4px", fontSize: 11.5, "& svg": { width: 16, height: 16 } },
+        "@media (max-width: 349px)": { height: 30, pl: "7px", pr: "9px", fontSize: 10.5, "& svg": { width: 14, height: 14 } },
       }}
     >
-      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24">
-        <defs>
-          <linearGradient id="aiHeaderStar" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1A73E8" />
-            <stop offset="0.45" stopColor="#7C3AED" />
-            <stop offset="1" stopColor="#DB2777" />
-          </linearGradient>
-        </defs>
-        <path d="M10.5 1.5C10.5 6.8 6.3 11 1 11C6.3 11 10.5 15.2 10.5 20.5C10.5 15.2 14.7 11 20 11C14.7 11 10.5 6.8 10.5 1.5Z" fill="url(#aiHeaderStar)" />
-        <path d="M19 2.5C19 4.2 17.7 5.5 16 5.5C17.7 5.5 19 6.8 19 8.5C19 6.8 20.3 5.5 22 5.5C20.3 5.5 19 4.2 19 2.5Z" fill="#F59E0B" />
+      <svg aria-hidden viewBox="0 0 24 24" fill="currentColor">
+        <path className="ai-star" fill="#D98A00" d="M10 3C10.6 9.2 13.8 12.4 20 13C13.8 13.6 10.6 16.8 10 23C9.4 16.8 6.2 13.6 0 13C6.2 12.4 9.4 9.2 10 3Z" />
+        <path className="ai-star-small" fill="#0B3C5D" d="M19 0.5C19.3 3.4 20.6 4.7 23.5 5C20.6 5.3 19.3 6.6 19 9.5C18.7 6.6 17.4 5.3 14.5 5C17.4 4.7 18.7 3.4 19 0.5Z" />
       </svg>
+      {t("askAi")}
     </Box>
   );
 }

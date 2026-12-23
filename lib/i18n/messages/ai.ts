@@ -10,6 +10,7 @@ export const ai = defineMessages({
     // Voice assistant
     launcherTooltip: "Kerala Lottery AI voice assistant",
     launcherAria: "Ask Lottery AI",
+    askAi: "Ask AI",
     launcherTitle: "Ask Lottery AI",
     launcherSubtitle: "മലയാളം & English",
     assistantTitle: "Kerala Lottery AI",

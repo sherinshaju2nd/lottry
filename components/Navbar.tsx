@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, type ReactNode } from "react";
-import { selectUiMode, useUiMode } from "@/lib/uiMode";
 import dynamic from "next/dynamic";
 import Link from "@/components/i18n/LocaleLink";
 import { getBlogBySlug } from "@/data/blogs";
@@ -12,32 +11,20 @@ import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import Drawer from "@mui/material/Drawer";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Chip from "@mui/material/Chip";
-import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import HomeIcon from "@mui/icons-material/Home";
-import CloseIcon from "@mui/icons-material/Close";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import LocalActivityIcon from "@mui/icons-material/LocalActivity";
 import PhoneIcon from "@mui/icons-material/Phone";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import GridViewIcon from "@mui/icons-material/GridView";
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import CheckIcon from "@mui/icons-material/Check";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
-import SecurityIcon from "@mui/icons-material/Security";
-import ShareIcon from "@mui/icons-material/Share";
-import DescriptionIcon from "@mui/icons-material/Description";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import LocalCafeIcon from "@mui/icons-material/LocalCafe";
+import MobileMenu from "@/components/MobileMenu";
 import AiHeaderButton from "@/components/AiHeaderButton";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import { glowSx } from "@/lib/glowEffect";
@@ -62,192 +49,6 @@ const errorMessage = (err: unknown): string => (err instanceof Error ? err.messa
 
 const isActivePath = (pathname: string, href: string): boolean =>
   pathname === href || pathname.startsWith(`${href}/`);
-
-/** Icon tile colours of the drawer links. */
-const TONES = {
-  blue: { bgcolor: "#EFF6FF", border: "1px solid #BFDBFE", color: "#0B3C5D" },
-  brightBlue: { bgcolor: "#EFF6FF", border: "1px solid #BFDBFE", color: "#2563EB" },
-  green: { bgcolor: "#F0FDF4", border: "1px solid #BBF7D0", color: "#16A34A" },
-  amber: { bgcolor: "#FEF3C7", border: "1px solid #FDE68A", color: "#D97706" },
-  lightAmber: { bgcolor: "#FFFBEB", border: "1px solid #FDE68A", color: "#D97706" },
-  coffee: { bgcolor: "#FEF3C7", border: "1px solid #F59E0B", color: "#D97706" },
-  purple: { bgcolor: "#FAF5FF", border: "1px solid #E9D5FF", color: "#9333EA" },
-  cyan: { bgcolor: "#ECFEFF", border: "1px solid #A5F3FC", color: "#0891B2" },
-  slate: { bgcolor: "#F8FAFC", border: "1px solid #E2E8F0", color: "#475569" },
-  red: { bgcolor: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626" },
-} as const;
-
-type Tone = keyof typeof TONES;
-
-interface DrawerLinkProps {
-  href?: string;
-  onClick: () => void;
-  icon: ReactNode;
-  tone: Tone;
-  label: string;
-  hint: string;
-  active?: boolean;
-  /** Amber "Support Us" card. */
-  highlight?: boolean;
-}
-
-const DrawerLink = ({ href, onClick, icon, tone, label, hint, active = false, highlight = false }: DrawerLinkProps) => {
-  return (
-    <Box
-      component={href ? Link : "button"}
-      href={href}
-      type={href ? undefined : "button"}
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        p: 1,
-        width: "100%",
-        borderRadius: "10px",
-        textDecoration: "none",
-        textAlign: "left",
-        font: "inherit",
-        cursor: "pointer",
-        border: highlight ? "1px solid #FDE68A" : "none",
-        mb: highlight ? 0.8 : 0,
-        bgcolor: highlight ? (active ? "#FEF3C7" : "#FFFBEB") : active ? "#EFF6FF" : "transparent",
-        transition: "all 0.15s ease",
-        "&:hover": { bgcolor: highlight ? "#FEF3C7" : "#F8FAFC" },
-      }}
-    >
-      <Box
-        sx={{
-          ...TONES[tone],
-          width: 36,
-          height: 36,
-          flexShrink: 0,
-          borderRadius: "10px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {icon}
-      </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          sx={{
-            fontSize: "0.875rem",
-            lineHeight: 1.35,
-            fontWeight: highlight || active ? 800 : 700,
-            color: highlight ? "#92400E" : active ? "#0B3C5D" : "#0F172A",
-          }}
-        >
-          {label}
-        </Typography>
-        <Typography sx={{ fontSize: "0.68rem", lineHeight: 1.4, color: highlight ? "#B45309" : "#64748B" }}>
-          {hint}
-        </Typography>
-      </Box>
-      <ChevronRightIcon sx={{ fontSize: 16, flexShrink: 0, color: highlight ? "#D97706" : "#94A3B8" }} />
-    </Box>
-  );
-};
-
-const SECTION_SX = {
-  bgcolor: "#FFFFFF",
-  borderRadius: "14px",
-  border: "1px solid #F1F5F9",
-  p: 1,
-  boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
-} as const;
-
-/** Small uppercase section label (globals.css drops the uppercase/letter-spacing outside English). */
-const SectionHeading = ({ children, inset = true }: { children: ReactNode; inset?: boolean }) => (
-  <Typography
-    variant="caption"
-    sx={{
-      fontSize: "0.65rem",
-      fontWeight: 800,
-      color: "#64748B",
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      display: "block",
-      lineHeight: 1.5,
-      ...(inset ? { px: 1, pt: 0.5, mb: 0.5 } : { mb: 1 }),
-    }}
-  >
-    {children}
-  </Typography>
-);
-
-interface UiModeCardProps {
-  selected: boolean;
-  onSelect: () => void;
-  icon: ReactNode;
-  label: string;
-  hint: string;
-}
-
-const UiModeCard = ({ selected, onSelect, icon, label, hint }: UiModeCardProps) => (
-  <Box
-    component="button"
-    type="button"
-    onClick={onSelect}
-    aria-pressed={selected}
-    sx={{
-      p: 1.2,
-      borderRadius: "12px",
-      border: "1.5px solid",
-      borderColor: selected ? "#0B3C5D" : "#E2E8F0",
-      bgcolor: selected ? "#EFF6FF" : "#F8FAFC",
-      cursor: "pointer",
-      transition: "all 0.15s ease",
-      display: "flex",
-      flexDirection: "column",
-      textAlign: "left",
-      font: "inherit",
-      minWidth: 0,
-      "&:hover": { bgcolor: "#EFF6FF" },
-    }}
-  >
-    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", mb: 0.6 }}>
-      <Box
-        sx={{
-          width: 28,
-          height: 28,
-          borderRadius: "8px",
-          bgcolor: selected ? "#DBEAFE" : "#FFFFFF",
-          border: "1px solid",
-          borderColor: selected ? "#BFDBFE" : "#E2E8F0",
-          color: selected ? "#0B3C5D" : "#64748B",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {icon}
-      </Box>
-      {selected && (
-        <Box
-          sx={{
-            width: 18,
-            height: 18,
-            borderRadius: "50%",
-            bgcolor: "#0B3C5D",
-            color: "#FFFFFF",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <CheckIcon sx={{ fontSize: 12, strokeWidth: 2 }} />
-        </Box>
-      )}
-    </Box>
-    <Typography sx={{ fontSize: "0.8rem", lineHeight: 1.35, fontWeight: selected ? 800 : 700, color: selected ? "#0B3C5D" : "#334155" }}>
-      {label}
-    </Typography>
-    <Typography sx={{ fontSize: "0.68rem", lineHeight: 1.4, color: "#64748B", mt: 0.2 }}>{hint}</Typography>
-  </Box>
-);
 
 interface LotteryMenuItemProps {
   lottery: WeeklyLotteryItem;
@@ -326,17 +127,10 @@ const LotteryMenuItem = ({ lottery, pathname, onClick, aside, caption }: Lottery
   );
 };
 
-/** Sections of the mobile drawer (after the theme picker). */
-type DrawerSection = {
-  heading: string;
-  items: (Omit<DrawerLinkProps, "onClick" | "active"> & { onClick?: () => void; active?: boolean })[];
-};
-
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [digestOpen, setDigestOpen] = useState(false);
-  const uiMode = useUiMode();
   const locale = useLocale();
   const t = useT("nav");
   const tc = useT("common");
@@ -344,8 +138,6 @@ export default function Navbar() {
   // Articles & News covers the /blog listing, root-level guide posts and /news/{slug} articles.
   const isPostsActive =
     pathname.startsWith("/blog") || pathname.startsWith("/news") || Boolean(getBlogBySlug(pathname.slice(1)));
-
-  const handleSelectUiMode = selectUiMode;
 
   const handleShareApp = async () => {
     const url = localizedUrl(locale, "/");
@@ -388,48 +180,6 @@ export default function Navbar() {
 
   // About/Contact (also in the footer) wait for 1200px+, link icons for 1536px+.
   const roomyOnlySx = {};
-
-  const drawerSections: DrawerSection[] = [
-    {
-      heading: t("menuHeading"),
-      items: [
-        { href: "/", icon: <HomeIcon sx={{ fontSize: 18 }} />, tone: "blue", label: tc("home"), hint: t("homeHint"), active: pathname === "/" },
-        { href: "/lotteries", icon: <ConfirmationNumberIcon sx={{ fontSize: 18 }} />, tone: "green", label: t("lotteriesLabel"), hint: t("lotteriesHint"), active: pathname === "/lotteries" },
-        { href: "/search", icon: <SearchIcon sx={{ fontSize: 18 }} />, tone: "amber", label: t("ticketCheckerLabel"), hint: t("ticketCheckerHint"), active: pathname === "/search" },
-        { href: "/blog", icon: <MenuBookIcon sx={{ fontSize: 18 }} />, tone: "blue", label: t("articlesLabel"), hint: t("articlesHint"), active: isPostsActive },
-        { href: "/kerala-lottery-app", icon: <SmartphoneIcon sx={{ fontSize: 18 }} />, tone: "blue", label: t("appLabel"), hint: t("appHint"), active: pathname === "/kerala-lottery-app" },
-      ],
-    },
-    {
-      heading: t("guidesHeading"),
-      items: [
-        { href: "/claim", icon: <EmojiEventsIcon sx={{ fontSize: 18 }} />, tone: "amber", label: t("claimLabel"), hint: t("claimHint"), active: pathname === "/claim" },
-        { href: "/guide", icon: <MenuBookIcon sx={{ fontSize: 18 }} />, tone: "purple", label: t("guideLabel"), hint: t("guideHint"), active: pathname === "/guide" },
-        { href: "/faq", icon: <HelpOutlineIcon sx={{ fontSize: 18 }} />, tone: "brightBlue", label: t("faqLabel"), hint: t("faqHint"), active: pathname === "/faq" },
-      ],
-    },
-    {
-      heading: t("supportHeading"),
-      items: [
-        { href: "/support", icon: <LocalCafeIcon sx={{ fontSize: 18 }} />, tone: "coffee", label: t("supportLabel"), hint: t("supportHint"), active: pathname === "/support", highlight: true },
-        { href: "/about", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} />, tone: "blue", label: t("linkAbout"), hint: t("aboutHint"), active: pathname === "/about" },
-        { href: "/contact", icon: <PhoneIcon sx={{ fontSize: 18 }} />, tone: "cyan", label: t("linkContact"), hint: t("contactHint"), active: pathname === "/contact" },
-        { href: "/terms-conditions", icon: <DescriptionIcon sx={{ fontSize: 18 }} />, tone: "slate", label: t("linkTerms"), hint: t("termsHint"), active: pathname === "/terms-conditions" },
-        { href: "/privacy-policy", icon: <SecurityIcon sx={{ fontSize: 18 }} />, tone: "green", label: t("linkPrivacy"), hint: t("privacyHint"), active: pathname === "/privacy-policy" },
-        { href: "/disclaimer", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} />, tone: "lightAmber", label: t("linkDisclaimer"), hint: t("disclaimerHint"), active: pathname === "/disclaimer" },
-        {
-          icon: <ShareIcon sx={{ fontSize: 18 }} />,
-          tone: "red",
-          label: t("shareLabel"),
-          hint: t("shareHint"),
-          onClick: () => {
-            closeDrawer();
-            void handleShareApp();
-          },
-        },
-      ],
-    },
-  ];
 
   const menuHeadingSx = { color: "#0B3C5D", fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", fontSize: "0.7rem", lineHeight: 1.5 } as const;
 
@@ -697,118 +447,7 @@ export default function Navbar() {
       </Container>
 
       {/* Mobile App Style Drawer */}
-      <Drawer
-        variant="temporary"
-        anchor="left"
-        open={mobileOpen}
-        onClose={closeDrawer}
-        ModalProps={{ keepMounted: false }}
-        sx={{
-          display: { xs: "block", md: "none" },
-          "& .MuiDrawer-paper": {
-            boxSizing: "border-box",
-            width: { xs: "82vw", sm: 330 },
-            maxWidth: 330,
-            bgcolor: "#F8FAFC",
-            display: "flex",
-            flexDirection: "column",
-            boxShadow: "4px 0 24px rgba(0,0,0,0.15)",
-          },
-        }}
-      >
-        {/* Drawer Header */}
-        <Box
-          sx={{
-            p: 2,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1,
-            bgcolor: "#FAFAFA",
-            borderBottom: "1px solid #F1F5F9",
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
-            <Box
-              component="img"
-              src="/logo-round-192.png"
-              alt={t("logoAlt")}
-              sx={{ width: 38, height: 38, flexShrink: 0, borderRadius: "10px", objectFit: "contain" }}
-            />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.95rem", fontWeight: 800, color: "#0B3C5D", lineHeight: 1.3 }}>
-                {tc("keralaLottery")}
-              </Typography>
-              <Typography sx={{ fontSize: "0.68rem", fontWeight: 600, color: "#64748B", mt: 0.2, lineHeight: 1.4 }}>
-                {t("drawerTagline")}
-              </Typography>
-            </Box>
-          </Box>
-
-          <IconButton
-            aria-label={t("closeMenu")}
-            onClick={closeDrawer}
-            size="small"
-            sx={{
-              width: 32,
-              height: 32,
-              flexShrink: 0,
-              borderRadius: "50%",
-              bgcolor: "#F1F5F9",
-              color: "#64748B",
-              "&:hover": { bgcolor: "#E2E8F0", color: "#0F172A" },
-            }}
-          >
-            <CloseIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        </Box>
-
-        {/* Drawer Scrollable Content */}
-        <Box sx={{ p: 1.75, pb: 4, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 1.5 }}>
-          {/* UI Theme & Layout */}
-          <Box sx={{ ...SECTION_SX, p: 1.5 }}>
-            <SectionHeading inset={false}>{t("themeHeading")}</SectionHeading>
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
-              <UiModeCard
-                selected={uiMode === "normal"}
-                onSelect={() => handleSelectUiMode("normal")}
-                icon={<GridViewIcon sx={{ fontSize: 15 }} />}
-                label={t("themeNormal")}
-                hint={t("themeNormalHint")}
-              />
-              <UiModeCard
-                selected={uiMode === "modern"}
-                onSelect={() => handleSelectUiMode("modern")}
-                icon={<DashboardIcon sx={{ fontSize: 15 }} />}
-                label={t("themeModern")}
-                hint={t("themeModernHint")}
-              />
-            </Box>
-          </Box>
-
-          {drawerSections.map(({ heading, items }) => (
-            <Box key={heading} sx={SECTION_SX}>
-              <SectionHeading>{heading}</SectionHeading>
-              {items.map(({ onClick, ...item }) => (
-                <DrawerLink key={item.href ?? item.label} {...item} onClick={onClick ?? closeDrawer} />
-              ))}
-            </Box>
-          ))}
-
-          {/* Drawer Footer */}
-          <Box sx={{ px: 1, py: 1.5, textAlign: "center" }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75, mb: 0.5 }}>
-              <SecurityIcon sx={{ fontSize: 14, color: "#64748B" }} />
-              <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B" }}>
-                {t("drawerFooterTitle")}
-              </Typography>
-            </Box>
-            <Typography sx={{ fontSize: "0.65rem", color: "#64748B", lineHeight: 1.5 }}>
-              {t("drawerFooterText")}
-            </Typography>
-          </Box>
-        </Box>
-      </Drawer>
+      <MobileMenu open={mobileOpen} onClose={closeDrawer} onShare={() => void handleShareApp()} isPostsActive={isPostsActive} />
 
       {/* AI Daily WhatsApp Status & Telegram Digest Modal */}
       <AiSocialDigestModal open={digestOpen} onClose={() => setDigestOpen(false)} />
