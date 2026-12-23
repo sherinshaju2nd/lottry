@@ -27,6 +27,7 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import MobileMenu from "@/components/MobileMenu";
 import AiHeaderButton from "@/components/AiHeaderButton";
 import HideOnAdmin from "@/components/HideOnAdmin";
+import { brandLogoProps } from "@/lib/brandLogo";
 import { glowSx } from "@/lib/glowEffect";
 import { useLocale, usePathWithoutLocale, useT } from "@/lib/i18n/client";
 import { formatCatalogWeekday } from "@/lib/i18n/format";
@@ -40,7 +41,7 @@ import {
   getLotteryUrl,
   getLotteryLogoThumb,
   getLotteryLogoAlt,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
 const AiSocialDigestModal = dynamic(() => import("@/components/AiSocialDigestModal"), { ssr: false });
 
@@ -192,6 +193,16 @@ export default function Navbar() {
         borderBottom: "1px solid #E5E7EB",
         bgcolor: "#FFFFFF",
         zIndex: 1100,
+        // iPhone / iPad: frosted bar like the app's; the page shows softly through while scrolling
+        "@supports (-webkit-touch-callout: none)": {
+          bgcolor: "rgba(255, 255, 255, 0.82)",
+          WebkitBackdropFilter: "blur(20px) saturate(180%)",
+          backdropFilter: "blur(20px) saturate(180%)",
+        },
+        // Installed app: keep clear of the status bar, and of the notch in landscape
+        pt: "env(safe-area-inset-top, 0px)",
+        pl: "env(safe-area-inset-left, 0px)",
+        pr: { xs: "env(safe-area-inset-right, 0px)", md: 0 },
       }}
     >
       <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4, lg: 5 } }}>
@@ -208,7 +219,7 @@ export default function Navbar() {
           >
             <Box
               component="img"
-              src="/logo-round-192.png"
+              {...brandLogoProps("(max-width: 429px) 42px, (max-width: 899px) 50px, 73px")}
               alt={t("logoAlt")}
               sx={{
                 width: { xs: 50, md: 73 },
@@ -450,7 +461,7 @@ export default function Navbar() {
       <MobileMenu open={mobileOpen} onClose={closeDrawer} onShare={() => void handleShareApp()} isPostsActive={isPostsActive} />
 
       {/* AI Daily WhatsApp Status & Telegram Digest Modal */}
-      <AiSocialDigestModal open={digestOpen} onClose={() => setDigestOpen(false)} />
+      {digestOpen && <AiSocialDigestModal open onClose={() => setDigestOpen(false)} />}
     </AppBar>
   );
 }

@@ -66,7 +66,6 @@ import {
   BUMPER_LOTTERIES,
   StructuredDrawResult,
   PostponedDraw,
-  supabase,
   validateTicketMatch,
   findTopPrizePartialHint,
   getLotteryUrl,
@@ -81,9 +80,10 @@ import {
   drawFromRealtimePayload,
   withFreshParam,
   LIVE_CHANGE_REFETCH_DELAY_MS,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { formatDrawDateDotted } from "@/lib/drawIndexing";
 import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { fixAmountSeparators } from "@/lib/drawInsights";
 
 /** Prize tier keys (`common` labels via PRIZE_TIER_MESSAGE_KEY). */
@@ -1198,7 +1198,7 @@ export default function DedicatedLotteryDateClient({
     };
 
     // Realtime listener: only for today's draw page, during the live window, while visible.
-    const buildChannel = () => supabase
+    const buildChannel = (client: SupabaseClient) => client
       .channel(`realtime-details-${lotteryCode}-${dateParam}-${Date.now()}`)
       .on(
         "postgres_changes",

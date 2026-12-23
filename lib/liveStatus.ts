@@ -1,4 +1,4 @@
-import type { StructuredDrawResult } from "@/lib/supabase";
+import type { StructuredDrawResult } from "@/lib/drawShared";
 import { PRIZE_TIERS, type PrizeTierKey } from "@/lib/drawTickets";
 
 /**

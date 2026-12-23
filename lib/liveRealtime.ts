@@ -1,5 +1,4 @@
-import type { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Results only change during the live draw: bumper 14:00–16:30 IST, weekly 15:00–16:30 IST
@@ -19,6 +18,8 @@ const RECHECK_INTERVAL_MS = 60_000;
 const MAX_FAILED_JOINS = 2;
 /** How long to stay on polling before trying the socket again. */
 const REALTIME_BACKOFF_MS = 5 * 60_000;
+/** A client download slower than this may have missed a change since the page loaded its data. */
+const SLOW_CLIENT_LOAD_MS = 3000;
 /** Polling interval while the socket is unavailable (plus jitter so clients don't sync up). */
 const FALLBACK_POLL_MS = 45_000;
 const FALLBACK_POLL_JITTER_MS = 15_000;
@@ -51,11 +52,12 @@ export type GatedChannelStatus = "connected" | "connecting" | "idle" | "polling"
 
 interface GatedChannelOptions {
   /**
-   * Builds the channel with its .on(...) handlers. Do not call .subscribe(); it is done here.
+   * Builds the channel with its .on(...) handlers, on the Supabase client it is given (downloaded
+   * only when a socket is really opened). Do not call .subscribe(); it is done here.
    * Omit it for pages that don't need instant updates: they then only poll `onResync` during the
    * live window and never use one of the project's limited realtime connections.
    */
-  build?: () => RealtimeChannel;
+  build?: (client: SupabaseClient) => RealtimeChannel;
   /**
    * Called after a (re)connect, so changes missed while disconnected are fetched once.
    * Also used as the poll while the realtime quota is full.
@@ -74,6 +76,9 @@ interface GatedChannelOptions {
  */
 export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () => true }: GatedChannelOptions): (() => void) => {
   let channel: RealtimeChannel | null = null;
+  let client: SupabaseClient | null = null;
+  /** True while the Supabase library is downloading, so a channel is never opened twice. */
+  let opening = false;
   let disposed = false;
   let hasConnectedBefore = false;
   let failedJoins = 0;
@@ -105,10 +110,10 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
   };
 
   const close = () => {
-    if (!channel) return;
+    if (!channel || !client) return;
     const closing = channel;
     channel = null;
-    supabase.removeChannel(closing).catch((err: unknown) => {
+    client.removeChannel(closing).catch((err: unknown) => {
       console.warn("[liveRealtime] removeChannel failed:", err instanceof Error ? err.message : String(err));
     });
   };
@@ -126,9 +131,31 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
     schedulePoll();
   };
 
-  const open = (buildChannel: () => RealtimeChannel) => {
+  const shouldBeLive = () =>
+    typeof document !== "undefined" && document.visibilityState === "visible" && isLiveWindowNow() && isRelevant();
+
+  const open = async (buildChannel: (client: SupabaseClient) => RealtimeChannel) => {
+    if (opening) return;
     onStatus?.("connecting");
-    channel = buildChannel().subscribe((status, err) => {
+    if (!client) {
+      opening = true;
+      const startedAt = Date.now();
+      try {
+        client = (await import("./supabaseClient")).supabase;
+        // Makes the first connect refetch once, as a reconnect does.
+        if (Date.now() - startedAt > SLOW_CLIENT_LOAD_MS) hasConnectedBefore = true;
+      } catch (err: unknown) {
+        console.warn("[liveRealtime] Supabase failed to load:", err instanceof Error ? err.message : String(err));
+        // Same path as a refused socket: poll now, try the socket again later.
+        if (!disposed && shouldBeLive()) fallBackToPolling();
+        return;
+      } finally {
+        opening = false;
+      }
+      // The page may have been closed or hidden during the download; evaluate() reopens it later.
+      if (disposed || !shouldBeLive()) return;
+    }
+    channel = buildChannel(client).subscribe((status, err) => {
       if (disposed) return;
       if (status === "SUBSCRIBED") {
         failedJoins = 0;
@@ -151,10 +178,7 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
 
   const evaluate = () => {
     if (disposed) return;
-    const shouldBeLive =
-      typeof document !== "undefined" && document.visibilityState === "visible" && isLiveWindowNow() && isRelevant();
-
-    if (!shouldBeLive) {
+    if (!shouldBeLive()) {
       stopPolling();
       if (channel) {
         close();
@@ -176,7 +200,7 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
 
     // Reopening after the tab was hidden, the window restarted or the backoff ended.
     stopPolling();
-    if (!channel) open(build);
+    if (!channel) void open(build);
   };
 
   evaluate();

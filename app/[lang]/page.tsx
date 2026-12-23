@@ -15,6 +15,7 @@ import {
 import { formatDrawDateDotted, getUpcomingWeeklyDraws } from "@/lib/drawIndexing";
 import { WEEKLY_LOTTERIES } from "@/lib/lotteryCatalog";
 import { PRIZE_TIER_MESSAGE_KEY, formatISTTime, getPrizeTierStatus } from "@/lib/liveStatus";
+import { HERO_ART } from "@/lib/heroBanner";
 import { TicketStub } from "@/components/TicketStub";
 import { I18nProvider } from "@/lib/i18n/client";
 import { type Locale } from "@/lib/i18n/config";
@@ -362,6 +363,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      {/* Featured card artwork (the phone's LCP image): requested from <head>, at high priority */}
+      {[HERO_ART.mobile, HERO_ART.tablet].map(({ media, srcSet, sizes }) => (
+        <link key={media} rel="preload" as="image" type="image/webp" media={media} imageSrcSet={srcSet} imageSizes={sizes} fetchPriority="high" />
+      ))}
       <I18nProvider messages={getMessages(locale, ["home", "homeViews"])}>
         <HomeLiveClient
           initialDraws={initialDraws}

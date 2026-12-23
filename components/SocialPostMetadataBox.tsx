@@ -11,7 +11,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import TitleIcon from "@mui/icons-material/Title";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { getLotteryMalayalamName } from "@/lib/lotteryVideoGenerator";
-import { getLotterySlug } from "@/lib/supabase";
+import { getLotterySlug } from "@/lib/drawShared";
 import { useT } from "@/lib/i18n/client";
 import { SITE_URL } from "@/lib/i18n/config";
 

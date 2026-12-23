@@ -27,7 +27,7 @@ import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import { ALL_LOTTERIES, BUMPER_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/supabase";
+import { ALL_LOTTERIES, BUMPER_LOTTERIES, type LotteryRecord, type PrizeData, type StructuredDrawResult } from "@/lib/drawShared";
 import { DRAWS_SYNCED_EVENT } from "@/lib/adminSyncClient";
 import { weeklyCodeForDate } from "@/lib/lotteryCatalog";
 import DrawStatusControl from "@/components/admin/DrawStatusControl";

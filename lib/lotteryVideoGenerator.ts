@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { getLotterySlug, StructuredDrawResult, LotteryRecord } from "@/lib/supabase";
+import { getLotterySlug, StructuredDrawResult, LotteryRecord } from "@/lib/drawShared";
 
 export type LotteryVideoFormat = "vertical" | "horizontal"; // vertical: 1080x1920 (Reels/Shorts), horizontal: 1920x1080 (YouTube)
 

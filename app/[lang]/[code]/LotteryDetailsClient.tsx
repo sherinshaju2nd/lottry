@@ -54,15 +54,15 @@ import {
   type LotteryRecord,
   getLotteryUrl,
   getLotteryLogoThumb,
-  supabase,
   resolveLotteryDisplayMeta,
   createDrawFreshnessStore,
   resolveFreshDraws,
   resolveFreshDraw,
   drawFromRealtimePayload,
   mergeDrawLists,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { getISTToday, startGatedChannel } from "@/lib/liveRealtime";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatPrizeAmount } from "@/lib/drawInsights";
 import type { LotteryEditorialContent } from "@/lib/lotteryEditorialData";
 import type { PastBumperDraw } from "@/lib/bumperHistory";
@@ -295,7 +295,7 @@ export default function LotteryDetailsClient({
 
   useEffect(() => {
     // Live window + visible tab only (lib/liveRealtime.ts).
-    const buildChannel = () => supabase
+    const buildChannel = (client: SupabaseClient) => client
       .channel(`realtime-lottery-history-${lotteryCode}-${Date.now()}`)
       .on(
         "postgres_changes",

@@ -17,7 +17,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import Link from "@/components/i18n/LocaleLink";
 import { renderRich } from "@/components/i18n/RichText";
-import { WEEKLY_LOTTERIES, BUMPER_LOTTERIES } from "@/lib/supabase";
+import { WEEKLY_LOTTERIES, BUMPER_LOTTERIES } from "@/lib/drawShared";
 import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 import { PRIZE_TIERS, type PrizeTierKey } from "@/lib/drawTickets";
 import { useLocale, useT } from "@/lib/i18n/client";

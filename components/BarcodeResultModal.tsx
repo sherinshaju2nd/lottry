@@ -27,7 +27,7 @@ import JustMissModal from "./JustMissModal";
 import {
   StructuredDrawResult,
   getLotteryUrl,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { trackEvent } from "@/lib/analytics";
 
 export interface SearchMatch {

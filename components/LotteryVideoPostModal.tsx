@@ -29,7 +29,7 @@ import {
   getLotteryMalayalamName,
 } from "@/lib/lotteryVideoGenerator";
 import SocialPostMetadataBox from "@/components/SocialPostMetadataBox";
-import type { LotteryRecord, StructuredDrawResult } from "@/lib/supabase";
+import type { LotteryRecord, StructuredDrawResult } from "@/lib/drawShared";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { formatIsoDate } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";

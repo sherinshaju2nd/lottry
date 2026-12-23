@@ -1,4 +1,3 @@
-import { supabase } from "./supabase";
 import type { Locale } from "./i18n/config";
 import { intlLocale } from "./i18n/format";
 
@@ -198,6 +197,9 @@ export interface ArticleListResult {
 /** Escapes a value for PostgREST `ilike` inside an `or()` filter. */
 const escapeIlike = (value: string): string => value.replace(/[%_,()\\]/g, " ").trim();
 
+/** Loaded on first use, so pages that only format article data don't download the Supabase library. */
+const getClient = async () => (await import("./supabaseClient")).supabase;
+
 export const fetchPublishedArticles = async ({
   category = "all",
   page = 0,
@@ -206,6 +208,7 @@ export const fetchPublishedArticles = async ({
 }: ArticleListOptions = {}): Promise<ArticleListResult> => {
   try {
     const from = page * pageSize;
+    const supabase = await getClient();
     let query = supabase
       .from("articles")
       .select(ARTICLE_SUMMARY_FIELDS, { count: "exact" })
@@ -231,6 +234,7 @@ export const fetchPublishedArticles = async ({
 /** Newest published article pinned as featured in the admin (null when none or on error). */
 export const fetchFeaturedArticle = async (): Promise<ArticleSummary | null> => {
   try {
+    const supabase = await getClient();
     const { data, error } = await supabase
       .from("articles")
       .select(ARTICLE_SUMMARY_FIELDS)
@@ -251,6 +255,7 @@ export const fetchFeaturedArticle = async (): Promise<ArticleSummary | null> => 
 export const fetchArticleBySlug = async (slug: string): Promise<Article | null> => {
   if (!isValidSlug(slug)) return null;
   try {
+    const supabase = await getClient();
     const { data, error } = await supabase
       .from("articles")
       .select("*")
@@ -271,6 +276,7 @@ export const fetchRelatedArticles = async (
   limit = 3,
 ): Promise<ArticleSummary[]> => {
   try {
+    const supabase = await getClient();
     const { data, error } = await supabase
       .from("articles")
       .select(ARTICLE_SUMMARY_FIELDS)
@@ -296,6 +302,7 @@ export const fetchArticlesForSitemap = async (): Promise<
   Pick<Article, "slug" | "title" | "excerpt" | "category" | "published_at" | "updated_at">[]
 > => {
   try {
+    const supabase = await getClient();
     const { data, error } = await supabase
       .from("articles")
       .select("slug,title,excerpt,category,published_at,updated_at")

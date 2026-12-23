@@ -5,6 +5,21 @@
   --foreground: #171717;
 }
 
+/* The rupee sign, from the device's own fonts. In Inter it sits in a second 85 KB file that every
+   visitor downloaded for this one character. Devices without these fonts still get Inter's. */
+@font-face {
+  font-family: "Rupee Sign";
+  font-weight: 100 500;
+  src: local("Roboto"), local("Roboto-Regular"), local("HelveticaNeue"), local("Segoe UI"), local("Arial");
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: "Rupee Sign";
+  font-weight: 600 900;
+  src: local("Roboto Bold"), local("Roboto-Bold"), local("HelveticaNeue-Bold"), local("Segoe UI Bold"), local("Arial Bold"), local("Arial-BoldMT");
+  unicode-range: U+20B9;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -33,7 +48,7 @@ html {
 
 body {
   color: var(--foreground);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Rupee Sign", var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -162,6 +177,49 @@ html[data-ui-mode="modern"] .home-modern-view {
   select,
   textarea {
     font-size: max(16px, 1em) !important;
+  }
+}
+
+/* App feel on touch screens (iPhone, Android): instant press feedback like the mobile app's cards
+   and buttons, instead of the web's grey flash, ripple and long-press menus. */
+@media (hover: none) and (pointer: coarse) {
+  a.MuiPaper-root,
+  .MuiButton-root,
+  .MuiIconButton-root,
+  .MuiChip-clickable {
+    -webkit-tap-highlight-color: transparent;
+    transition: scale 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease !important;
+  }
+
+  /* `scale`, not `transform`: it adds to any transform the element already has. */
+  a.MuiPaper-root:active,
+  .MuiButton-root:active,
+  .MuiIconButton-root:active,
+  .MuiChip-clickable:active {
+    scale: 0.97;
+    opacity: 0.85;
+    transition-duration: 0.08s !important;
+  }
+
+  .MuiTouchRipple-root {
+    display: none;
+  }
+
+  header.MuiAppBar-root,
+  .app-tab-bar,
+  .MuiButton-root {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  a.MuiPaper-root:active,
+  .MuiButton-root:active,
+  .MuiIconButton-root:active,
+  .MuiChip-clickable:active {
+    scale: none;
   }
 }
 

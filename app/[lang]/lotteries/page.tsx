@@ -24,7 +24,7 @@ import {
   getLotteryLogoThumb,
   getLotteryLogoAlt,
   type LotteryRecord,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { fetchLotteriesFromApi } from "@/lib/drawsApiClient";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { formatCatalogWeekday } from "@/lib/i18n/format";

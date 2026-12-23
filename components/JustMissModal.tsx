@@ -15,7 +15,7 @@ import ShuffleIcon from "@mui/icons-material/Shuffle";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import { StructuredDrawResult } from "@/lib/supabase";
+import { StructuredDrawResult } from "@/lib/drawShared";
 import type { PrizeTierKey } from "@/lib/drawTickets";
 import { PRIZE_TIER_MESSAGE_KEY } from "@/lib/liveStatus";
 import { useLocale, useT } from "@/lib/i18n/client";

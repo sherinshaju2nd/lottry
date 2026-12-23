@@ -49,7 +49,7 @@ import {
   usePwaPromptReady,
   type DetectedOs,
 } from "@/components/DownloadAppModal";
-import { WEEKLY_LOTTERIES } from "@/lib/supabase";
+import { WEEKLY_LOTTERIES } from "@/lib/drawShared";
 import { fetchDrawsForDateFromApi, fetchLotteriesFromApi, fetchPostponedFromApi } from "@/lib/drawsApiClient";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/messages";

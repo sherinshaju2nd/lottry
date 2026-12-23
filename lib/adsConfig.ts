@@ -114,6 +114,14 @@ const NO_AD_PREFIXES = [
 export const isAdEligiblePath = (pathname: string): boolean =>
   !NO_AD_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
+/**
+ * Spread on a wrapper that Google's Auto ads must leave alone (manual AdSlot units still work).
+ * On phones Auto ads put a 412 px tall ad inside the homepage's "Recent draws" title row and often
+ * removed it again, pushing the results down and back (PageSpeed CLS 0.34). `google-anno-skip` is
+ * AdSense's documented class for ad intents; `data-no-auto-ads` is read by its in-page Auto ads.
+ */
+export const NO_AUTO_ADS = { className: "google-anno-skip", "data-no-auto-ads": "all" } as const;
+
 /** Ad label (ads must be clearly marked as ads). */
 export const AD_LABEL: Record<Locale, string> = {
   en: "Advertisement",

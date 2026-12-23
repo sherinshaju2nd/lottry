@@ -21,7 +21,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import CloseIcon from "@mui/icons-material/Close";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SaveIcon from "@mui/icons-material/Save";
-import { StructuredDrawResult } from "@/lib/supabase";
+import { StructuredDrawResult } from "@/lib/drawShared";
 
 interface AiGazettePdfUploaderProps {
   open: boolean;

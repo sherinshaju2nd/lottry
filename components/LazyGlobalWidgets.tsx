@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState, type ComponentType } from "react";
 
 /**
  * Site-wide widgets that are not needed for the first paint: the AI assistant, the ticket
- * scanner dialog and the iOS / Windows install guides. Loading them after hydration keeps
+ * scanner dialog and the iOS / Windows install guides. They load once the page is idle, or at the
+ * first tap that opens one, which keeps
  * ~3,000 lines of component code (and their MUI dependencies) out of the initial bundle,
  * which was the main cause of PageSpeed's "Total Blocking Time" / "Reduce unused JavaScript".
  *
@@ -44,6 +45,9 @@ const loadWidgets = async (): Promise<LoadedWidgets> => {
   };
 };
 
+/** After the page has loaded: long enough for the results, ads and first taps to go first. */
+const IDLE_LOAD_DELAY_MS = 6000;
+
 export default function LazyGlobalWidgets() {
   const [widgets, setWidgets] = useState<LoadedWidgets | null>(null);
   /** Open events received before the widgets mounted, replayed in order afterwards. */
@@ -53,21 +57,42 @@ export default function LazyGlobalWidgets() {
 
   useEffect(() => {
     let active = true;
+    let loading = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const load = async () => {
+      if (loading) return;
+      loading = true;
+      clearTimeout(timer);
+      try {
+        const loaded = await loadWidgets();
+        if (active) setWidgets(loaded);
+      } catch (err: unknown) {
+        // Offline or a failed download: the next tap tries again.
+        loading = false;
+        console.error("[LazyGlobalWidgets] failed to load widgets:", err instanceof Error ? err.message : String(err));
+      }
+    };
     const remember = (event: Event) => {
-      if (!mountedRef.current) pending.current.push(event);
+      if (mountedRef.current) return;
+      pending.current.push(event);
+      void load();
+    };
+    const loadWhenIdle = () => {
+      timer = setTimeout(() => {
+        // Safari has no requestIdleCallback
+        if ("requestIdleCallback" in window) window.requestIdleCallback(() => void load(), { timeout: 4000 });
+        else void load();
+      }, IDLE_LOAD_DELAY_MS);
     };
     OPEN_EVENTS.forEach((name) => window.addEventListener(name, remember));
-
-    loadWidgets()
-      .then((loaded) => {
-        if (active) setWidgets(loaded);
-      })
-      .catch((err: unknown) => {
-        console.error("[LazyGlobalWidgets] failed to load widgets:", err instanceof Error ? err.message : String(err));
-      });
+    if (document.readyState === "complete") loadWhenIdle();
+    else window.addEventListener("load", loadWhenIdle, { once: true });
 
     return () => {
       active = false;
+      clearTimeout(timer);
+      window.removeEventListener("load", loadWhenIdle);
       OPEN_EVENTS.forEach((name) => window.removeEventListener(name, remember));
     };
   }, []);

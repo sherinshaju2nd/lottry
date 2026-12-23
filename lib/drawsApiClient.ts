@@ -2,7 +2,7 @@
  * Browser-side readers for /api/draws (served from the server data cache + CDN), so client pages
  * never query Supabase directly. Each returns a safe fallback and logs on failure.
  */
-import type { LotteryRecord, PostponedDraw, StructuredDrawResult } from "./supabase";
+import type { LotteryRecord, PostponedDraw, StructuredDrawResult } from "./drawShared";
 import type { DrawStatusRecord } from "./drawStatus";
 
 const getJson = async <T>(url: string, pick: (body: Record<string, unknown>) => T | undefined, fallback: T): Promise<T> => {

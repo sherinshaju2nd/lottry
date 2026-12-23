@@ -19,7 +19,7 @@ import {
   getLotteryUrl,
   hasAnyDrawResult,
   getLotteryJackpot,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { LotteryItem } from "@/app/[lang]/HomeLiveClient";
 import DrawStatusBadge from "@/components/DrawStatusBadge";
 import type { DrawStatus } from "@/lib/drawStatus";
@@ -228,9 +228,11 @@ export default function HomeNormalView({
               overflow: "hidden",
               cursor: "pointer",
               transition: "transform 0.15s ease, box-shadow 0.15s ease",
-              "&:hover": {
-                transform: "translateY(-2px)",
-                boxShadow: "0 8px 22px rgba(11, 60, 93, 0.18)",
+              "@media (hover: hover)": {
+                "&:hover": {
+                  transform: "translateY(-2px)",
+                  boxShadow: "0 8px 22px rgba(11, 60, 93, 0.18)",
+                },
               },
             }}
           >
@@ -545,9 +547,11 @@ export default function HomeNormalView({
                     overflow: "hidden",
                     cursor: "pointer",
                     transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                    "&:hover": {
-                      transform: "translateY(-2px)",
-                      boxShadow: "0 6px 16px rgba(11, 60, 93, 0.15)",
+                    "@media (hover: hover)": {
+                      "&:hover": {
+                        transform: "translateY(-2px)",
+                        boxShadow: "0 6px 16px rgba(11, 60, 93, 0.15)",
+                      },
                     },
                   }}
                 >

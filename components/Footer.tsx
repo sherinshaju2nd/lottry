@@ -16,6 +16,7 @@ import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES } from "@/lib/lotteryCatalog";
 import { getLotteryUrl } from "@/lib/lotterySlugs";
 import { MIN_TAP_SIZE } from "@/lib/responsiveSx";
 import { useLocale, usePathWithoutLocale, useT } from "@/lib/i18n/client";
+import { brandLogoProps } from "@/lib/brandLogo";
 import { SITE_URL } from "@/lib/i18n/config";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -255,7 +256,8 @@ export default function Footer() {
         <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", mb: 1.5 }}>
           <Box
             component="img"
-            src="/logo-round-192.png"
+            {...brandLogoProps("150px")}
+            loading="lazy"
             alt={tn("logoAlt")}
             sx={{ width: 150, height: 150, borderRadius: "50%", objectFit: "contain" }}
           />

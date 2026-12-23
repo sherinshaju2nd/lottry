@@ -69,7 +69,7 @@ import {
   CronLog,
   CronConfig,
   ALL_LOTTERIES,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 
 export default function AdminDashboardPage() {
   const [currentTab, setCurrentTab] = useState<number>(0);

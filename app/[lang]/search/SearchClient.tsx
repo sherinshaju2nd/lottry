@@ -43,7 +43,7 @@ import {
   mergeDrawLists,
   createDrawFreshnessStore,
   resolveFreshDraws,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { startGatedChannel } from "@/lib/liveRealtime";
 import ModernDatePicker from "@/components/ModernDatePicker";
 import SavedWatchlistDrawer from "@/components/SavedWatchlistDrawer";

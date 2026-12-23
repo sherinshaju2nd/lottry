@@ -37,7 +37,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 
-import type { PrizeData, StructuredDrawResult } from "@/lib/supabase";
+import type { PrizeData, StructuredDrawResult } from "@/lib/drawShared";
 import { fetchRecentDrawsFromApi } from "@/lib/drawsApiClient";
 import AnalyticsAiQuickAsk, { ANALYTICS_SECTION_IDS } from "@/components/AnalyticsAiQuickAsk";
 import { useLocale, useT } from "@/lib/i18n/client";

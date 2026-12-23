@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
-import Drawer from "@mui/material/Drawer";
+import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import type { SvgIconComponent } from "@mui/icons-material";
 import ArticleIcon from "@mui/icons-material/NewspaperOutlined";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -25,6 +25,7 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import WarningIcon from "@mui/icons-material/ReportProblemOutlined";
 import Link from "@/components/i18n/LocaleLink";
 import { usePathWithoutLocale, useT } from "@/lib/i18n/client";
+import { brandLogoProps } from "@/lib/brandLogo";
 import { selectUiMode, useUiMode, type UiMode } from "@/lib/uiMode";
 
 /**
@@ -39,6 +40,9 @@ const PRESSED = "#EEF2F7";
 const REDUCED_MOTION = "@media (prefers-reduced-motion: reduce)";
 
 const FOCUS_SX = { "&:focus-visible": { outline: `2px solid ${PRIMARY}`, outlineOffset: "-2px" } } as const;
+/** The menu opens from its button only: an edge swipe is the phone's own Back gesture. */
+const openByButtonOnly = () => undefined;
+
 /** Resets a <button> or link to a plain tappable box. */
 const TAP_SX = { border: 0, m: 0, font: "inherit", textAlign: "left", textDecoration: "none", cursor: "pointer", WebkitTapHighlightColor: "transparent", ...FOCUS_SX } as const;
 const ONE_LINE = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
@@ -227,11 +231,13 @@ export default function MobileMenu({ open, onClose, onShare, isPostsActive }: Mo
   ];
 
   return (
-    <Drawer
-      variant="temporary"
+    <SwipeableDrawer
       anchor="left"
       open={open}
       onClose={onClose}
+      onOpen={openByButtonOnly}
+      disableSwipeToOpen
+      disableDiscovery
       ModalProps={{ keepMounted: false }}
       slotProps={{ backdrop: { sx: { bgcolor: "rgba(15, 23, 42, 0.45)" } } }}
       sx={{
@@ -267,7 +273,7 @@ export default function MobileMenu({ open, onClose, onShare, isPostsActive }: Mo
       >
         {/* Header */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2.25 }}>
-          <Box component="img" src="/logo-round-192.png" alt={t("logoAlt")} sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", objectFit: "contain" }} />
+          <Box component="img" {...brandLogoProps("52px")} alt={t("logoAlt")} sx={{ width: 52, height: 52, flexShrink: 0, borderRadius: "50%", objectFit: "contain" }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box sx={{ fontSize: 16, lineHeight: 1.22, fontWeight: 900, letterSpacing: "-0.3px", color: TEXT }}>{tc("keralaLottery")}</Box>
             <Box component="span" sx={{ ...ONE_LINE, display: "inline-block", maxWidth: "100%", boxSizing: "border-box", mt: 0.5, px: 1, py: "2px", borderRadius: "999px", bgcolor: "#E2E8F0", fontSize: 11, fontWeight: 800, color: "#475569" }}>
@@ -317,6 +323,6 @@ export default function MobileMenu({ open, onClose, onShare, isPostsActive }: Mo
           <Box sx={{ fontSize: 11, lineHeight: 1.45, fontWeight: 500 }}>{t("drawerFooterText")}</Box>
         </Box>
       </Box>
-    </Drawer>
+    </SwipeableDrawer>
   );
 }

@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { getLotterySlug, StructuredDrawResult } from "@/lib/supabase";
+import { getLotterySlug, StructuredDrawResult } from "@/lib/drawShared";
 
 export type LotteryImageFormat = "story" | "portrait";
 

@@ -16,7 +16,6 @@ import { useLocale, useT } from "@/lib/i18n/client";
 import { Article, ArticleSummary, formatArticleDateIn } from "@/lib/articles";
 import { extractToc, parseMarkdown } from "@/lib/articleMarkdown";
 import { FOUNDER, isFounderAuthor } from "@/lib/siteAuthor";
-import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/analytics";
 
 interface ArticleDetailClientProps {
@@ -39,6 +38,7 @@ const recordView = async (slug: string) => {
     console.warn("[article] sessionStorage unavailable:", err instanceof Error ? err.message : String(err));
   }
   try {
+    const { supabase } = await import("@/lib/supabaseClient");
     const { error } = await supabase.rpc("increment_article_view", { p_slug: slug });
     if (error) throw error;
   } catch (err: unknown) {

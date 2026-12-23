@@ -54,7 +54,7 @@ import {
   WEEKLY_LOTTERIES,
   getLotteryLogoThumb,
   getLotteryLogoAlt,
-} from "@/lib/supabase";
+} from "@/lib/drawShared";
 import { LotteryAiPatternAnalysis } from "@/lib/gemini";
 import AiAnalysisQuickAsk from "@/components/AiAnalysisQuickAsk";
 

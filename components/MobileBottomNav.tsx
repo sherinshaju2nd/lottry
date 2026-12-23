@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type R
 import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import { usePathWithoutLocale, useT } from "@/lib/i18n/client";
-import { ALL_LOTTERIES, getLotteryUrl } from "@/lib/supabase";
+import { ALL_LOTTERIES, getLotteryUrl } from "@/lib/drawShared";
 
 /**
  * Phone / tablet tab bar, the web version of the mobile app's GlassTabBar
@@ -61,6 +61,15 @@ const getActiveIndex = (pathname: string): number => {
     ALL_LOTTERIES.some(({ code }) => pathname.startsWith(getLotteryUrl(code)));
   return isLotteries ? 2 : -1;
 };
+
+/** Frosted glass on iPhone / iPad, as in the app; other phones keep the cheaper painted glass. */
+const IOS_GLASS = {
+  "@supports (-webkit-touch-callout: none)": {
+    background: "rgba(255, 255, 255, 0.72)",
+    WebkitBackdropFilter: "blur(20px) saturate(180%)",
+    backdropFilter: "blur(20px) saturate(180%)",
+  },
+} as const;
 
 export default function MobileBottomNav() {
   const pathname = usePathWithoutLocale();
@@ -135,9 +144,22 @@ export default function MobileBottomNav() {
     event.stopPropagation();
   };
 
+  const handleTabClick = (event: MouseEvent, index: number, href: string) => {
+    if (pathname === href) {
+      // iOS habit: tapping the tab you are on goes back to the top.
+      event.preventDefault();
+      tick();
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+      return;
+    }
+    setChosen({ index, from: pathname });
+  };
+
   return (
     <Box
       component="nav"
+      className="app-tab-bar"
       aria-label={t("bottomNavLabel")}
       sx={{
         // No name here may end in "label": Emotion strips `label: …;` from its CSS
@@ -206,6 +228,7 @@ export default function MobileBottomNav() {
             WebkitTouchCallout: "none",
             background: "linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0.96) 45%, rgba(248, 250, 252, 0.95) 100%)",
             boxShadow: `${SHADOW}, inset 0 0 0 1px rgba(255, 255, 255, 0.85)`,
+            ...IOS_GLASS,
           }}
         >
           {/* Lens: the outer box travels, the inner one stretches like liquid on every move */}
@@ -256,7 +279,7 @@ export default function MobileBottomNav() {
                 prefetch={false}
                 draggable={false}
                 aria-current={routeIndex === index ? "page" : undefined}
-                onClick={() => setChosen({ index, from: pathname })}
+                onClick={(event: MouseEvent) => handleTabClick(event, index, href)}
                 sx={{
                   flex: 1,
                   minWidth: 0,

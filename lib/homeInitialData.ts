@@ -1,4 +1,4 @@
-import { WEEKLY_LOTTERIES, hasAnyDrawResult, type StructuredDrawResult } from "@/lib/supabase";
+import { WEEKLY_LOTTERIES, hasAnyDrawResult, type StructuredDrawResult } from "@/lib/drawShared";
 import { type Locale } from "@/lib/i18n/config";
 import { formatWeekday, intlLocale } from "@/lib/i18n/format";
 import { getLotteryName } from "@/lib/i18n/lotteryNames";

@@ -37,7 +37,7 @@ export const HERO_ART = {
   },
   mobile: {
     media: "(max-width: 599.98px)",
-    srcSet: buildSrcSet("kerala-backwaters-mobile", [640, 960, 1280]),
+    srcSet: buildSrcSet("kerala-backwaters-mobile", [640, 768, 960, 1280]),
     // Featured card inside the normal view's 16px side padding.
     sizes: "calc(100vw - 32px)",
   },
