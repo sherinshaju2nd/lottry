@@ -17,6 +17,7 @@ import { sendMail, type MailResult } from "./mailer";
 import type { SourceAttempt } from "./apiSources";
 
 const ALERT_STATE_KEY = "api_source_alert_state";
+const DRAW_ISSUE_STATE_KEY = "draw_issue_alert_state";
 const DEFAULT_REPEAT_MINUTES = 30;
 const ADMIN_URL = `${(process.env.NEXT_PUBLIC_APP_URL ?? "https://www.keralalotteryresultstoday.in").replace(/\/$/, "")}/admin`;
 
@@ -81,7 +82,10 @@ const saveState = async (state: AlertState): Promise<void> => {
 // Email template
 // ---------------------------------------------------------------------------------------------
 
-const layout = ({ accent, badge, title, intro, body }: { accent: string; badge: string; title: string; intro: string; body: string }) => `<!doctype html>
+const sourceFooter = (): string =>
+  `While a source keeps failing you get a reminder every ${repeatMinutes()} minutes, and one email when it recovers. Results keep syncing from any source that still works.`;
+
+const layout = ({ accent, badge, title, intro, body, footer = sourceFooter() }: { accent: string; badge: string; title: string; intro: string; body: string; footer?: string }) => `<!doctype html>
 <html><body style="margin:0;padding:0;background:#F1F5F9;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0F172A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F5F9;padding:24px 12px">
 <tr><td align="center">
@@ -94,11 +98,10 @@ const layout = ({ accent, badge, title, intro, body }: { accent: string; badge: 
   <tr><td style="padding:20px 24px;font-size:14px;line-height:1.6;color:#334155">${intro}</td></tr>
   <tr><td style="padding:0 24px 8px">${body}</td></tr>
   <tr><td style="padding:16px 24px 24px">
-    <a href="${ADMIN_URL}" style="display:inline-block;background:#0B3C5D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:10px">Open Admin → API Sources</a>
+    <a href="${ADMIN_URL}" style="display:inline-block;background:#0B3C5D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:10px">Open Admin</a>
   </td></tr>
   <tr><td style="padding:14px 24px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;line-height:1.5">
-    While a source keeps failing you get a reminder every ${repeatMinutes()} minutes, and one email when it recovers.
-    Results keep syncing from any source that still works.
+    ${footer}
   </td></tr>
 </table></td></tr></table></body></html>`;
 
@@ -249,6 +252,47 @@ export const notifySourceFailures = async ({
   } catch (err: unknown) {
     console.error("[sourceAlerts] alert check failed:", err instanceof Error ? err.message : String(err));
     return null;
+  }
+};
+
+/**
+ * Emails the team about today's draw itself (result blocked, or draw code to check). The same
+ * `key` is sent once, not on every cron tick. Never throws.
+ */
+export const notifyDrawIssue = async ({
+  key,
+  title,
+  message,
+  trigger,
+}: {
+  key: string;
+  title: string;
+  message: string;
+  trigger: AlertTrigger;
+}): Promise<void> => {
+  try {
+    const { data, error } = await supabaseServer.from("app_config").select("value").eq("key", DRAW_ISSUE_STATE_KEY).limit(1);
+    if (error) console.warn("[sourceAlerts] could not load draw issue state:", error.message);
+    const sent = String(data?.[0]?.value ?? "").split("|").filter(Boolean);
+    if (sent.includes(key)) return;
+
+    const mail = await sendMail({
+      subject: `⚠️ ${title}`,
+      html: layout({
+        accent: "#D97706",
+        badge: "CHECK TODAY'S DRAW",
+        title: escapeHtml(title),
+        intro: `${escapeHtml(message)}<br><span style="color:#64748B">${TRIGGER_LABEL[trigger]} · ${formatIST(new Date().toISOString())} IST</span>`,
+        body: "",
+        footer: "You get this email once per draw day for each kind of problem.",
+      }),
+      text: `${message}\n${TRIGGER_LABEL[trigger]}\nAdmin: ${ADMIN_URL}`,
+    });
+    if (!mail.sent) return;
+    const saved = await updateCronConfigInSupabase({ [DRAW_ISSUE_STATE_KEY]: [...sent, key].slice(-6).join("|") });
+    if (!saved.success) console.warn("[sourceAlerts] could not save draw issue state:", saved.error);
+  } catch (err: unknown) {
+    console.error("[sourceAlerts] draw issue alert failed:", err instanceof Error ? err.message : String(err));
   }
 };
 

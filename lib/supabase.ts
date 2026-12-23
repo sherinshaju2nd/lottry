@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 export * from "./lotteryConfig";
 export * from "./lotterySlugs";
 import { SLUG_TO_LOTTERY_CODE, getLotteryCodeFromSlug, getLotterySlug } from "./lotterySlugs";
-import { mergeKeepingStored, replacePrizeTickets } from "./drawTickets";
+import { PRIZE_LIST_TIER_KEYS, mergeKeepingStored, replacePrizeTickets } from "./drawTickets";
 import type { DrawStatus, DrawStatusRecord } from "./drawStatus";
 
 const supabaseUrl =
@@ -68,7 +68,7 @@ export interface StructuredDrawResult {
 }
 
 export * from "./lotteryCatalog";
-import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES, getBumperCodeFromDrawName } from "./lotteryCatalog";
+import { BUMPER_LOTTERIES, WEEKLY_LOTTERIES } from "./lotteryCatalog";
 
 export const LOTTERY_LOGOS: Record<string, string> = {
   // Weekly lottery codes
@@ -285,178 +285,156 @@ export const isSameDrawContent = (a: DrawContent, b: DrawContent): boolean =>
   stableStringify({ draw_name: a.draw_name, draw_code: a.draw_code, first_prize: a.first_prize, prizes: a.prizes }) ===
   stableStringify({ draw_name: b.draw_name, draw_code: b.draw_code, first_prize: b.first_prize, prizes: b.prizes });
 
+/** Postgres unique_violation: a row for this date + lottery was inserted meanwhile. */
+const UNIQUE_VIOLATION = "23505";
+
 export interface SaveDrawOptions {
   /**
-   * Manual admin sync: when a row already exists for (draw_date, lottery_code), keep what the
-   * admin entered — draw_code, draw_name and prize amounts — and only merge in tickets from the API.
+   * Manual admin sync of one source: its non-empty ticket lists overwrite the stored ones (see
+   * replacePrizeTickets) and it may fill in missing prize amounts and the agency number. Without
+   * it (cron) only tickets, location and agent are updated, and the longer ticket list is kept.
    */
-  keepAdminDetails?: boolean;
-  /**
-   * Manual admin sync of one source: the source's 1st prize and its consolation / 2nd – 9th ticket
-   * lists overwrite the stored ones (see replacePrizeTickets), instead of the cron rule
-   * "keep the longer list". Empty tiers from the source never wipe stored tickets.
-   */
-  replaceTickets?: boolean;
+  manual?: boolean;
 }
 
-/** A stored draw code is worth keeping only if it is a real code (has a number, e.g. SM-84). */
-const isUsableDrawCode = (code: unknown): code is string => typeof code === "string" && /\d/.test(code);
+/** What an API sync may write. The lottery is decided by date (lib/drawIdentity), never by the API. */
+export interface SyncedDraw {
+  draw_date: string;
+  lottery_code: string;
+  draw_name: string;
+  /** Used only when no entry exists for this date yet. */
+  newDrawCode: string;
+  first: FirstPrize;
+  prizes: PrizeData;
+}
 
 const firstTicketOf = (first: unknown): string => (first as FirstPrize | null)?.ticket?.trim() ?? "";
 
-export async function saveDrawResultToSupabase(
-  data: {
-    draw_date: string;
-    draw_name: string;
-    draw_code: string;
-    first: FirstPrize;
-    prizes: PrizeData;
-  },
-  { keepAdminDetails = false, replaceTickets = false }: SaveDrawOptions = {},
-) {
-  bustDrawResultsCache();
-  let lottery_code = data.draw_code.split("-")[0].toUpperCase();
-  let draw_name = data.draw_name;
-
-  // Try to match by code first, then fallback to name against ALL lotteries
-  let matched = ALL_LOTTERIES.find((l) => l.code === lottery_code);
-  if (!matched) {
-    matched = ALL_LOTTERIES.find(
-      (l) => l.name.toLowerCase() === data.draw_name.toLowerCase(),
-    );
-  }
-
-  if (!matched) {
-    // Special alias matching for bumper draws (e.g. BR code prefixes).
-    // Resolve by lottery CODE, never by array index: BUMPER_LOTTERIES order is not stable.
-    const bumperCode = getBumperCodeFromDrawName(data.draw_name);
-    if (bumperCode) {
-      matched = BUMPER_LOTTERIES.find((l) => l.code === bumperCode);
-    }
-  }
-
-  if (!matched) {
-    console.log(
-      `Skipping save: ${lottery_code} (${data.draw_name}) is not recognized in lotteries list.`,
-    );
-    return;
-  }
-
-  lottery_code = matched.code;
-  draw_name = matched.name;
-
-  const rowPayload = {
-    draw_date: data.draw_date,
-    draw_name,
-    draw_code: data.draw_code,
-    lottery_code,
-    first_prize: data.first || {},
-    prizes: data.prizes || {},
-    created_at: new Date().toISOString(),
-  };
-
+const parseStoredJson = (value: unknown): unknown => {
+  if (typeof value !== "string") return value ?? {};
   try {
-    // 1. Check if record already exists for (draw_date, lottery_code) to UPDATE.
-    //    Empty API values ("" / []) never overwrite stored values (e.g. prizes an admin added).
-    const { data: existing, error: existingErr } = await supabaseServer
+    return JSON.parse(value);
+  } catch (err: unknown) {
+    console.warn("[supabase] stored draw JSON unreadable, using API data:", err instanceof Error ? err.message : String(err));
+    return {};
+  }
+};
+
+/** Only the consolation and 2nd – 9th ticket lists of an API payload. */
+const pickPrizeTickets = (prizes: PrizeData): PrizeData =>
+  Object.fromEntries(
+    PRIZE_LIST_TIER_KEYS.map((key) => [key, (prizes as Record<string, unknown>)[key]]).filter(([, tickets]) => Array.isArray(tickets)),
+  );
+
+/**
+ * Saves an API result. An existing entry keeps its lottery, name, draw code and prize amounts:
+ * only the prize results change. Returns null when nothing could be saved.
+ */
+export async function saveSyncedDrawToSupabase(draw: SyncedDraw, { manual = false }: SaveDrawOptions = {}) {
+  const { draw_date, lottery_code, draw_name, newDrawCode } = draw;
+  const { ticket, location, agent } = draw.first;
+  const first: FirstPrize = manual ? draw.first : { ticket, location, agent };
+  const tickets = pickPrizeTickets(draw.prizes);
+
+  const findExisting = () =>
+    supabaseServer
       .from("draw_results")
       .select("id, draw_name, draw_code, first_prize, prizes")
-      .eq("draw_date", data.draw_date)
+      .eq("draw_date", draw_date)
       .eq("lottery_code", lottery_code);
 
-    // Can't see what's stored → don't write blindly (it could wipe admin data). Next cron run retries.
-    if (existingErr) {
-      console.error("[supabase] draw_results lookup failed, skipping save:", existingErr.message);
-      return null;
-    }
+  try {
+    bustDrawResultsCache();
+    let { data: existing, error: lookupError } = await findExisting();
 
-    if (existing && existing.length > 0) {
-      const [stored] = existing;
-      const parseStored = (value: unknown): unknown => {
-        if (typeof value !== "string") return value ?? {};
-        try {
-          return JSON.parse(value);
-        } catch (parseErr: unknown) {
-          console.warn("[supabase] stored draw JSON unreadable, using API data:", parseErr instanceof Error ? parseErr.message : String(parseErr));
-          return {};
-        }
-      };
-      const storedFirst = parseStored(stored.first_prize);
-      const storedPrizes = parseStored(stored.prizes);
-      const keepIdentity = keepAdminDetails && isUsableDrawCode(stored.draw_code);
-      const mergedPrizes = replaceTickets
-        ? replacePrizeTickets(storedPrizes, rowPayload.prizes)
-        : mergeKeepingStored(storedPrizes, rowPayload.prizes);
-      // Manual sync: saved prize amounts win; API amounts only fill tiers with no saved amount.
-      // (Arguments swapped on purpose: the stored value is the one that "wins" unless it is empty.)
-      const storedAmounts = (storedPrizes as PrizeData | null)?.amounts;
-      const prizes: PrizeData =
-        keepAdminDetails && storedAmounts
-          ? { ...mergedPrizes, amounts: mergeKeepingStored(rowPayload.prizes.amounts ?? {}, storedAmounts) }
-          : mergedPrizes;
-      const mergedPayload = {
-        ...rowPayload,
-        ...(keepIdentity ? { draw_code: stored.draw_code, draw_name: stored.draw_name ?? rowPayload.draw_name } : {}),
-        first_prize: mergeKeepingStored(storedFirst, rowPayload.first_prize),
-        prizes,
-      };
-
-      // Nothing new from the API (the usual case on most cron runs): skip the write entirely.
-      // No write = no realtime push to every open page, no cache invalidation, no page refresh.
-      const unchanged = isSameDrawContent(
-        { draw_name: stored.draw_name, draw_code: stored.draw_code, first_prize: storedFirst, prizes: storedPrizes },
-        mergedPayload,
-      );
-      if (unchanged) {
-        return { ...stored, first_prize: storedFirst, prizes: storedPrizes, changed: false, listingChanged: false };
-      }
-
-      // The sitemap and feed only list the draw (name, code, date, 1st prize): lower prize tiers
-      // arriving during the live draw don't change them.
-      const listingChanged =
-        stored.draw_name !== mergedPayload.draw_name ||
-        stored.draw_code !== mergedPayload.draw_code ||
-        firstTicketOf(storedFirst) !== firstTicketOf(mergedPayload.first_prize);
-
-      const { data: updated, error: updateErr } = await supabaseServer
+    if (!lookupError && existing?.length === 0) {
+      // Plain insert, never upsert: if the admin saves this draw at the same moment, their entry
+      // stays and is updated below like any other existing entry.
+      const { data: inserted, error: insertError } = await supabaseServer
         .from("draw_results")
-        .update(mergedPayload)
-        .eq("id", stored.id)
+        .insert({
+          draw_date,
+          draw_name,
+          draw_code: newDrawCode,
+          lottery_code,
+          first_prize: draw.first,
+          prizes: draw.prizes,
+          created_at: new Date().toISOString(),
+        })
         .select();
-
-      if (!updateErr && updated && updated.length > 0) {
-        return { ...updated[0], changed: true, listingChanged };
+      if (!insertError && inserted?.[0]) return { ...inserted[0], changed: true, listingChanged: true };
+      if (insertError?.code !== UNIQUE_VIOLATION) {
+        console.error("[supabase] draw_results insert failed:", insertError?.message ?? "no row returned");
+        return null;
       }
-      // Never fall through to the raw upsert below: it would overwrite admin data with empty API values.
-      console.error("[supabase] draw_results update failed:", updateErr?.message ?? "no row returned");
+      ({ data: existing, error: lookupError } = await findExisting());
+    }
+
+    // Can't see what's stored → don't write blindly (it could wipe admin data). Next cron run retries.
+    const stored = existing?.[0];
+    if (lookupError || !stored) {
+      console.error("[supabase] draw_results lookup failed, skipping save:", lookupError?.message ?? "no row returned");
       return null;
     }
 
-    // 2. New draw (no stored row): upsert if constraint exists
-    const { data: upsertData, error: upsertError } = await supabaseServer
-      .from("draw_results")
-      .upsert(rowPayload, { onConflict: "draw_date,lottery_code" })
-      .select();
+    const storedFirst = parseStoredJson(stored.first_prize);
+    const storedPrizes = parseStoredJson(stored.prizes) as PrizeData;
+    const mergedTickets: PrizeData = manual ? replacePrizeTickets(storedPrizes, tickets) : mergeKeepingStored(storedPrizes, tickets);
+    const update = {
+      first_prize: mergeKeepingStored(storedFirst, first),
+      // Manual: saved amounts win, the API only fills missing ones (arguments swapped on purpose).
+      prizes: manual
+        ? { ...mergedTickets, amounts: mergeKeepingStored(draw.prizes.amounts ?? {}, storedPrizes.amounts ?? {}) }
+        : mergedTickets,
+    };
 
-    if (!upsertError && upsertData && upsertData.length > 0) {
-      return { ...upsertData[0], changed: true, listingChanged: true };
+    // Nothing new from the API (the usual case on most cron runs): skip the write entirely.
+    // No write = no realtime push to every open page, no cache invalidation, no page refresh.
+    const identity = { draw_name: stored.draw_name, draw_code: stored.draw_code };
+    if (isSameDrawContent({ ...identity, first_prize: storedFirst, prizes: storedPrizes }, { ...identity, ...update })) {
+      return { ...stored, first_prize: storedFirst, prizes: storedPrizes, changed: false, listingChanged: false };
     }
 
-    // 3. Fallback Insert
-    const { data: inserted, error: insertError } = await supabaseServer
+    const { data: updated, error: updateError } = await supabaseServer
       .from("draw_results")
-      .insert(rowPayload)
+      .update({ ...update, created_at: new Date().toISOString() })
+      .eq("id", stored.id)
       .select();
-
-    if (insertError) {
-      console.error("[supabase] draw_results save failed:", upsertError?.message ?? "", insertError.message);
+    if (updateError || !updated?.[0]) {
+      console.error("[supabase] draw_results update failed:", updateError?.message ?? "no row returned");
+      return null;
     }
-    return inserted?.[0] ? { ...inserted[0], changed: true, listingChanged: true } : null;
+    // The sitemap and feed only list the draw and its 1st prize, not the lower tiers.
+    return { ...updated[0], changed: true, listingChanged: firstTicketOf(storedFirst) !== firstTicketOf(update.first_prize) };
   } catch (err: unknown) {
     console.error("[supabase] draw_results save error:", err instanceof Error ? err.message : String(err));
     return null;
   }
 }
+
+/** Everything needed to identify the draw of `date`. Throws on any read error: never guess from partial data. */
+export const queryDrawDayContext = async (date: string): Promise<{ scheduledBumperCodes: string[]; storedLotteryCodes: string[] }> => {
+  const [lotteries, { data: rows }] = await Promise.all([
+    queryLotteries(),
+    runQuery<{ lottery_code: string }[]>("draws of the day", supabaseServer.from("draw_results").select("lottery_code").eq("draw_date", date)),
+  ]);
+  // An empty list would look like "no bumper today" and send bumper results to the weekly lottery.
+  if (lotteries.length === 0) throw new Error("[supabase] lotteries: no rows returned, bumper schedule unknown");
+  return {
+    scheduledBumperCodes: lotteries.filter((l) => l.is_bumper && l.draw_date?.slice(0, 10) === date).map(({ code }) => code.toUpperCase()),
+    storedLotteryCodes: rows.map(({ lottery_code }) => lottery_code),
+  };
+};
+
+/** Draw codes saved before `date`, newest first: one weekly lottery, or the BR series shared by all bumpers. */
+export const queryPreviousDrawCodes = async (lotteryCode: string, isBumper: boolean, date: string): Promise<string[]> => {
+  const base = supabaseServer.from("draw_results").select("draw_code").lt("draw_date", date);
+  const { data } = await runQuery<{ draw_code: string }[]>(
+    "previous draw codes",
+    (isBumper ? base.like("draw_code", "BR-%") : base.eq("lottery_code", lotteryCode)).order("draw_date", { ascending: false }).limit(10),
+  );
+  return data.map(({ draw_code }) => draw_code);
+};
 
 /** One lottery's draw on `date` (or its latest), or null. Never throws (see querySingleDraw). */
 export async function getDrawResultFromSupabase(
