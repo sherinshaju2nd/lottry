@@ -26,7 +26,7 @@ const buildSrcSet = (name: string, widths: readonly number[]) =>
 export const HERO_ART = {
   desktop: {
     media: "(min-width: 900px)",
-    srcSet: buildSrcSet("kerala-backwaters", [1280, 1920, 2560, 3840]),
+    srcSet: buildSrcSet("kerala-backwaters", [1280, 1536, 1920, 2560, 3840]),
     sizes: "100vw",
   },
   tablet: {

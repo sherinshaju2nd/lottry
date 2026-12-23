@@ -1,8 +1,8 @@
 "use client";
 import { DisplayAd } from "@/components/ads/Ads";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { isDashboardShown, useIsWideScreen, useUiMode } from "@/lib/uiMode";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIsWideScreen, useUiMode } from "@/lib/uiMode";
 import { NO_AUTO_ADS } from "@/lib/adsConfig";
 import Link from "@/components/i18n/LocaleLink";
 import dynamic from "next/dynamic";
@@ -27,7 +27,6 @@ import {
   PostponedDraw,
   getLotteryUrl,
   hasAnyDrawResult,
-  calculateDrawCountdown,
   getIsAfterDrawTime,
   getIsBeforeSwitchTime,
   mergeDrawLists,
@@ -39,6 +38,8 @@ import {
   LIVE_CHANGE_REFETCH_DELAY_MS,
   type LotteryRecord,
 } from "@/lib/drawShared";
+import { keepIfEqual } from "@/lib/keepIfEqual";
+import { createValueStore } from "@/lib/valueStore";
 import { startGatedChannel } from "@/lib/liveRealtime";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDrawStatusChange, pickDrawStatus, type DrawStatusRecord } from "@/lib/drawStatus";
@@ -46,7 +47,7 @@ import { fetchDrawStatusesFromApi } from "@/lib/drawsApiClient";
 // Loaded only when the digest is opened (keeps it out of the first JS download).
 const AiSocialDigestModal = dynamic(() => import("@/components/AiSocialDigestModal"), { ssr: false });
 import HomeNormalView from "@/components/HomeNormalView";
-import HomeInfoSection from "@/components/HomeInfoSection";
+import HomeInfoOnScroll from "@/components/HomeInfoOnScroll";
 import { HomeDesktopSkeleton } from "@/components/skeletons/PageSkeletons";
 /**
  * Desktop dashboard (~3,000 lines): browser-only and loaded only where it is shown (>=900px or
@@ -162,7 +163,8 @@ export default function HomePage({
   const [todayLottery, setTodayLottery] = useState<LotteryItem>(initialToday.lottery);
   const [lotteriesList, setLotteriesList] =
     useState<LotteryItem[]>(WEEKLY_LOTTERIES);
-  const [bumperLotteriesList, setBumperLotteriesList] = useState<LotteryItem[]>(CATALOG_BUMPERS);
+  // Only the information section shows these; it reads them from the store (see HomeInfoOnScroll).
+  const [bumperStore] = useState(() => createValueStore<LotteryItem[]>(CATALOG_BUMPERS));
   const [todayDayName] = useState(() =>
     new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Kolkata" }),
   );
@@ -204,20 +206,6 @@ export default function HomePage({
   const [latestPreviousDraw, setLatestPreviousDraw] =
     useState<StructuredDrawResult | null>(initialDrawState.latestPreviousDraw);
   const [isAfter3PM, setIsAfter3PM] = useState(false);
-  const [socketStatus, setSocketStatus] = useState<
-    "connecting" | "connected" | "live_updating"
-  >("connecting");
-  const [countdown, setCountdown] = useState<{
-    hours: number;
-    minutes: number;
-    seconds: number;
-    isDrawPassed: boolean;
-  }>({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    isDrawPassed: false,
-  });
 
   const [allDraws, setAllDraws] = useState<StructuredDrawResult[]>(initialDraws);
   // Newest known version of every draw (socket commit time / API read time). Every incoming
@@ -313,28 +301,16 @@ export default function HomePage({
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<SearchFormData>({
     resolver: yupResolver(searchSchema),
   });
 
   useEffect(() => {
-    const updateCountdown = () => {
-      try {
-        const bumper = isTodayBumperRef.current;
-        setIsAfter3PM(getIsAfterDrawTime(bumper));
-        // Only the dashboard shows the countdown. On phones, setting it every second redrew the whole
-        // page once a second and made taps wait.
-        if (isDashboardShown()) setCountdown(calculateDrawCountdown(bumper));
-      } catch (err: unknown) {
-        console.warn("[home] countdown failed:", errorText(err));
-        setIsAfter3PM(false);
-        setCountdown({ hours: 0, minutes: 0, seconds: 0, isDrawPassed: true });
-      }
-    };
-    updateCountdown();
-    const countdownInterval = setInterval(updateCountdown, 1000);
+    // Only a yes/no for the page, so it redraws once, at draw time. The ticking clock is DrawCountdown.
+    const updateDrawTime = () => setIsAfter3PM(getIsAfterDrawTime(isTodayBumperRef.current));
+    updateDrawTime();
+    const drawTimeInterval = setInterval(updateDrawTime, 1000);
     const liveRefetchTimers: ReturnType<typeof setTimeout>[] = [];
 
     async function loadLotteriesFromDb(fresh = false) {
@@ -380,8 +356,8 @@ export default function HomePage({
             todayCodeRef.current = todayBumper.code;
             isTodayBumperRef.current = true;
             setIsTodayBumper(true);
-            setTodayBumperInfo(todayBumper);
-            setTodayLottery({
+            setTodayBumperInfo(keepIfEqual<LotteryItem | LotteryRecord | null>(todayBumper));
+            setTodayLottery(keepIfEqual<LotteryItem>({
               day: todayBumper.day || "Bumper Draw",
               name: todayBumper.name,
               nameMl: todayBumper.name_ml || todayBumper.name,
@@ -391,7 +367,7 @@ export default function HomePage({
               jackpot: todayBumper.jackpot || "₹25 Crore",
               ticket_price: todayBumper.ticket_price || "₹500",
               draw_season: todayBumper.draw_season || todayBumper.day,
-            });
+            }));
             checkTodayData(todayBumper.code);
             // Auto-switch hero tab: 15 mins before 2:00 PM (1:45 PM IST) or later -> Today's Draw (0)
             const isBeforeSwitch = getIsBeforeSwitchTime(true);
@@ -400,7 +376,7 @@ export default function HomePage({
             isTodayBumperRef.current = false;
             setIsTodayBumper(false);
             setTodayBumperInfo(null);
-            setLotteriesList(weeklyMapped);
+            setLotteriesList(keepIfEqual(weeklyMapped));
             const matchedDb =
               weeklyMapped.find(
                 (l) => l.day.toLowerCase() === todayDayName.toLowerCase(),
@@ -408,8 +384,8 @@ export default function HomePage({
               weeklyMapped[0] ||
               WEEKLY_LOTTERIES[0];
             todayCodeRef.current = matchedDb.code;
-            setTodayLottery(matchedDb);
-            checkTodayData(matchedDb.code);
+            setTodayLottery(keepIfEqual(matchedDb));
+            // Today's result itself comes with loadRecentDrawsMap (type=home).
             // Auto-switch hero tab: 15 mins before 3:00 PM (2:45 PM IST) or later -> Today's Draw (0)
             const isBeforeSwitch = getIsBeforeSwitchTime(false);
             setHeroSlideIndex(isBeforeSwitch ? 1 : 0);
@@ -445,7 +421,7 @@ export default function HomePage({
               const bi = monthOrder.indexOf(b.code);
               return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
             });
-            setBumperLotteriesList(bumperMapped);
+            bumperStore.set(keepIfEqual(bumperMapped)(bumperStore.get()));
           }
         }
       } catch (err: unknown) {
@@ -458,7 +434,7 @@ export default function HomePage({
 
     async function loadDrawStatuses(fresh = false) {
       const list = await fetchDrawStatusesFromApi(todayISTDate, fresh ? withFreshParam : undefined);
-      setDrawStatuses(list);
+      setDrawStatuses(keepIfEqual(list));
     }
 
     async function checkTodayPostponement(fresh = false) {
@@ -475,7 +451,7 @@ export default function HomePage({
                 ? p.lottery_code === todayBumperInfo.code
                 : true),
           );
-          setTodayPostponement(validPostpone || null);
+          setTodayPostponement(keepIfEqual<PostponedDraw | null>(validPostpone || null));
         } else {
           setTodayPostponement(null);
         }
@@ -503,7 +479,7 @@ export default function HomePage({
           result.draw_date === todayISTDate &&
           hasAnyDrawResult(result)
         ) {
-          setTodayDrawResult(result);
+          setTodayDrawResult(keepIfEqual<StructuredDrawResult | null>(result));
           todayDrawResultRef.current = result;
         } else if (!result || !hasAnyDrawResult(result)) {
           // Never overwrite existing valid confirmed result for today with null
@@ -522,6 +498,7 @@ export default function HomePage({
       try {
         // Latest 2 draw dates with full prizes + first list page without prizes (not the whole table).
         const res = await fetch(`/api/draws?type=home`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (
           json.success &&
@@ -535,7 +512,7 @@ export default function HomePage({
             json.generatedAt,
           );
           // Merge so pages already loaded via "Load more" are kept; fresh rows win.
-          setAllDraws((prev) => mergeDrawLists(results, prev));
+          setAllDraws((prev) => keepIfEqual(mergeDrawLists(results, prev))(prev));
           if (typeof json.total === "number") {
             setDrawsTotal(json.total);
           }
@@ -549,7 +526,7 @@ export default function HomePage({
             (d) => d.draw_date === todayDate && hasAnyDrawResult(d)
           );
           if (todayResultFromAll) {
-            setTodayDrawResult(todayResultFromAll);
+            setTodayDrawResult(keepIfEqual<StructuredDrawResult | null>(todayResultFromAll));
             todayDrawResultRef.current = todayResultFromAll;
           }
 
@@ -558,7 +535,7 @@ export default function HomePage({
             results.find((d) => d.draw_date !== todayDate) ||
             results[1] ||
             results[0];
-          setLatestPreviousDraw(prevDraw);
+          setLatestPreviousDraw(keepIfEqual<StructuredDrawResult | null>(prevDraw));
 
           const map: Record<string, StructuredDrawResult> = {};
           results.forEach((draw: StructuredDrawResult) => {
@@ -567,16 +544,16 @@ export default function HomePage({
               map[code] = draw;
             }
           });
-          setRecentDrawsMap(map);
+          setRecentDrawsMap(keepIfEqual(map));
         }
       } catch (err: unknown) {
+        // Keep what the server sent, and ask for today's draw on its own.
         console.warn("[home] recent draws fetch failed:", errorText(err));
-        setRecentDrawsMap({});
+        await checkTodayData();
       }
     }
 
     Promise.all([
-      checkTodayData(),
       loadRecentDrawsMap(),
       checkTodayPostponement(),
       loadDrawStatuses(),
@@ -584,7 +561,8 @@ export default function HomePage({
       setIsLoading(false);
     });
 
-    // Helper to refresh all today data
+    // Helper to refresh all today data. During the draw, today's row is also asked for on its own, by
+    // lottery code, as before.
     const refreshAllLiveData = () => {
       checkTodayData();
       loadRecentDrawsMap();
@@ -620,9 +598,6 @@ export default function HomePage({
             );
             return;
           }
-
-          setSocketStatus("live_updating");
-          setTimeout(() => setSocketStatus("connected"), 4000);
 
           // Immediately hydrate state from socket payload (zero network API calls)
           if (hasAnyDrawResult(liveStructuredDraw)) {
@@ -680,13 +655,12 @@ export default function HomePage({
     const disposeChannel = startGatedChannel({
       build: buildChannel,
       onResync: refreshAllLiveData,
-      onStatus: (status) => setSocketStatus(status === "connecting" ? "connecting" : "connected"),
     });
 
     // Browser Visibility / Window Focus listener: Re-sync once if user was away for >60s
     let lastFocusRefreshTime = 0;
     const handleActiveRevisit = () => {
-      updateCountdown();
+      updateDrawTime();
       const now = Date.now();
       // Only re-sync if at least 60s passed since last fetch/revisit
       if (now - lastFocusRefreshTime > 60000) {
@@ -709,12 +683,12 @@ export default function HomePage({
 
     return () => {
       disposeChannel();
-      clearInterval(countdownInterval);
+      clearInterval(drawTimeInterval);
       liveRefetchTimers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", handleWindowFocus);
     };
-  }, [drawFreshness]);
+  }, [drawFreshness, bumperStore]);
 
   const triggerCelebration = async () => {
     const { default: confetti } = await import("canvas-confetti");
@@ -731,7 +705,7 @@ export default function HomePage({
     todayDrawResult.draw_date === todayISTDate &&
     hasAnyDrawResult(todayDrawResult);
 
-  const onSearchSubmit = async (data: SearchFormData) => {
+  const searchTicket = async (data: SearchFormData) => {
     if (heroSlideIndex === 0 && !hasTodayResult) return;
     setIsSearching(true);
     setSearchedQuery(data.ticketNumber);
@@ -777,6 +751,13 @@ export default function HomePage({
       setIsSearching(false);
     }
   };
+
+  // One function for the page's lifetime, so the memoised dashboard isn't redrawn for a new handler.
+  const searchTicketRef = useRef(searchTicket);
+  useEffect(() => {
+    searchTicketRef.current = searchTicket;
+  });
+  const onSearchSubmit = useCallback((data: SearchFormData) => searchTicketRef.current(data), []);
 
   // ---------------------------------------------------------------------------------------------
   // Text for the search dialog (the info section below the results is components/HomeInfoSection)
@@ -843,10 +824,7 @@ export default function HomePage({
         <HomeDesktopModernView
           todayLottery={todayLottery}
           lotteriesList={lotteriesList}
-          bumperLotteriesList={bumperLotteriesList}
-          todayDayName={todayDayName}
           isTodayBumper={isTodayBumper}
-          todayBumperInfo={todayBumperInfo}
           todayDrawResult={todayDrawResult}
           todayPostponement={todayPostponement}
           todayDrawStatus={todayDrawStatus}
@@ -855,16 +833,13 @@ export default function HomePage({
           latestPreviousDraw={latestPreviousDraw}
           isLoading={isLoading}
           isAfter3PM={isAfter3PM}
-          socketStatus={socketStatus}
-          countdown={countdown}
           todayISTDate={todayISTDate}
           yesterdayISTDate={yesterdayISTDate}
           onSearchSubmit={onSearchSubmit}
           isSearching={isSearching}
           register={register}
           handleSubmit={handleSubmit}
-          setValue={setValue}
-          errors={errors}
+          ticketError={errors.ticketNumber?.message}
           heroSlideIndex={heroSlideIndex}
           setHeroSlideIndex={setHeroSlideIndex}
         />
@@ -882,10 +857,7 @@ export default function HomePage({
       {/* SEO & Comprehensive Information Section (Modern Clean Layout)               */}
       {/* ========================================================================= */}
       <Box sx={{ width: "100%", px: { xs: 2, sm: 3, md: 4, lg: 5, xl: 6 }, pt: 0, pb: 8, bgcolor: "#FFFFFF" }}>
-        {/* Own Suspense boundary: React hydrates it separately, so the results above respond first */}
-        <Suspense>
-          <HomeInfoSection bumperLotteries={bumperLotteriesList} todayISTDate={todayISTDate} />
-        </Suspense>
+        <HomeInfoOnScroll bumperStore={bumperStore} todayISTDate={todayISTDate} />
 
       {/* Ticket Search Result Dialog */}
       <Dialog

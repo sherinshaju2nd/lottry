@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo, useMemo } from "react";
+import { Fragment, memo, useMemo, useSyncExternalStore } from "react";
 import { DisplayAd } from "@/components/ads/Ads";
 import { renderRich } from "@/components/i18n/RichText";
 import Link from "@/components/i18n/LocaleLink";
@@ -35,6 +35,7 @@ import GavelIcon from "@mui/icons-material/Gavel";
 import HomeLatestArticles from "@/components/articles/HomeLatestArticles";
 import WeeklyScheduleTable from "@/components/WeeklyScheduleTable";
 import type { LotteryItem } from "@/app/[lang]/HomeLiveClient";
+import type { ValueStore } from "@/lib/valueStore";
 import { getLotteryUrl } from "@/lib/drawShared";
 import { getWeeklyScheduleEntries } from "@/lib/homeInitialData";
 import { MIN_TAP_SIZE } from "@/lib/responsiveSx";
@@ -46,19 +47,20 @@ import { localizedUrl } from "@/lib/i18n/paths";
 const BUMPER_AD_BEFORE_INDEX = 3;
 
 /** Presentation only (emoji/colours) per bumper code — schedule data comes from the DB. */
+/* Each colour is readable (4.5:1 or more) as small text on its background. */
 const BUMPER_CARD_STYLE: Record<string, { emoji: string; color: string; bg: string }> = {
-  XN: { emoji: "🎄", color: "#DC2626", bg: "#FEF2F2" },
-  SB: { emoji: "☀️", color: "#D97706", bg: "#FFFBEB" },
+  XN: { emoji: "🎄", color: "#B91C1C", bg: "#FEF2F2" },
+  SB: { emoji: "☀️", color: "#B45309", bg: "#FFFBEB" },
   VB: { emoji: "🌸", color: "#7C3AED", bg: "#F5F3FF" },
-  MB: { emoji: "🌧️", color: "#0284C7", bg: "#F0F9FF" },
-  TH: { emoji: "🌼", color: "#059669", bg: "#ECFDF5" },
-  PB: { emoji: "🪔", color: "#EA580C", bg: "#FFF7ED" },
+  MB: { emoji: "🌧️", color: "#0369A1", bg: "#F0F9FF" },
+  TH: { emoji: "🌼", color: "#047857", bg: "#ECFDF5" },
+  PB: { emoji: "🪔", color: "#C2410C", bg: "#FFF7ED" },
 };
 const DEFAULT_BUMPER_CARD_STYLE = { emoji: "🎟️", color: "#0B3C5D", bg: "#EFF6FF" };
 
 interface HomeInfoSectionProps {
   /** Seasonal bumpers with their announced draw dates. */
-  bumperLotteries: LotteryItem[];
+  bumperStore: ValueStore<LotteryItem[]>;
   /** Today in IST (YYYY-MM-DD). */
   todayISTDate: string;
 }
@@ -68,7 +70,8 @@ interface HomeInfoSectionProps {
  * Memoised: live results, status and countdown updates re-render HomeLiveClient many times, and
  * redrawing this long, unchanging part each time blocked taps on phones.
  */
-const HomeInfoSection = memo(({ bumperLotteries, todayISTDate }: HomeInfoSectionProps) => {
+const HomeInfoSection = memo(({ bumperStore, todayISTDate }: HomeInfoSectionProps) => {
+  const bumperLotteries = useSyncExternalStore(bumperStore.subscribe, bumperStore.get, bumperStore.getInitial);
   const locale = useLocale();
   const t = useT("home");
   const tc = useT("common");
@@ -161,8 +164,8 @@ const HomeInfoSection = memo(({ bumperLotteries, todayISTDate }: HomeInfoSection
 
   const fraudCards = [
     { emoji: "🚫", color: "#DC2626", title: t("fraudOnlineTitle"), text: t("fraudOnlineText") },
-    { emoji: "⚠️", color: "#D97706", title: t("fraudAppsTitle"), text: t("fraudAppsText") },
-    { emoji: "🛒", color: "#059669", title: t("fraudAgentsTitle"), text: t("fraudAgentsText") },
+    { emoji: "⚠️", color: "#B45309", title: t("fraudAppsTitle"), text: t("fraudAppsText") },
+    { emoji: "🛒", color: "#047857", title: t("fraudAgentsTitle"), text: t("fraudAgentsText") },
   ];
 
   const claimTiers = [
@@ -185,7 +188,7 @@ const HomeInfoSection = memo(({ bumperLotteries, todayISTDate }: HomeInfoSection
   const sectionSx = { mb: 5, pt: 3, borderTop: "1px solid #F1F5F9" } as const;
 
   return (
-    <Box sx={{ mt: "50px", mb: 4 }}>
+    <Box className="skip-offscreen-blocks" sx={{ mt: "50px", mb: 4 }}>
       {/* Section Header: Title & Badges */}
       <Box sx={{ mb: { xs: 3.5, md: 4.5 }, textAlign: { xs: "left", md: "center" } }}>
         <Box
@@ -423,8 +426,8 @@ const HomeInfoSection = memo(({ bumperLotteries, todayISTDate }: HomeInfoSection
         <picture>
           <source
             type="image/webp"
-            srcSet="/kerala-lottery-weekly-draw-schedule-640.webp 640w, /kerala-lottery-weekly-draw-schedule-1024.webp 1024w"
-            sizes="(max-width: 599px) calc(100vw - 58px), (max-width: 899px) calc(100vw - 90px), 820px"
+            srcSet="/kerala-lottery-weekly-draw-schedule-640.webp 640w, /kerala-lottery-weekly-draw-schedule-768.webp 768w, /kerala-lottery-weekly-draw-schedule-1024.webp 1024w"
+            sizes="(max-width: 599px) calc(100vw - 58px), (max-width: 899px) calc(100vw - 90px), (max-width: 1199px) 820px, min(820px, calc(100vw - 678px))"
           />
         <Box
           component="img"

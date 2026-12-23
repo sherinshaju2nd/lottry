@@ -5,6 +5,7 @@ import Link from "@/components/i18n/LocaleLink";
 import Box from "@mui/material/Box";
 import { usePathWithoutLocale, useT } from "@/lib/i18n/client";
 import { ALL_LOTTERIES, getLotteryUrl } from "@/lib/drawShared";
+import { warmWidget } from "@/lib/globalWidgets";
 
 /**
  * Phone / tablet tab bar, the web version of the mobile app's GlassTabBar
@@ -327,6 +328,7 @@ export default function MobileBottomNav() {
         <Box
           component="button"
           type="button"
+          onPointerDown={() => warmWidget("scanner")}
           onClick={openScanner}
           aria-label={t("openScanner")}
           sx={{

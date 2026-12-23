@@ -102,7 +102,7 @@ const TodayDrawSummary = ({ locale, seo, previousDraw, recentDraws, updatedAt, d
         });
 
   return (
-    <section aria-labelledby="today-draw-summary" className="mx-auto max-w-5xl px-4 pb-10 pt-6 text-slate-800">
+    <section aria-labelledby="today-draw-summary" className="skip-offscreen mx-auto max-w-5xl px-4 pb-10 pt-6 text-slate-800">
       {/* Today's draw */}
       <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-5 sm:px-7">
@@ -363,8 +363,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      {/* Featured card artwork (the phone's LCP image): requested from <head>, at high priority */}
-      {[HERO_ART.mobile, HERO_ART.tablet].map(({ media, srcSet, sizes }) => (
+      {/* The banner artwork (largest thing on screen): requested from <head>, at high priority */}
+      {[HERO_ART.mobile, HERO_ART.tablet, HERO_ART.desktop].map(({ media, srcSet, sizes }) => (
         <link key={media} rel="preload" as="image" type="image/webp" media={media} imageSrcSet={srcSet} imageSizes={sizes} fetchPriority="high" />
       ))}
       <I18nProvider messages={getMessages(locale, ["home", "homeViews"])}>

@@ -1,3 +1,4 @@
+import { supabaseKey, supabaseUrl } from "./supabaseConfig";
 import type { Locale } from "./i18n/config";
 import { intlLocale } from "./i18n/format";
 
@@ -200,6 +201,10 @@ const escapeIlike = (value: string): string => value.replace(/[%_,()\\]/g, " ").
 /** Loaded on first use, so pages that only format article data don't download the Supabase library. */
 const getClient = async () => (await import("./supabaseClient")).supabase;
 
+/**
+ * One page of published articles. Asks Supabase's REST address directly: browsers use this for the
+ * news cards, and the Supabase library (76 KB) is not worth downloading for one request.
+ */
 export const fetchPublishedArticles = async ({
   category = "all",
   page = 0,
@@ -207,23 +212,25 @@ export const fetchPublishedArticles = async ({
   search = "",
 }: ArticleListOptions = {}): Promise<ArticleListResult> => {
   try {
-    const from = page * pageSize;
-    const supabase = await getClient();
-    let query = supabase
-      .from("articles")
-      .select(ARTICLE_SUMMARY_FIELDS, { count: "exact" })
-      .eq("status", "published")
-      .lte("published_at", new Date().toISOString())
-      .order("published_at", { ascending: false })
-      .range(from, from + pageSize - 1);
-
-    if (category !== "all") query = query.eq("category", category);
     const term = escapeIlike(search).slice(0, 80);
-    if (term) query = query.or(`title.ilike.%${term}%,excerpt.ilike.%${term}%`);
-
-    const { data, error, count } = await query;
-    if (error) throw error;
-    return { articles: (data ?? []) as ArticleSummary[], total: count ?? 0 };
+    const params = new URLSearchParams({
+      select: ARTICLE_SUMMARY_FIELDS,
+      status: "eq.published",
+      published_at: `lte.${new Date().toISOString()}`,
+      order: "published_at.desc",
+      offset: String(page * pageSize),
+      limit: String(pageSize),
+      ...(category !== "all" && { category: `eq.${category}` }),
+      ...(term && { or: `(title.ilike.%${term}%,excerpt.ilike.%${term}%)` }),
+    });
+    const res = await fetch(`${supabaseUrl}/rest/v1/articles?${params}`, {
+      headers: { apikey: supabaseKey, Prefer: "count=exact" },
+    });
+    const body: unknown = await res.json();
+    if (!res.ok) throw new Error((body as { message?: string } | null)?.message ?? `HTTP ${res.status}`);
+    // "0-5/42": rows returned / total matches
+    const total = Number(res.headers.get("content-range")?.split("/")[1]);
+    return { articles: Array.isArray(body) ? (body as ArticleSummary[]) : [], total: Number.isFinite(total) ? total : 0 };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
     console.error("[articles] fetchPublishedArticles failed:", message);

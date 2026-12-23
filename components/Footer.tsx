@@ -135,6 +135,7 @@ export default function Footer() {
   return (
     <Box
       component="footer"
+      className="skip-offscreen"
       sx={{
         bgcolor: "#FFFFFF",
         borderTop: "1px solid #E5E7EB",
@@ -380,7 +381,7 @@ export default function Footer() {
         {/* The year comes from the clock: an ISR page cached over New Year may differ by one. */}
         <Typography variant="caption" suppressHydrationWarning sx={{ color: "#64748B", display: "block", lineHeight: 1.6 }}>
           {t("copyright", { year: new Date().getFullYear() })}•{" "}
-          <span style={{ color: "red", fontWeight: 700 }}>{t("neverSell")}</span>
+          <span style={{ color: "#DC2626", fontWeight: 700 }}>{t("neverSell")}</span>
         </Typography>
       </Container>
     </Box>

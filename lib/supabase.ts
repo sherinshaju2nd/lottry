@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { supabase, supabaseUrl } from "./supabaseClient";
+import { supabase } from "./supabaseClient";
+import { supabaseUrl } from "./supabaseConfig";
 export * from "./drawShared";
 import {
   ALL_LOTTERIES,

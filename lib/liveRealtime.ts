@@ -18,8 +18,14 @@ const RECHECK_INTERVAL_MS = 60_000;
 const MAX_FAILED_JOINS = 2;
 /** How long to stay on polling before trying the socket again. */
 const REALTIME_BACKOFF_MS = 5 * 60_000;
-/** A client download slower than this may have missed a change since the page loaded its data. */
-const SLOW_CLIENT_LOAD_MS = 3000;
+/**
+ * One check this long after every connect. The page's own data can be a CDN copy up to 30 s old
+ * (/api/draws: s-maxage=15 + stale-while-revalidate=15), so a change saved after that copy was made
+ * but before the socket was listening reached neither. After 30 s any copy is newer than the
+ * connection, so this finds it without bypassing the CDN. The jitter spreads visitors out.
+ */
+const CATCH_UP_MS = 35_000;
+const CATCH_UP_JITTER_MS = 10_000;
 /** Polling interval while the socket is unavailable (plus jitter so clients don't sync up). */
 const FALLBACK_POLL_MS = 45_000;
 const FALLBACK_POLL_JITTER_MS = 15_000;
@@ -59,7 +65,8 @@ interface GatedChannelOptions {
    */
   build?: (client: SupabaseClient) => RealtimeChannel;
   /**
-   * Called after a (re)connect, so changes missed while disconnected are fetched once.
+   * Called after a reconnect, and once more shortly after every connect, so changes missed while
+   * the socket was not listening are fetched.
    * Also used as the poll while the realtime quota is full.
    */
   onResync?: () => void;
@@ -84,6 +91,7 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
   let failedJoins = 0;
   let realtimeBlockedUntil = 0;
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
 
   const runResync = () => {
     try {
@@ -109,7 +117,13 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
     }, FALLBACK_POLL_MS + Math.random() * FALLBACK_POLL_JITTER_MS);
   };
 
+  const scheduleCatchUp = () => {
+    clearTimeout(catchUpTimer);
+    catchUpTimer = setTimeout(runResync, CATCH_UP_MS + Math.random() * CATCH_UP_JITTER_MS);
+  };
+
   const close = () => {
+    clearTimeout(catchUpTimer);
     if (!channel || !client) return;
     const closing = channel;
     channel = null;
@@ -139,11 +153,8 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
     onStatus?.("connecting");
     if (!client) {
       opening = true;
-      const startedAt = Date.now();
       try {
         client = (await import("./supabaseClient")).supabase;
-        // Makes the first connect refetch once, as a reconnect does.
-        if (Date.now() - startedAt > SLOW_CLIENT_LOAD_MS) hasConnectedBefore = true;
       } catch (err: unknown) {
         console.warn("[liveRealtime] Supabase failed to load:", err instanceof Error ? err.message : String(err));
         // Same path as a refused socket: poll now, try the socket again later.
@@ -161,8 +172,9 @@ export const startGatedChannel = ({ build, onResync, onStatus, isRelevant = () =
         failedJoins = 0;
         stopPolling();
         onStatus?.("connected");
-        // First connect of the page already has fresh data from its initial load.
+        // The page has just loaded its data on the first connect; a reconnect may have missed more.
         if (hasConnectedBefore) runResync();
+        scheduleCatchUp();
         hasConnectedBefore = true;
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         failedJoins += 1;

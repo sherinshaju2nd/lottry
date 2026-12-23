@@ -47,8 +47,5 @@ const subscribeWide = (onChange: () => void) => {
 const readWide = (): boolean => window.matchMedia(WIDE_QUERY).matches;
 const readServerWide = (): boolean | null => null;
 
-/** True when the homepage dashboard is the visible layout (for timers; components use the hooks). */
-export const isDashboardShown = (): boolean => readUiMode() === "modern" || readWide();
-
 /** null on the server and during hydration (both layouts render), then the live breakpoint. */
 export const useIsWideScreen = (): boolean | null => useSyncExternalStore(subscribeWide, readWide, readServerWide);

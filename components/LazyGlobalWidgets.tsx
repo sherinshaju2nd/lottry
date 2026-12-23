@@ -1,121 +1,98 @@
 "use client";
 
-import React, { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { WIDGET_BY_EVENT, loadWidget, type WidgetName } from "@/lib/globalWidgets";
+import { useT } from "@/lib/i18n/client";
 
 /**
- * Site-wide widgets that are not needed for the first paint: the AI assistant, the ticket
- * scanner dialog and the iOS / Windows install guides. They load once the page is idle, or at the
- * first tap that opens one, which keeps
- * ~3,000 lines of component code (and their MUI dependencies) out of the initial bundle,
- * which was the main cause of PageSpeed's "Total Blocking Time" / "Reduce unused JavaScript".
- *
- * They are opened elsewhere with window events (e.g. the bottom nav "Scan" button). Any such
- * event fired before the widgets finish loading is remembered and replayed once they mount,
- * so no tap is lost on a slow phone.
+ * The AI assistant, ticket scanner and iOS / Windows install guides. Each one is downloaded the
+ * first time it is opened (~3,000 lines of code most visits never use). The event that asked for it
+ * is kept and replayed once the dialog has mounted, so no tap is lost on a slow phone.
  */
 
-/** Window events these widgets listen for (see each component's addEventListener). */
-const OPEN_EVENTS = [
-  "open-ai-voice-assistant",
-  "open-ai-ticket-scanner",
-  "open-barcode-scanner",
-  "open-ios-install-guide",
-  "open-windows-install-guide",
-] as const;
+type LoadedWidgets = Partial<Record<WidgetName, ComponentType<{ variant?: "dialog-only" }>>>;
+type Status = { state: "idle" } | { state: "loading" } | { state: "failed"; event: Event };
 
-interface LoadedWidgets {
-  AiVoiceAssistantModal: ComponentType;
-  AiTicketScanner: ComponentType<{ variant?: "dialog-only" }>;
-  IosInstallGuideModal: ComponentType;
-  WindowsInstallGuideModal: ComponentType;
-}
+const IDLE: Status = { state: "idle" };
+const FAILED_MESSAGE_MS = 8000;
 
-const loadWidgets = async (): Promise<LoadedWidgets> => {
-  const [voice, scanner, ios, windows] = await Promise.all([
-    import("@/components/AiVoiceAssistantModal"),
-    import("@/components/AiTicketScanner"),
-    import("@/components/IosInstallGuideModal"),
-    import("@/components/WindowsInstallGuideModal"),
-  ]);
-  return {
-    AiVoiceAssistantModal: voice.default,
-    AiTicketScanner: scanner.default as ComponentType<{ variant?: "dialog-only" }>,
-    IosInstallGuideModal: ios.default as ComponentType,
-    WindowsInstallGuideModal: windows.default as ComponentType,
-  };
-};
-
-/** After the page has loaded: long enough for the results, ads and first taps to go first. */
-const IDLE_LOAD_DELAY_MS = 6000;
+const replay = ({ type, detail }: CustomEvent) => window.dispatchEvent(new CustomEvent(type, { detail }));
 
 export default function LazyGlobalWidgets() {
-  const [widgets, setWidgets] = useState<LoadedWidgets | null>(null);
-  /** Open events received before the widgets mounted, replayed in order afterwards. */
-  const pending = useRef<Event[]>([]);
-  /** Once the widgets are mounted they handle events themselves; stop buffering. */
-  const mountedRef = useRef(false);
+  const t = useT("common");
+  const [widgets, setWidgets] = useState<LoadedWidgets>({});
+  const [status, setStatus] = useState<Status>(IDLE);
+  /** Events waiting for their dialog. */
+  const pending = useRef<CustomEvent[]>([]);
+  /** Dialogs that are mounted and handle their events themselves. */
+  const mounted = useRef(new Set<WidgetName>());
 
   useEffect(() => {
     let active = true;
-    let loading = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const load = async () => {
-      if (loading) return;
-      loading = true;
-      clearTimeout(timer);
+    const open = async (event: Event) => {
+      const name = WIDGET_BY_EVENT[event.type];
+      if (!name || mounted.current.has(name)) return;
+      // Several taps while it loads open it once.
+      if (pending.current.some(({ type }) => type === event.type)) return;
+      pending.current = [...pending.current, event as CustomEvent];
+      setStatus({ state: "loading" });
       try {
-        const loaded = await loadWidgets();
-        if (active) setWidgets(loaded);
+        const Widget = await loadWidget(name);
+        if (active) setWidgets((current) => ({ ...current, [name]: Widget }));
       } catch (err: unknown) {
-        // Offline or a failed download: the next tap tries again.
-        loading = false;
-        console.error("[LazyGlobalWidgets] failed to load widgets:", err instanceof Error ? err.message : String(err));
+        console.error(`[LazyGlobalWidgets] ${name} failed to load:`, err instanceof Error ? err.message : String(err));
+        pending.current = pending.current.filter(({ type }) => type !== event.type);
+        if (active) setStatus({ state: "failed", event });
       }
     };
-    const remember = (event: Event) => {
-      if (mountedRef.current) return;
-      pending.current.push(event);
-      void load();
-    };
-    const loadWhenIdle = () => {
-      timer = setTimeout(() => {
-        // Safari has no requestIdleCallback
-        if ("requestIdleCallback" in window) window.requestIdleCallback(() => void load(), { timeout: 4000 });
-        else void load();
-      }, IDLE_LOAD_DELAY_MS);
-    };
-    OPEN_EVENTS.forEach((name) => window.addEventListener(name, remember));
-    if (document.readyState === "complete") loadWhenIdle();
-    else window.addEventListener("load", loadWhenIdle, { once: true });
-
+    const events = Object.keys(WIDGET_BY_EVENT);
+    events.forEach((name) => window.addEventListener(name, open));
     return () => {
       active = false;
-      clearTimeout(timer);
-      window.removeEventListener("load", loadWhenIdle);
-      OPEN_EVENTS.forEach((name) => window.removeEventListener(name, remember));
+      events.forEach((name) => window.removeEventListener(name, open));
     };
   }, []);
 
   // Children's effects (their own event listeners) run before this one, so replaying here is safe.
   useEffect(() => {
-    if (!widgets) return;
-    mountedRef.current = true;
-    const queued = pending.current;
-    pending.current = [];
-    queued.forEach((event) => {
-      window.dispatchEvent(new CustomEvent(event.type, { detail: (event as CustomEvent).detail }));
-    });
+    const names = Object.keys(widgets) as WidgetName[];
+    if (names.length === 0) return;
+    names.forEach((name) => mounted.current.add(name));
+    const isReady = ({ type }: CustomEvent) => mounted.current.has(WIDGET_BY_EVENT[type]);
+    const ready = pending.current.filter(isReady);
+    pending.current = pending.current.filter((event) => !isReady(event));
+    if (pending.current.length === 0) setStatus(IDLE);
+    ready.forEach(replay);
   }, [widgets]);
 
-  if (!widgets) return null;
-  const { AiVoiceAssistantModal, AiTicketScanner, IosInstallGuideModal, WindowsInstallGuideModal } = widgets;
+  // The error message goes away on its own; tapping the button again also retries.
+  useEffect(() => {
+    if (status.state !== "failed") return;
+    const timer = setTimeout(() => setStatus(IDLE), FAILED_MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  const { assistant: Assistant, scanner: Scanner, iosGuide: IosGuide, windowsGuide: WindowsGuide } = widgets;
   return (
     <>
-      <AiVoiceAssistantModal />
-      <AiTicketScanner variant="dialog-only" />
-      <IosInstallGuideModal />
-      <WindowsInstallGuideModal />
+      {Assistant && <Assistant />}
+      {Scanner && <Scanner variant="dialog-only" />}
+      {IosGuide && <IosGuide />}
+      {WindowsGuide && <WindowsGuide />}
+      {status.state === "loading" && (
+        <div role="status" className="widget-loading">
+          <span className="widget-loading-spinner" aria-hidden="true" />
+          <span className="sr-only">{t("loading")}</span>
+        </div>
+      )}
+      {status.state === "failed" && (
+        <div role="alert" className="widget-failed">
+          <span>{t("errorTitle")}</span>
+          <button type="button" onClick={() => replay(status.event as CustomEvent)}>
+            {t("retry")}
+          </button>
+        </div>
+      )}
     </>
   );
 }

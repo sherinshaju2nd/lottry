@@ -1,6 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import { warmWidget } from "@/lib/globalWidgets";
 import { useT } from "@/lib/i18n/client";
 
 const openAssistant = () => window.dispatchEvent(new CustomEvent("open-ai-voice-assistant"));
@@ -17,6 +18,7 @@ export default function AiHeaderButton() {
     <Box
       component="button"
       type="button"
+      onPointerDown={() => warmWidget("assistant")}
       onClick={openAssistant}
       aria-label={t("askAi")}
       sx={{
